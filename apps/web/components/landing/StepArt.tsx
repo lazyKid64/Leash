@@ -257,6 +257,80 @@ function Breaker() {
 
 const ART = [Budget, Ask, Checks, Approve, PaidOnce, Breaker];
 
+/** Icons for the receipt's five stages, drawn around (0, 0) in a 20-unit box. */
+const RECEIPT_ICONS = [
+  // Asked: the agent
+  <g key="a">
+    <rect x={-8} y={-6} width={16} height={13} rx={3} />
+    <path d="M0 -6 v-4" />
+    <path d="M-3.5 0.5 h0.01 M3.5 0.5 h0.01" strokeWidth={2.6} />
+  </g>,
+  // Checked: a shield with a tick
+  <g key="c">
+    <path d="M0 -9 L7.5 -6 V0 C7.5 5 4 8 0 9.5 C-4 8 -7.5 5 -7.5 0 V-6 Z" />
+    <path d="M-3.2 0 L-0.8 2.6 L3.6 -2.4" />
+  </g>,
+  // Signed: a signature on a line
+  <g key="s">
+    <path d="M-8 3 C-5 -6 -2 -6 -2 0 C-2 5 2 -5 4 -1 C5 1 6 1 8 -1" />
+    <path d="M-8 7 H8" />
+  </g>,
+  // Collected: a USDC coin
+  <g key="o">
+    <circle r={8} />
+    <path d="M2.6 -3 C1.8 -4.2 -2.8 -4.4 -2.8 -1.6 C-2.8 1.4 3 0 3 2.8 C3 5 -1.6 5 -3 3.4 M0 -6 V-4.4 M0 4.6 V6" />
+  </g>,
+  // Settled: a ledger line with a tick
+  <g key="l">
+    <rect x={-7.5} y={-8.5} width={15} height={17} rx={2} />
+    <path d="M-4 -4 H4 M-4 0 H1" />
+    <path d="M-3 4.5 L-1 6.3 L3.5 2.5" />
+  </g>,
+];
+
+const RECEIPT_STEPS = ["Asked", "Checked", "Signed", "Collected", "Settled"];
+
+/** A deterministic barcode strip, like the foot of a printed receipt. */
+const BARS = Array.from({ length: 46 }, (_, i) => 1 + ((i * 7 + (i % 3) * 5) % 4));
+
+/**
+ * The receipt's plate: one payment's five stages as a chain of blocks. Each node and link carries the same
+ * data-cue index as the cues beside the receipt, so LandingMotion lights them together as the phase advances.
+ */
+export function ReceiptArt() {
+  const xs = [36, 98, 160, 222, 284];
+  return (
+    <Frame>
+      <Label x={160} y={30} anchor="middle" size={6.5} fill="#5B6B66">Base Sepolia · USDC · 0.10</Label>
+      {xs.slice(1).map((x, k) => (
+        <line key={x} x1={xs[k] + 22} y1={84} x2={x - 22} y2={84} strokeWidth={2} data-cue={k + 1} className="rx-seg" />
+      ))}
+      {xs.map((x, i) => (
+        <g key={x} transform={`translate(${x} 84)`}>
+          <g data-cue={i} className="rx-node">
+            <Hex cx={0} cy={0} r={22} />
+            <g className="rx-ic" fill="none" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+              {RECEIPT_ICONS[i]}
+            </g>
+            <Label x={0} y={40} anchor="middle" size={6}>{RECEIPT_STEPS[i]}</Label>
+          </g>
+        </g>
+      ))}
+      <g transform="translate(77 146)">
+        {BARS.reduce<{ x: number; els: ReactNode[] }>(
+          (acc, w, i) => {
+            if (i % 2 === 0) acc.els.push(<rect key={i} x={acc.x} y={0} width={w} height={22} fill={INK} />);
+            acc.x += w + 1.2;
+            return acc;
+          },
+          { x: 0, els: [] },
+        ).els}
+      </g>
+      <Label x={160} y={184} anchor="middle" size={6} fill="#5B6B66">One authorisation · one nonce</Label>
+    </Frame>
+  );
+}
+
 export function StepArt({ step }: { step: number }) {
   const Art = ART[step];
   return Art ? <Art /> : null;

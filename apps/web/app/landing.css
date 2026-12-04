@@ -195,9 +195,9 @@
 }
 .lm-perf {
   position: absolute;
-  left: -1.5px;
-  right: -1.5px;
-  top: 68%;
+  left: 0;
+  right: 0;
+  bottom: -1.5px;
   border-top: 2px dashed #0f1a17;
   opacity: var(--receipt-cut);
   transform: translateY(calc(var(--receipt-cut) * 12px));
@@ -377,6 +377,42 @@
     transform: translateX(0);
     fill: #0f1a17;
   }
+}
+
+/* Receipt plate: nodes and links light with the cues (LandingMotion toggles .lm-on by data-cue). */
+.rx-seg {
+  stroke: #cfddd9;
+  stroke-dasharray: 3 3;
+  transition: stroke 0.5s var(--ease);
+}
+.rx-seg.lm-on {
+  stroke: #0f766e;
+  stroke-dasharray: none;
+}
+.rx-node polygon {
+  fill: #fff;
+  stroke: #cfddd9;
+  transition:
+    fill 0.5s var(--ease),
+    stroke 0.5s var(--ease);
+}
+.rx-node .rx-ic {
+  stroke: #cfddd9;
+  transition: stroke 0.5s var(--ease);
+}
+.rx-node text {
+  fill: #5b6b66;
+  transition: fill 0.5s var(--ease);
+}
+.rx-node.lm-on polygon {
+  fill: #e6f4f1;
+  stroke: #0f766e;
+}
+.rx-node.lm-on .rx-ic {
+  stroke: #0f1a17;
+}
+.rx-node.lm-on text {
+  fill: #0f1a17;
 }
 
 /* ---------------------------------------------------- reduced motion */

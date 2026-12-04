@@ -5,8 +5,7 @@ import { HalftoneWordmark } from "@/components/HalftoneWordmark";
 import { Logo } from "@/components/Logo";
 import { RibbonBackground } from "@/components/RibbonBackground";
 import { LandingMotion } from "@/components/landing/LandingMotion";
-import { Plate } from "@/components/landing/Plate";
-import { StepArt } from "@/components/landing/StepArt";
+import { ReceiptArt, StepArt } from "@/components/landing/StepArt";
 import { Words, rev } from "@/components/landing/Words";
 import "./landing.css";
 
@@ -193,8 +192,9 @@ export default function Landing() {
                     <strong className="lm-display mt-2 block text-[48px] tracking-[-0.02em]">ClimaAPI</strong>
                     <span className="lm-label mt-2 block text-teal">0.10 USDC · GET /forecast</span>
                   </div>
-                  <div className="min-h-0 flex-1 border-b border-line">
-                    <Plate seed={7} />
+                  <div className="relative min-h-0 flex-1 border-b border-line">
+                    <ReceiptArt />
+                    <span aria-hidden="true" className="lm-perf" />
                   </div>
                   <dl className="lm-paper-tail lm-label m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 px-5 pb-8 pt-4">
                     <dt className="text-sub">Checks</dt>
@@ -205,7 +205,6 @@ export default function Landing() {
                     <dd data-val="status" data-pending="" className="lm-val m-0 text-right text-teal">pending</dd>
                   </dl>
                 </div>
-                <span aria-hidden="true" className="lm-perf" />
               </div>
             </div>
           </div>
