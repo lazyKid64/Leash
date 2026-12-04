@@ -94,7 +94,11 @@ export function LandingMotion() {
     // ---- scroll layer
     let railTravel = 0;
     const measure = () => {
-      railTravel = track ? Math.max(0, track.scrollWidth - window.innerWidth) : 0;
+      if (!track?.parentElement) return;
+      // The row starts after its container's left padding and should end with the same margin on the
+      // right. clientWidth excludes the vertical scrollbar, which innerWidth would count as visible.
+      const pad = parseFloat(getComputedStyle(track.parentElement).paddingLeft) || 0;
+      railTravel = Math.max(0, track.scrollWidth + 2 * pad - document.documentElement.clientWidth);
     };
 
     // Shown progress per stage, eased toward the scroll target with a ~110 ms time constant.
