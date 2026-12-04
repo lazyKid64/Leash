@@ -1,4 +1,4 @@
-import { getAddress, keccak256, toBytes, type Address, type Hex } from "viem";
+import { getAddress, keccak256, toBytes, type Address } from "viem";
 import {
   decodePaymentRequiredHeader,
   decodePaymentResponseHeader,
@@ -31,8 +31,8 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
   const method = (args.method ?? "GET").toUpperCase();
 
   // 1. Only origins on this task's seller list. Nothing is fetched otherwise.
-  const allowed = await chain.allowedSellers();
-  if (!allowed.has(url.origin)) {
+  const allowed = (await chain.allowedSellers()).filter((s) => s.origin === url.origin);
+  if (allowed.length === 0) {
     return { status: "refused", reason: `${url.origin} is not on this task's seller list. No request was made.` };
   }
 
@@ -51,7 +51,8 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
     return { status: "error", reason: "The seller's x402 payment requirements could not be parsed." };
   }
   if (required.x402Version !== 2) return { status: "error", reason: "The seller does not offer x402 v2." };
-  const sellers = new Set([...allowed.values()].map((a) => a.toLowerCase()));
+  // payTo must be a seller listed for this exact origin.
+  const sellers = new Set(allowed.map((a) => a.seller.toLowerCase()));
   const usdc = chain.deployment.usdc.toLowerCase();
   const accepted = required.accepts.find(
     (a) =>
@@ -149,5 +150,3 @@ function safeDecode(header: string): unknown {
 function min(a: bigint, b: bigint): bigint {
   return a < b ? a : b;
 }
-
-export type { Hex };

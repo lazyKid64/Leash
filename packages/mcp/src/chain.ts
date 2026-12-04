@@ -31,8 +31,8 @@ export function createChain(config: Config) {
     return run;
   }
 
-  /** Sellers on this task that are still allowed, keyed by origin string. */
-  async function allowedSellers(): Promise<Map<string, Address>> {
+  /** Sellers on this task that are still allowed, with their origin. Several sellers may share one origin. */
+  async function allowedSellers(): Promise<{ origin: string; seller: Address }[]> {
     const logs = await publicClient.getContractEvents({
       ...vault,
       eventName: "TaskSellerAdded",
@@ -40,7 +40,7 @@ export function createChain(config: Config) {
       fromBlock: BigInt(deployment.deployBlock),
       toBlock: "latest",
     });
-    const result = new Map<string, Address>();
+    const result: { origin: string; seller: Address }[] = [];
     for (const log of logs) {
       const { seller, origin } = log.args;
       if (!seller || origin === undefined) continue;
@@ -49,7 +49,7 @@ export function createChain(config: Config) {
         functionName: "taskSeller",
         args: [config.taskId, seller],
       });
-      if (ts.allowed) result.set(origin, getAddress(seller));
+      if (ts.allowed) result.push({ origin, seller: getAddress(seller) });
     }
     return result;
   }
