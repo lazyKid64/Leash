@@ -1,0 +1,156 @@
+"use client";
+import { useEffect } from "react";
+
+/**
+ * Drives the landing choreography. One scroll listener, throttled through requestAnimationFrame, writes
+ * every animated quantity as a custom property on :root (see app/landing.css). DOM text and classes change
+ * only when a derived index changes. One IntersectionObserver reveals the per-word and per-row layer.
+ */
+
+const RECEIPT_STATUS = [
+  "Agent calls authorize(task 1, ClimaAPI, 0.10 USDC)",
+  "Checks 1 to 6 pass: under threshold, seller already paid",
+  "Vault approves one EIP-3009 digest, valid for 300 s",
+  "Seller collects with the vault's ERC-1271 signature",
+  "Settled: 0.10 USDC booked as spent on task 1",
+];
+
+const RECEIPT_VALUES: Record<string, string[]> = {
+  checks: ["pending", "6 / 6 passed", "6 / 6 passed", "6 / 6 passed", "6 / 6 passed"],
+  sig: ["pending", "pending", "valid 300 s", "used", "used"],
+  status: ["pending", "authorized", "authorized", "collected", "settled"],
+};
+
+const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+
+function progress(el: Element | null): number {
+  if (!el) return 0;
+  const r = el.getBoundingClientRect();
+  const travel = r.height - window.innerHeight;
+  return travel > 0 ? clamp(-r.top / travel) : 0;
+}
+
+export function LandingMotion() {
+  useEffect(() => {
+    const root = document.documentElement.style;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const stage = (name: string) => document.querySelector(`[data-stage="${name}"]`);
+    const hero = stage("hero");
+    const manifesto = stage("manifesto");
+    const rail = stage("rail");
+    const receipt = stage("receipt");
+    const band = stage("band");
+    const track = document.querySelector<HTMLElement>("[data-rail-track]");
+    const cues = Array.from(document.querySelectorAll<HTMLElement>("[data-cue]"));
+    const status = document.querySelector<HTMLElement>("[data-status]");
+    const vals = Array.from(document.querySelectorAll<HTMLElement>("[data-val]"));
+    const chapters = Array.from(document.querySelectorAll<HTMLElement>("[data-chapter]"));
+
+    let phase = -1;
+    let chapter = -1;
+
+    const setPhase = (i: number) => {
+      if (i === phase) return;
+      phase = i;
+      cues.forEach((c) => c.classList.toggle("lm-on", Number(c.dataset.cue) <= i));
+      if (status) status.textContent = RECEIPT_STATUS[i];
+      vals.forEach((v) => {
+        const text = RECEIPT_VALUES[v.dataset.val ?? ""]?.[i] ?? "";
+        v.textContent = text;
+        v.toggleAttribute("data-pending", text === "pending");
+      });
+    };
+
+    const setChapter = (i: number) => {
+      if (i === chapter) return;
+      chapter = i;
+      chapters.forEach((c, k) => c.classList.toggle("lm-on", k === i));
+    };
+
+    // ---- reveal layer
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add("lm-in");
+          io.unobserve(e.target);
+        }
+      },
+      { threshold: 0.12 },
+    );
+    const revealables = document.querySelectorAll(".lm-words, [data-rev]");
+    if (reduced) revealables.forEach((el) => el.classList.add("lm-in"));
+    else revealables.forEach((el) => io.observe(el));
+
+    if (reduced) {
+      setPhase(RECEIPT_STATUS.length - 1);
+      setChapter(0);
+      chapters.forEach((c) => c.classList.add("lm-on"));
+      return () => io.disconnect();
+    }
+
+    // ---- scroll layer
+    let railTravel = 0;
+    const measure = () => {
+      railTravel = track ? Math.max(0, track.scrollWidth - window.innerWidth) : 0;
+    };
+
+    const sync = () => {
+      const h = progress(hero);
+      root.setProperty("--hero-type-y", `${(-90 * easeOut(h)).toFixed(2)}px`);
+      root.setProperty("--hero-type-scale", (1 - 0.26 * h * h).toFixed(4));
+      root.setProperty("--hero-type-alpha", (1 - clamp((h - 0.25) / 0.6)).toFixed(4));
+      root.setProperty("--hero-meta-alpha", (1 - clamp(h * 2.5)).toFixed(4));
+
+      const m = progress(manifesto);
+      root.setProperty("--manifesto-wipe", `${(clamp((m - 0.08) / 0.78) * 100).toFixed(2)}%`);
+      root.setProperty("--manifesto-scale", (1 + 0.05 * m).toFixed(4));
+
+      const r = clamp((progress(rail) - 0.06) / 0.88);
+      root.setProperty("--rail-shift", `${(-r * railTravel).toFixed(1)}px`);
+      root.setProperty("--rail-meter", r.toFixed(4));
+
+      const p = progress(receipt);
+      const enter = easeOut(clamp(p / 0.15));
+      root.setProperty("--receipt-alpha", enter.toFixed(4));
+      root.setProperty("--receipt-enter", `${(38 * (1 - enter)).toFixed(2)}px`);
+      root.setProperty("--receipt-scale", (0.78 + 0.22 * easeOut(clamp(p / 0.25))).toFixed(4));
+      root.setProperty("--receipt-cut", clamp((p - 0.86) / 0.1).toFixed(4));
+      root.setProperty("--receipt-meter", p.toFixed(4));
+      root.setProperty("--receipt-copy-x", `${(-24 * p).toFixed(2)}px`);
+      setPhase(Math.min(RECEIPT_STATUS.length - 1, Math.floor(clamp((p - 0.15) / 0.68) * RECEIPT_STATUS.length)));
+
+      const b = progress(band);
+      root.setProperty("--band-y", `${(-4 + 8 * b).toFixed(3)}%`);
+      root.setProperty("--band-scale", (1.1 - 0.045 * b).toFixed(4));
+      setChapter(Math.min(2, Math.floor(b * 3)));
+    };
+
+    let queued = false;
+    const onScroll = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        sync();
+      });
+    };
+    const onResize = () => {
+      measure();
+      onScroll();
+    };
+
+    measure();
+    sync();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  return null;
+}

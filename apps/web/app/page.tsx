@@ -3,15 +3,30 @@ import { deployments } from "shared";
 import { HalftoneWordmark } from "@/components/HalftoneWordmark";
 import { Logo } from "@/components/Logo";
 import { RibbonBackground } from "@/components/RibbonBackground";
+import { LandingMotion } from "@/components/landing/LandingMotion";
+import { Plate } from "@/components/landing/Plate";
+import { Words, rev } from "@/components/landing/Words";
+import "./landing.css";
 
 const REPO = "https://github.com/lazyKid64/Leash";
 const factory = deployments.baseSepolia.factory;
 
 const steps = [
-  { n: "01", t: "Set a task budget", d: "Tell Leash what the agent may spend on this task, which sellers it can pay, and when the budget expires." },
-  { n: "02", t: "The agent pays per request", d: "Small payments to approved sellers go through instantly. Anything that breaks a rule is blocked, with the reason logged." },
-  { n: "03", t: "You approve the big ones", d: "Payments over your threshold wait for a fingerprint on your phone. Ignore it and it expires: no money moves." },
+  { n: "01", t: "Set a task budget", d: "Tell Leash what the agent may spend on this task, which sellers it can pay, and when the budget expires.", mark: "Budget · sellers · expiry" },
+  { n: "02", t: "The agent asks the vault", d: "Before every paid request the agent calls the vault with the seller, the amount and the site it came from.", mark: "authorize()" },
+  { n: "03", t: "Six checks, in order", d: "Frozen, task inactive, seller not allowed, price above quote, over budget, over the daily cap. Any failure blocks it, with the reason logged.", mark: "6 checks onchain" },
+  { n: "04", t: "You approve the big ones", d: "Payments over your threshold, to a new seller, or too fast wait for a fingerprint on your phone. Ignore it and it expires: no money moves.", mark: "Expires in 300 s" },
+  { n: "05", t: "The seller is paid once", d: "The vault approves one exact USDC authorisation for that seller and amount. It works once and stops working within ten minutes.", mark: "EIP-3009 · ERC-1271" },
+  { n: "06", t: "Storms trip the breaker", d: "Three blocked attempts within five minutes pause the task, or cut off the one seller behind them.", mark: "3 blocks · 300 s" },
 ];
+
+const chapters = [
+  { k: "Budget", t: "Each task has its own budget, sellers and expiry. Nothing outside them can be paid." },
+  { k: "Approvals", t: "Big, new or fast payments wait for you. The agent cannot approve its own request." },
+  { k: "Breaker", t: "Repeated blocks pause the task. A second task pausing freezes the whole vault." },
+];
+
+const heroMeta = ["Base Sepolia", "USDC", "EIP-3009", "ERC-1271", "x402"];
 
 const cols = [
   {
@@ -36,7 +51,8 @@ const caps = "font-mono uppercase tracking-[0.18em]";
 
 export default function Landing() {
   return (
-    <div className="w-full overflow-x-hidden bg-bg text-ink">
+    <div className="w-full overflow-x-clip bg-bg text-ink">
+      <LandingMotion />
       <header className={`bg-ink text-[11px] leading-[1.75] text-teal-wash ${caps}`}>
         <div className="flex flex-wrap items-center justify-between gap-6 border-b-[0.5px] border-[rgba(230,244,241,0.16)] px-5 pb-4 pt-[22px] sm:px-11">
           <a href="#top" className="flex items-center gap-3 text-teal-wash hover:text-teal-wash">
@@ -55,49 +71,156 @@ export default function Landing() {
         </div>
       </header>
 
-      <section id="top" className="relative min-h-[640px] overflow-hidden border-b border-line bg-bg">
-        <RibbonBackground className="z-0" />
-        <div className="relative mx-auto box-border max-w-[1240px] px-5 pb-24 pt-[120px] sm:px-8">
-          <div className="mx-auto flex max-w-[760px] flex-col items-center gap-6 text-center">
-            <span className={`self-center rounded-full bg-[#CCFBF1] px-3 py-1.5 text-[13px] font-medium text-teal-dark ${caps}`}>
-              Spending limits for AI agents, enforced onchain
-            </span>
-            <h1
-              className="m-0 font-tight text-[52px] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink [text-wrap:balance] sm:text-[72px] lg:text-[96px]"
-              style={{ textShadow: "0 0 10px #F6FAF9, 0 0 24px #F6FAF9" }}
-            >
-              Give your AI agent a budget, not your wallet.
-            </h1>
-            <p
-              className="m-0 max-w-[56ch] font-mono text-base leading-[1.75] text-ink-2 [text-wrap:pretty] sm:text-lg"
-              style={{ textShadow: "0 0 10px #F6FAF9, 0 0 20px #F6FAF9" }}
-            >
-              Set a budget for each task. Approve the big payments from your phone. Every payment is checked by the wallet itself, so even a hacked agent cannot overspend.
+      <section id="top" data-stage="hero" className="lm-stage lm-hero border-b border-line bg-bg">
+        <div className="lm-pin">
+          <RibbonBackground className="z-0" />
+          <div className="relative mx-auto box-border flex h-full max-w-[1240px] items-center px-5 sm:px-8">
+            <div className="lm-hero-type mx-auto flex max-w-[760px] flex-col items-center gap-6 text-center">
+              <span {...rev(0)} className={`self-center rounded-full bg-[#CCFBF1] px-3 py-1.5 text-[13px] font-medium text-teal-dark ${caps}`}>
+                Spending limits for AI agents, enforced onchain
+              </span>
+              <h1
+                className="m-0 font-tight text-[52px] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink [text-wrap:balance] sm:text-[72px] lg:text-[96px]"
+                style={{ textShadow: "0 0 10px #F6FAF9, 0 0 24px #F6FAF9" }}
+              >
+                <Words text="Give your AI agent a budget, not your wallet." />
+              </h1>
+              <p
+                className="m-0 max-w-[56ch] font-mono text-base leading-[1.75] text-ink-2 [text-wrap:pretty] sm:text-lg"
+                style={{ textShadow: "0 0 10px #F6FAF9, 0 0 20px #F6FAF9" }}
+              >
+                <Words
+                  start={8}
+                  text="Set a budget for each task. Approve the big payments from your phone. Every payment is checked by the wallet itself, so even a hacked agent cannot overspend."
+                />
+              </p>
+              <div className="flex flex-wrap justify-center gap-3">
+                <Link {...rev(6, 80)} href="/app" className={`rounded-xl bg-teal px-6 py-[15px] text-sm font-medium text-white hover:bg-teal-dark hover:text-white ${caps}`}>
+                  Get started
+                </Link>
+                <a {...rev(7, 80)} href="#how" className={`rounded-xl border border-line-2 bg-white px-[22px] py-3.5 text-sm font-medium text-ink hover:text-ink ${caps}`}>
+                  Watch the 60-second demo
+                </a>
+              </div>
+            </div>
+          </div>
+          <ul className="lm-hero-meta lm-label absolute inset-x-0 bottom-0 m-0 flex list-none flex-wrap justify-center gap-x-8 gap-y-2 border-t border-line px-5 py-4 text-sub sm:justify-between sm:px-11">
+            {heroMeta.map((m, i) => (
+              <li key={m} {...rev(i, 70)}>{m}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section data-stage="manifesto" className="lm-stage lm-manifesto bg-bg">
+        <div className="lm-pin flex items-center">
+          <div className="mx-auto box-border w-full max-w-[1240px] px-5 sm:px-8">
+            <span {...rev(0)} className="lm-label mb-8 block text-teal">The rule</span>
+            <p className="lm-manifesto-line m-0 max-w-[16ch] font-tight text-[clamp(34px,5.6vw,78px)] font-extrabold uppercase leading-[0.92] tracking-[-0.035em]">
+              <span className="lm-manifesto-base block">Your agent can only ask. The wallet decides, every time.</span>
+              <span aria-hidden="true" className="lm-manifesto-fill block">Your agent can only ask. The wallet decides, every time.</span>
             </p>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Link href="/app" className={`rounded-xl bg-teal px-6 py-[15px] text-sm font-medium text-white hover:bg-teal-dark hover:text-white ${caps}`}>
-                Get started
-              </Link>
-              <a href="#how" className={`rounded-xl border border-line-2 bg-white px-[22px] py-3.5 text-sm font-medium text-ink hover:text-ink ${caps}`}>
-                Watch the 60-second demo
-              </a>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" data-stage="rail" className="lm-stage lm-rail bg-bg">
+        <div className="lm-pin flex flex-col justify-center gap-8">
+          <div className="mx-auto box-border flex w-full max-w-[1240px] flex-wrap items-end justify-between gap-4 px-5 sm:px-8">
+            <h2 className="m-0 font-grotesk text-[40px] font-bold tracking-[-0.02em] text-ink">
+              <Words text="How it works" />
+            </h2>
+            <span {...rev(1)} className="lm-label text-sub">Scroll to walk the path of one payment →</span>
+          </div>
+          <div className="px-5 sm:px-8">
+            <div data-rail-track className="lm-rail-track">
+              {steps.map((s, i) => (
+                <article key={s.n} {...rev(i, 90)} className="lm-card flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
+                  <div className="h-[clamp(110px,24svh,200px)] overflow-hidden rounded-lg border border-line-3 bg-bg">
+                    <Plate seed={i + 1} />
+                  </div>
+                  <span {...rev(i + 1, 90)} className="font-grotesk text-sm font-semibold text-teal">{s.n}</span>
+                  <h3 {...rev(i + 2, 90)} className="m-0 font-grotesk text-[22px] font-bold">{s.t}</h3>
+                  <p {...rev(i + 3, 90)} className="m-0 font-sans text-[14px] leading-[1.6] text-ink-2">{s.d}</p>
+                  <span {...rev(i + 4, 90)} className="lm-label mt-auto border-t border-line pt-3 text-teal">{s.mark}</span>
+                </article>
+              ))}
+            </div>
+          </div>
+          <div className="mx-auto box-border w-full max-w-[1240px] px-5 sm:px-8">
+            <div className="lm-meter"><span /></div>
+          </div>
+        </div>
+      </section>
+
+      <section data-stage="receipt" className="lm-stage lm-receipt bg-ink text-teal-wash">
+        <div className="lm-pin">
+          <div className="mx-auto box-border grid h-full max-w-[1240px] grid-cols-1 content-center items-center gap-6 px-5 md:gap-10 sm:px-8 md:grid-cols-2">
+            <div className="lm-receipt-copy flex flex-col gap-6">
+              <span {...rev(0)} className="lm-label text-teal-light">One payment, start to finish</span>
+              <h2 className="m-0 font-tight text-[clamp(32px,5vw,68px)] font-extrabold leading-[0.95] tracking-[-0.04em]">
+                <Words text="Every payment leaves a receipt." />
+              </h2>
+              <p className="m-0 hidden max-w-[46ch] font-mono text-[15px] leading-[1.75] opacity-75 md:block">
+                <Words start={5} text="The vault logs each request, check, signature and settlement onchain, so the ledger you read is the one the contract keeps." />
+              </p>
+              <ol className="m-0 flex list-none flex-wrap gap-2 p-0">
+                {["Asked", "Checked", "Signed", "Collected", "Settled"].map((c, i) => (
+                  <li key={c} data-cue={i} {...rev(i, 70)} className={`lm-cue lm-label flex items-center gap-2 rounded-md px-3 py-2`}>
+                    <span className="lm-dot inline-block rounded-full" />
+                    {c}
+                  </li>
+                ))}
+              </ol>
+              <div className="flex flex-col gap-2">
+                <div className="lm-meter"><span /></div>
+                <span data-status aria-live="polite" className="lm-label text-teal-light">Agent calls authorize(task 1, ClimaAPI, 0.10 USDC)</span>
+              </div>
+            </div>
+            <div className="flex justify-center">
+              <div className="lm-paper relative aspect-[3/4] w-full max-w-[min(360px,40svh)] md:max-w-[360px] rounded-2xl border-[1.5px] border-ink bg-white text-ink">
+                <div className="flex h-full flex-col overflow-hidden rounded-2xl">
+                  <div className="border-b border-line px-5 pb-4 pt-5">
+                    <span className="lm-label block text-sub">Leash · payment receipt</span>
+                    <strong className="mt-2 block font-tight text-[40px] font-extrabold leading-none tracking-[-0.04em]">ClimaAPI</strong>
+                    <span className="lm-label mt-2 block text-teal">0.10 USDC · GET /forecast</span>
+                  </div>
+                  <div className="min-h-0 flex-1 border-b border-line">
+                    <Plate seed={7} />
+                  </div>
+                  <dl className="lm-paper-tail lm-label m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 px-5 pb-8 pt-4">
+                    <dt className="text-sub">Checks</dt>
+                    <dd data-val="checks" data-pending="" className="lm-val m-0 text-right text-teal">pending</dd>
+                    <dt className="text-sub">Signature</dt>
+                    <dd data-val="sig" data-pending="" className="lm-val m-0 text-right text-teal">pending</dd>
+                    <dt className="text-sub">Status</dt>
+                    <dd data-val="status" data-pending="" className="lm-val m-0 text-right text-teal">pending</dd>
+                  </dl>
+                </div>
+                <span aria-hidden="true" className="lm-perf" />
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="how" className="relative overflow-hidden bg-bg">
-        <RibbonBackground className="z-0" />
-        <div className="relative mx-auto box-border max-w-[1240px] px-5 pb-[72px] pt-24 sm:px-8">
-          <h2 className="mb-10 mt-0 font-grotesk text-[40px] font-bold tracking-[-0.02em] text-ink">How it works</h2>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-5">
-            {steps.map((s) => (
-              <div key={s.n} className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-7">
-                <span className="font-grotesk text-sm font-semibold text-teal">{s.n}</span>
-                <h3 className="m-0 font-grotesk text-[22px] font-bold">{s.t}</h3>
-                <p className="m-0 font-sans text-[15px] leading-[1.6] text-ink-2">{s.d}</p>
-              </div>
-            ))}
+      <section data-stage="band" className="lm-stage lm-band bg-bg">
+        <div className="lm-pin flex items-end">
+          <div className="lm-band-bg">
+            <RibbonBackground className="z-0" />
+          </div>
+          <div className="relative mx-auto box-border w-full max-w-[1240px] px-5 pb-16 sm:px-8">
+            <h2 className="mb-10 mt-0 max-w-[14ch] font-tight text-[clamp(40px,6vw,88px)] font-extrabold leading-[0.92] tracking-[-0.045em] text-ink" style={{ textShadow: "0 0 10px #F6FAF9, 0 0 24px #F6FAF9" }}>
+              <Words text="Three locks on one wallet." />
+            </h2>
+            <div className="grid grid-cols-1 gap-6 border-t border-line-2 pt-6 sm:grid-cols-3">
+              {chapters.map((c, i) => (
+                <div key={c.k} data-chapter={i} className={`lm-chapter flex flex-col gap-2${i === 0 ? " lm-on" : ""}`}>
+                  <span {...rev(i, 100)} className="lm-label text-teal">{String(i + 1).padStart(2, "0")} · {c.k}</span>
+                  <p {...rev(i + 1, 100)} className="m-0 font-mono text-[15px] leading-[1.65] text-ink-2">{c.t}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>

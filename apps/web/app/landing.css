@@ -1,0 +1,277 @@
+/*
+ * Landing choreography. One scroll handler (components/landing/LandingMotion.tsx) writes the custom
+ * properties below on :root; this file only reads them. Palette and fonts are Leash's own (globals.css).
+ */
+
+:root {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-stage: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --hero-type-y: 0px;
+  --hero-type-scale: 1;
+  --hero-type-alpha: 1;
+  --hero-meta-alpha: 1;
+
+  --manifesto-wipe: 0%;
+  --manifesto-scale: 1;
+
+  --rail-shift: 0px;
+  --rail-meter: 0;
+
+  --receipt-alpha: 0;
+  --receipt-enter: 38px;
+  --receipt-scale: 0.78;
+  --receipt-cut: 0;
+  --receipt-meter: 0;
+  --receipt-copy-x: 0px;
+
+  --band-y: -4%;
+  --band-scale: 1.1;
+}
+
+/* ------------------------------------------------------------ stages */
+
+.lm-stage {
+  position: relative;
+}
+.lm-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+.lm-label {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------- word reveal */
+
+.lm-w {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.42em);
+  transition:
+    opacity 0.7s var(--ease) calc(var(--i, 0) * 38ms),
+    transform 0.7s var(--ease) calc(var(--i, 0) * 38ms);
+}
+.lm-in .lm-w {
+  opacity: 1;
+  transform: none;
+}
+
+[data-rev] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.8s var(--ease) var(--d, 0ms),
+    transform 0.8s var(--ease) var(--d, 0ms);
+}
+[data-rev].lm-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* -------------------------------------------------------------- hero */
+
+.lm-hero {
+  height: 240svh;
+}
+.lm-hero-type {
+  transform: translateY(var(--hero-type-y)) scale(var(--hero-type-scale));
+  opacity: var(--hero-type-alpha);
+  transform-origin: 50% 40%;
+  will-change: transform, opacity;
+}
+.lm-hero-meta {
+  opacity: var(--hero-meta-alpha);
+}
+
+/* --------------------------------------------------------- manifesto */
+
+.lm-manifesto {
+  height: 260svh;
+}
+.lm-manifesto-line {
+  position: relative;
+  transform: scale(var(--manifesto-scale));
+  transform-origin: 0 50%;
+}
+.lm-manifesto-base {
+  color: rgba(15, 26, 23, 0.34);
+}
+.lm-manifesto-fill {
+  position: absolute;
+  inset: 0;
+  color: #0f1a17;
+  clip-path: inset(calc(100% - var(--manifesto-wipe)) 0 0);
+}
+
+/* -------------------------------------------------------------- rail */
+
+.lm-rail {
+  height: 340svh;
+}
+.lm-rail-track {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 20px;
+  width: max-content;
+  transform: translateX(var(--rail-shift));
+  will-change: transform;
+}
+.lm-card {
+  flex: 0 0 clamp(250px, 26vw, 330px);
+}
+.lm-meter {
+  height: 2px;
+  background: #e2ece9;
+}
+.lm-meter > span {
+  display: block;
+  height: 100%;
+  background: #0f766e;
+  transform-origin: 0 50%;
+}
+.lm-rail .lm-meter > span {
+  transform: scaleX(var(--rail-meter));
+}
+
+/* ----------------------------------------------------------- receipt */
+
+.lm-receipt {
+  height: 420svh;
+}
+@media (min-width: 768px) {
+  .lm-receipt-copy {
+    transform: translateX(var(--receipt-copy-x));
+  }
+}
+.lm-paper {
+  opacity: var(--receipt-alpha);
+  transform: translateY(var(--receipt-enter)) scale(var(--receipt-scale));
+  transform-origin: 50% 60%;
+  will-change: transform, opacity;
+}
+.lm-receipt .lm-meter {
+  background: rgba(230, 244, 241, 0.16);
+}
+.lm-receipt .lm-meter > span {
+  background: #5eead4;
+  transform: scaleX(var(--receipt-meter));
+}
+.lm-perf {
+  position: absolute;
+  left: -1.5px;
+  right: -1.5px;
+  top: 68%;
+  border-top: 2px dashed #0f1a17;
+  opacity: var(--receipt-cut);
+  transform: translateY(calc(var(--receipt-cut) * 12px));
+}
+.lm-paper-tail {
+  transform: translateY(calc(var(--receipt-cut) * 12px));
+}
+.lm-cue {
+  border: 1px solid rgba(230, 244, 241, 0.16);
+  color: rgba(230, 244, 241, 0.5);
+  transition:
+    border-color 0.5s var(--ease),
+    color 0.5s var(--ease);
+}
+.lm-cue.lm-on {
+  border-color: #5eead4;
+  color: #e6f4f1;
+}
+.lm-cue .lm-dot {
+  width: 6px;
+  height: 6px;
+  background: rgba(230, 244, 241, 0.16);
+  transition: background 0.5s var(--ease);
+}
+.lm-cue.lm-on .lm-dot {
+  background: #5eead4;
+}
+.lm-val {
+  transition: color 0.4s var(--ease);
+}
+.lm-val[data-pending] {
+  color: #5b6b66;
+}
+
+/* -------------------------------------------------------------- band */
+
+.lm-band {
+  height: 300svh;
+}
+.lm-band-bg {
+  position: absolute;
+  inset: 0;
+  transform: translateY(var(--band-y)) scale(var(--band-scale));
+  will-change: transform;
+}
+.lm-chapter {
+  opacity: 0.3;
+  transition: opacity 0.6s var(--ease-stage);
+}
+.lm-chapter.lm-on {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .lm-hero,
+  .lm-manifesto,
+  .lm-rail,
+  .lm-receipt,
+  .lm-band {
+    height: auto;
+  }
+  .lm-pin {
+    position: static;
+    height: auto;
+    min-height: 100svh;
+  }
+  .lm-w,
+  [data-rev] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .lm-hero-type,
+  .lm-manifesto-line,
+  .lm-receipt-copy,
+  .lm-paper,
+  .lm-paper-tail,
+  .lm-band-bg {
+    opacity: 1;
+    transform: none;
+  }
+  .lm-manifesto-base {
+    color: #0f1a17;
+  }
+  .lm-manifesto-fill {
+    display: none;
+  }
+  .lm-rail-track {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: auto;
+    transform: none;
+  }
+  .lm-meter > span,
+  .lm-rail .lm-meter > span,
+  .lm-receipt .lm-meter > span {
+    transform: none;
+  }
+  .lm-perf {
+    opacity: 1;
+    transform: none;
+  }
+  .lm-chapter {
+    opacity: 1;
+  }
+}
