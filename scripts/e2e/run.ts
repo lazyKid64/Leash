@@ -89,8 +89,10 @@ for (let i = 0; i < 3; i++) {
   assert.equal(r.status, "blocked");
   assert.equal(r.code, "PRICE_ABOVE_QUOTE");
 }
+// SkyFare's address is off the list now (StayData and ClimaAPI keep the origin open): no option to pay, no tx.
 r = await fetchUrl("/api/fares");
-assert.equal(r.status, "refused", "SkyFare should now be off this task's list");
+assert.equal(r.status, "error", "SkyFare should now be off this task's list");
+assert.equal(r.tx, undefined);
 r = await tool("leash_status");
 assert.equal(r.state, "active", "the task keeps running after a single-seller auto-block");
 

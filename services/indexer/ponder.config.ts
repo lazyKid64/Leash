@@ -13,7 +13,8 @@ const { factory: factoryAddress, deployBlock } = deployments.baseSepolia;
 
 export default createConfig({
   chains: {
-    baseSepolia: { id: 84532, rpc: process.env.BASE_SEPOLIA_RPC },
+    // INDEXER_RPC lets the indexer use an RPC with a larger eth_getLogs range than BASE_SEPOLIA_RPC.
+    baseSepolia: { id: 84532, rpc: process.env.INDEXER_RPC || process.env.BASE_SEPOLIA_RPC },
   },
   contracts: {
     LeashVaultFactory: {

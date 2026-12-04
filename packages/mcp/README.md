@@ -22,7 +22,7 @@ There are no tools to create tasks, change limits, approve, unfreeze, withdraw o
 | `LEASH_TASK` | yes | The task id this agent works on |
 | `LEASH_AGENT_KEY` | yes | The agent's private key (the key registered on the vault, not your owner key) |
 | `LEASH_RPC` | yes | A Base Sepolia RPC URL |
-| `LEASH_INDEXER_URL` | no | The Leash indexer URL, for `leash_history` |
+| `LEASH_INDEXER_URL` | no | The Leash indexer URL, for `leash_history` and to list the task's sellers (each is still checked onchain). Set it when your RPC limits `eth_getLogs` to a few blocks, as free Alchemy does. |
 
 The agent key pays gas for `authorize`, so it needs a little Base Sepolia ETH. It never holds USDC.
 

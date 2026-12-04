@@ -33,6 +33,32 @@ export function createChain(config: Config) {
 
   /** Sellers on this task that are still allowed, with their origin. Several sellers may share one origin. */
   async function allowedSellers(): Promise<{ origin: string; seller: Address }[]> {
+    const result: { origin: string; seller: Address }[] = [];
+    for (const { seller, origin } of await candidateSellers()) {
+      // The vault is the source of truth: a candidate counts only if it is allowed onchain for this origin.
+      const ts = await publicClient.readContract({
+        ...vault,
+        functionName: "taskSeller",
+        args: [config.taskId, seller],
+      });
+      if (ts.allowed && ts.originHash === keccak256(toBytes(origin))) result.push({ origin, seller: getAddress(seller) });
+    }
+    return result;
+  }
+
+  /**
+   * The task's sellers as added at creation. From the indexer when one is configured (RPCs such as free Alchemy
+   * cap eth_getLogs at a few blocks); otherwise from the vault's TaskSellerAdded logs.
+   */
+  async function candidateSellers(): Promise<{ origin: string; seller: Address }[]> {
+    if (config.indexerUrl) {
+      const res = await fetch(`${config.indexerUrl}/tasks?vault=${config.vault}`);
+      if (res.ok) {
+        const tasks = (await res.json()) as { taskId: string; sellers: { seller: Address; origin: string }[] }[];
+        const task = tasks.find((t) => t.taskId === config.taskId.toString());
+        if (task) return task.sellers.map((s) => ({ seller: s.seller, origin: s.origin }));
+      }
+    }
     const logs = await publicClient.getContractEvents({
       ...vault,
       eventName: "TaskSellerAdded",
@@ -40,18 +66,9 @@ export function createChain(config: Config) {
       fromBlock: BigInt(deployment.deployBlock),
       toBlock: "latest",
     });
-    const result: { origin: string; seller: Address }[] = [];
-    for (const log of logs) {
-      const { seller, origin } = log.args;
-      if (!seller || origin === undefined) continue;
-      const ts = await publicClient.readContract({
-        ...vault,
-        functionName: "taskSeller",
-        args: [config.taskId, seller],
-      });
-      if (ts.allowed) result.push({ origin, seller: getAddress(seller) });
-    }
-    return result;
+    return logs.flatMap((log) =>
+      log.args.seller && log.args.origin !== undefined ? [{ seller: log.args.seller, origin: log.args.origin }] : [],
+    );
   }
 
   /** Simulates authorize, then always sends it (so blocked attempts are logged onchain) and reads the outcome. */

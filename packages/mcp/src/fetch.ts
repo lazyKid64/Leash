@@ -117,7 +117,14 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
       signature: "0x01",
     },
   });
-  const paid = await fetch(url, { ...init, headers: { ...args.headers, "PAYMENT-SIGNATURE": payment } });
+  const paidInit = { ...init, headers: { ...args.headers, "PAYMENT-SIGNATURE": payment } };
+  let paid = await fetch(url, paidInit);
+  if (paid.status === 402) {
+    // The facilitator may read from a node that has not seen the authorize block yet. Same signed payment, same
+    // nonce: it can settle at most once, so one retry after a short wait is safe.
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    paid = await fetch(url, paidInit);
+  }
   const response = await sellerResponse(paid);
   const settlement = paid.headers.get("PAYMENT-RESPONSE");
   return {
