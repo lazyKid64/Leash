@@ -1,8 +1,13 @@
 {
   "name": "leash",
   "private": true,
+  "type": "module",
   "scripts": {
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm -r build"
+  },
+  "devDependencies": {
+    "@x402/core": "2.33.0",
+    "viem": "^2.58.8"
   }
 }
