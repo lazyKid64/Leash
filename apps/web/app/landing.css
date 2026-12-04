@@ -94,75 +94,26 @@
   backdrop-filter: blur(14px) saturate(160%);
 }
 
-/*
- * Liquid buttons: soft colour blobs drift under the label (::before, blurred and slowly panned) and a
- * glossy highlight sits on top (::after). The solid one is teal, the glass one is a frosted white pane.
- */
-.lm-liquid-btn {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  transition: box-shadow 0.3s var(--ease);
+/* Hero buttons, styled like the receipt's lit cue chips: ink pane, teal rim, glowing dot. */
+.lm-chip-btn {
+  background: #0f1a17;
+  border: 1px solid #5eead4;
+  color: #e6f4f1;
+  transition:
+    box-shadow 0.3s var(--ease),
+    border-color 0.3s var(--ease);
 }
-.lm-liquid-btn::before,
-.lm-liquid-btn::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  z-index: -1;
+.lm-chip-btn:hover {
+  color: #e6f4f1;
+  border-color: #99f6e4;
+  box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.18);
 }
-.lm-liquid-btn::before {
-  inset: -40%;
-  background-size: 60% 60%, 70% 70%, 55% 55%;
-  background-repeat: no-repeat;
-  filter: blur(10px);
-  animation: lm-liquid 7s ease-in-out infinite alternate;
-}
-.lm-liquid-btn::after {
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.06) 48%, rgba(255, 255, 255, 0) 52%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(0, 0, 0, 0.08);
-}
-.lm-liquid-btn--solid {
-  background: #0f766e;
-  box-shadow: 0 6px 18px rgba(15, 118, 110, 0.28);
-}
-.lm-liquid-btn--solid::before {
-  background-image:
-    radial-gradient(circle, rgba(94, 234, 212, 0.85), transparent 65%),
-    radial-gradient(circle, rgba(17, 94, 89, 0.95), transparent 65%),
-    radial-gradient(circle, rgba(20, 184, 166, 0.8), transparent 65%);
-}
-.lm-liquid-btn--glass {
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  box-shadow: 0 0 0 1px rgba(15, 118, 110, 0.14), 0 6px 18px rgba(15, 118, 110, 0.1);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
-  backdrop-filter: blur(12px) saturate(160%);
-}
-.lm-liquid-btn--glass::before {
-  background-image:
-    radial-gradient(circle, rgba(94, 234, 212, 0.45), transparent 65%),
-    radial-gradient(circle, rgba(204, 251, 241, 0.9), transparent 65%),
-    radial-gradient(circle, rgba(20, 184, 166, 0.3), transparent 65%);
-}
-.lm-liquid-btn:hover {
-  box-shadow: 0 8px 26px rgba(15, 118, 110, 0.35);
-}
-.lm-liquid-btn:hover::before {
-  animation-duration: 3s;
-}
-@keyframes lm-liquid {
-  0% {
-    background-position: 0% 0%, 100% 100%, 50% 100%;
-  }
-  50% {
-    background-position: 100% 20%, 10% 70%, 30% 0%;
-  }
-  100% {
-    background-position: 40% 100%, 80% 0%, 100% 40%;
-  }
+.lm-chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #5eead4;
+  box-shadow: 0 0 8px rgba(94, 234, 212, 0.8);
 }
 
 /* ------------------------------------------------------- word reveal */
@@ -602,7 +553,6 @@
   .lm-ring,
   .lm-blink,
   .lm-switch,
-  .lm-liquid-btn::before,
   .lm-in .lm-tick {
     animation: none;
   }

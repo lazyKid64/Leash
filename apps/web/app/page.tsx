@@ -99,10 +99,12 @@ export default function Landing() {
                 />
               </p>
               <div className="flex flex-wrap justify-center gap-3">
-                <Link {...rev(6, 80)} href="/app" className={`lm-liquid-btn lm-liquid-btn--solid rounded-xl px-6 py-[15px] text-[11px] text-white hover:text-white ${caps}`}>
+                <Link {...rev(6, 80)} href="/app" className={`lm-chip-btn flex items-center gap-2.5 rounded-xl px-5 py-3.5 text-[11px] ${caps}`}>
+                  <span aria-hidden="true" className="lm-chip-dot" />
                   Get started
                 </Link>
-                <a {...rev(7, 80)} href={`${REPO}#readme`} target="_blank" rel="noreferrer" className={`lm-liquid-btn lm-liquid-btn--glass rounded-xl px-[22px] py-3.5 text-[11px] text-ink hover:text-ink ${caps}`}>
+                <a {...rev(7, 80)} href={`${REPO}#readme`} target="_blank" rel="noreferrer" className={`lm-chip-btn flex items-center gap-2.5 rounded-xl px-5 py-3.5 text-[11px] ${caps}`}>
+                  <span aria-hidden="true" className="lm-chip-dot" />
                   Read the docs ↗
                 </a>
               </div>
