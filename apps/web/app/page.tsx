@@ -5,6 +5,7 @@ import { HalftoneWordmark } from "@/components/HalftoneWordmark";
 import { Logo } from "@/components/Logo";
 import { RibbonBackground } from "@/components/RibbonBackground";
 import { LandingMotion } from "@/components/landing/LandingMotion";
+import { ReceiptGlobe } from "@/components/landing/ReceiptGlobe";
 import { ReceiptArt, StepArt } from "@/components/landing/StepArt";
 import { Words, rev } from "@/components/landing/Words";
 import "./landing.css";
@@ -162,7 +163,8 @@ export default function Landing() {
 
       <section data-stage="receipt" className="lm-stage lm-receipt bg-ink text-teal-wash">
         <div className="lm-pin">
-          <div className="mx-auto box-border grid h-full max-w-[1240px] grid-cols-1 content-center items-center gap-6 px-5 md:gap-10 sm:px-8 md:grid-cols-2">
+          <ReceiptGlobe />
+          <div className="relative mx-auto box-border grid h-full max-w-[1240px] grid-cols-1 content-center items-center gap-6 px-5 md:gap-10 sm:px-8 md:grid-cols-2">
             <div className="lm-receipt-copy flex flex-col gap-6">
               <span {...rev(0)} className="lm-label text-teal-light">One payment, start to finish</span>
               <h2 className="lm-display m-0 text-[clamp(38px,5.6vw,80px)] tracking-[-0.02em]">

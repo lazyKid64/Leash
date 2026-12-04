@@ -186,6 +186,19 @@
   transform-origin: 50% 60%;
   will-change: transform, opacity;
 }
+/* The globe sits behind the receipt, offset right, and rises with the stage. */
+.lm-globe {
+  left: 30%;
+  opacity: calc(0.25 + 0.45 * var(--receipt-alpha));
+  transform: translateY(calc(var(--receipt-enter) * -1)) scale(calc(0.9 + 0.2 * var(--receipt-meter)));
+  will-change: transform, opacity;
+}
+@media (max-width: 767px) {
+  .lm-globe {
+    left: 0;
+    opacity: 0.35;
+  }
+}
 .lm-receipt .lm-meter {
   background: rgba(230, 244, 241, 0.16);
 }
@@ -441,6 +454,7 @@
   .lm-receipt-copy,
   .lm-paper,
   .lm-paper-tail,
+  .lm-globe,
   .lm-band-bg {
     opacity: 1;
     transform: none;

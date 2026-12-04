@@ -2,9 +2,10 @@
 import { useEffect } from "react";
 
 /**
- * Drives the landing choreography. One scroll listener, throttled through requestAnimationFrame, writes
- * every animated quantity as a custom property on :root (see app/landing.css). DOM text and classes change
- * only when a derived index changes. One IntersectionObserver reveals the per-word and per-row layer.
+ * Drives the landing choreography. One scroll listener reads each stage's progress as a target; a
+ * requestAnimationFrame loop eases the shown progress toward it (so wheel steps glide instead of jumping)
+ * and writes every animated quantity as a custom property on :root (see app/landing.css). DOM text and
+ * classes change only when a derived index changes. One IntersectionObserver reveals the per-word layer.
  */
 
 const RECEIPT_STATUS = [
@@ -96,22 +97,33 @@ export function LandingMotion() {
       railTravel = track ? Math.max(0, track.scrollWidth - window.innerWidth) : 0;
     };
 
-    const sync = () => {
-      const h = progress(hero);
+    // Shown progress per stage, eased toward the scroll target with a ~110 ms time constant.
+    const shown = { h: 0, m: 0, r: 0, p: 0, b: 0 };
+    const target = { ...shown };
+    const readTargets = () => {
+      target.h = progress(hero);
+      target.m = progress(manifesto);
+      target.r = progress(rail);
+      target.p = progress(receipt);
+      target.b = progress(band);
+    };
+
+    const write = () => {
+      const h = shown.h;
       root.setProperty("--hero-type-y", `${(-90 * easeOut(h)).toFixed(2)}px`);
       root.setProperty("--hero-type-scale", (1 - 0.26 * h * h).toFixed(4));
       root.setProperty("--hero-type-alpha", (1 - clamp((h - 0.25) / 0.6)).toFixed(4));
       root.setProperty("--hero-meta-alpha", (1 - clamp(h * 2.5)).toFixed(4));
 
-      const m = progress(manifesto);
+      const m = shown.m;
       root.setProperty("--manifesto-wipe", `${(clamp((m - 0.08) / 0.78) * 100).toFixed(2)}%`);
       root.setProperty("--manifesto-scale", (1 + 0.05 * m).toFixed(4));
 
-      const r = clamp((progress(rail) - 0.06) / 0.88);
+      const r = clamp((shown.r - 0.06) / 0.88);
       root.setProperty("--rail-shift", `${(-r * railTravel).toFixed(1)}px`);
       root.setProperty("--rail-meter", r.toFixed(4));
 
-      const p = progress(receipt);
+      const p = shown.p;
       const enter = easeOut(clamp(p / 0.15));
       root.setProperty("--receipt-alpha", enter.toFixed(4));
       root.setProperty("--receipt-enter", `${(38 * (1 - enter)).toFixed(2)}px`);
@@ -121,20 +133,35 @@ export function LandingMotion() {
       root.setProperty("--receipt-copy-x", `${(-24 * p).toFixed(2)}px`);
       setPhase(Math.min(RECEIPT_STATUS.length - 1, Math.floor(clamp((p - 0.15) / 0.68) * RECEIPT_STATUS.length)));
 
-      const b = progress(band);
+      const b = shown.b;
       root.setProperty("--band-y", `${(-4 + 8 * b).toFixed(3)}%`);
       root.setProperty("--band-scale", (1.1 - 0.045 * b).toFixed(4));
       setChapter(Math.min(2, Math.floor(b * 3)));
     };
 
-    let queued = false;
+    let raf = 0;
+    let last = 0;
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const k = 1 - Math.exp(-dt / 0.11);
+      let moving = false;
+      for (const key of Object.keys(shown) as (keyof typeof shown)[]) {
+        const d = target[key] - shown[key];
+        if (Math.abs(d) < 0.0004) shown[key] = target[key];
+        else {
+          shown[key] += d * k;
+          moving = true;
+        }
+      }
+      write();
+      raf = moving ? requestAnimationFrame(tick) : 0;
+    };
     const onScroll = () => {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(() => {
-        queued = false;
-        sync();
-      });
+      readTargets();
+      if (raf) return;
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
     };
     const onResize = () => {
       measure();
@@ -142,11 +169,14 @@ export function LandingMotion() {
     };
 
     measure();
-    sync();
+    readTargets();
+    Object.assign(shown, target);
+    write();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
     return () => {
       io.disconnect();
+      cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
     };
