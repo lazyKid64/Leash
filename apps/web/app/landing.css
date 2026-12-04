@@ -40,19 +40,33 @@
   height: 100svh;
   overflow: hidden;
 }
-/* Type: Anton for display, Inter for body, Martian Mono for labels (fonts loaded in app/page.tsx). */
-.lm-type {
-  font-family: var(--font-inter), Inter, Arial, sans-serif;
-}
+/* Type: Anton for display, Martian Mono for labels (fonts loaded in app/page.tsx). Body keeps font-mono. */
 .lm-display {
   font-family: var(--font-anton), Impact, "Arial Narrow", sans-serif;
   font-weight: 400;
   line-height: 0.86;
   text-transform: uppercase;
 }
-.lm-body {
-  font-family: var(--font-inter), Inter, Arial, sans-serif;
+/*
+ * Poster lockup: a smaller line above, the key line below at poster scale. Each line never wraps and is
+ * sized from its own character count (Anton averages about .44em per uppercase character), so a longer
+ * line shrinks instead of clipping inside the overflow:hidden pin.
+ */
+.lm-poster {
+  display: block;
+  white-space: nowrap;
 }
+.lm-poster-top {
+  font-size: min(clamp(24px, 4.4vw, 64px), calc(92vw / (28 * 0.44)));
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+.lm-poster-main {
+  font-size: min(clamp(56px, 13vw, 210px), calc(92vw / (16 * 0.44)), 26svh);
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+}
+
 .lm-mono,
 .lm-label {
   font-family: var(--font-martian), ui-monospace, monospace;

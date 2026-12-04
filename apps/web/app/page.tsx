@@ -1,4 +1,4 @@
-import { Anton, Inter, Martian_Mono } from "next/font/google";
+import { Anton, Martian_Mono } from "next/font/google";
 import Link from "next/link";
 import { deployments } from "shared";
 import { HalftoneWordmark } from "@/components/HalftoneWordmark";
@@ -48,16 +48,15 @@ const cols = [
   },
 ];
 
-// Landing type: Anton for display, Inter for body, Martian Mono for every label.
+// Landing type: Anton for display, Martian Mono for every label. Body text keeps the app font (font-mono).
 const anton = Anton({ subsets: ["latin"], weight: "400", variable: "--font-anton" });
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter" });
 const martian = Martian_Mono({ subsets: ["latin"], weight: "400", variable: "--font-martian" });
 
 const caps = "lm-mono";
 
 export default function Landing() {
   return (
-    <div className={`lm-type w-full overflow-x-clip bg-bg text-ink ${anton.variable} ${inter.variable} ${martian.variable}`}>
+    <div className={`w-full overflow-x-clip bg-bg text-ink ${anton.variable} ${martian.variable}`}>
       <LandingMotion />
       <header className={`bg-ink text-[10.5px] leading-[1.75] text-teal-wash ${caps}`}>
         <div className="flex flex-wrap items-center justify-between gap-6 border-b-[0.5px] border-[rgba(230,244,241,0.16)] px-5 pb-4 pt-[22px] sm:px-11">
@@ -81,22 +80,24 @@ export default function Landing() {
         <div className="lm-pin">
           <RibbonBackground className="z-0" />
           <div className="relative mx-auto box-border flex h-full max-w-[1240px] items-center px-5 sm:px-8">
-            <div className="lm-hero-type mx-auto flex max-w-[760px] flex-col items-center gap-6 text-center">
+            <div className="lm-hero-type mx-auto flex w-full flex-col items-center gap-6 text-center">
               <span {...rev(0)} className={`self-center rounded-full bg-[#CCFBF1] px-3 py-1.5 text-[10.5px] text-teal-dark ${caps}`}>
                 Spending limits for AI agents, enforced onchain
               </span>
-              <h1
-                className="lm-display m-0 text-[48px] tracking-[-0.02em] text-ink [text-wrap:balance] sm:text-[80px] lg:text-[104px]"
-                style={{ textShadow: "0 0 10px #F6FAF9, 0 0 24px #F6FAF9" }}
-              >
-                <Words text="Give your AI agent a budget, not your wallet." />
+              <h1 className="lm-display m-0 flex w-full flex-col items-center text-ink" style={{ textShadow: "0 0 10px #F6FAF9, 0 0 24px #F6FAF9" }}>
+                <span className="lm-poster lm-poster-top">
+                  <Words text="Give your AI agent a budget," />
+                </span>
+                <span className="lm-poster lm-poster-main text-teal">
+                  <Words start={6} text="not your wallet." />
+                </span>
               </h1>
               <p
-                className="m-0 max-w-[56ch] lm-body text-base leading-[1.65] text-ink-2 [text-wrap:pretty] sm:text-lg"
+                className="m-0 max-w-[56ch] font-mono text-base leading-[1.75] text-ink-2 [text-wrap:pretty] sm:text-lg"
                 style={{ textShadow: "0 0 10px #F6FAF9, 0 0 20px #F6FAF9" }}
               >
                 <Words
-                  start={8}
+                  start={9}
                   text="Set a budget for each task. Approve the big payments from your phone. Every payment is checked by the wallet itself, so even a hacked agent cannot overspend."
                 />
               </p>
@@ -147,7 +148,7 @@ export default function Landing() {
                   </div>
                   <span {...rev(i + 1, 90)} className="lm-label text-teal">{s.n}</span>
                   <h3 {...rev(i + 2, 90)} className="lm-display m-0 text-[28px] tracking-[-0.02em]">{s.t}</h3>
-                  <p {...rev(i + 3, 90)} className="lm-body m-0 text-[15px] leading-[1.55] text-ink-2">{s.d}</p>
+                  <p {...rev(i + 3, 90)} className="m-0 font-mono text-[14px] leading-[1.6] text-ink-2">{s.d}</p>
                   <span {...rev(i + 4, 90)} className="lm-label mt-auto border-t border-line pt-3 text-teal">{s.mark}</span>
                 </article>
               ))}
@@ -167,7 +168,7 @@ export default function Landing() {
               <h2 className="lm-display m-0 text-[clamp(38px,5.6vw,80px)] tracking-[-0.02em]">
                 <Words text="Every payment leaves a receipt." />
               </h2>
-              <p className="m-0 hidden max-w-[46ch] lm-body text-[16px] leading-[1.65] opacity-75 md:block">
+              <p className="m-0 hidden max-w-[46ch] font-mono text-[15px] leading-[1.75] opacity-75 md:block">
                 <Words start={5} text="The vault logs each request, check, signature and settlement onchain, so the ledger you read is the one the contract keeps." />
               </p>
               <ol className="m-0 flex list-none flex-wrap gap-2 p-0">
@@ -223,7 +224,7 @@ export default function Landing() {
               {chapters.map((c, i) => (
                 <div key={c.k} data-chapter={i} className={`lm-chapter flex flex-col gap-2${i === 0 ? " lm-on" : ""}`}>
                   <span {...rev(i, 100)} className="lm-label text-teal">{String(i + 1).padStart(2, "0")} · {c.k}</span>
-                  <p {...rev(i + 1, 100)} className="lm-body m-0 text-[16px] leading-[1.6] text-ink-2">{c.t}</p>
+                  <p {...rev(i + 1, 100)} className="m-0 font-mono text-[15px] leading-[1.65] text-ink-2">{c.t}</p>
                 </div>
               ))}
             </div>
