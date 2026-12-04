@@ -58,6 +58,7 @@ export interface LedgerRow {
 }
 export interface ApprovalRow {
   id: Hex;
+  vault: Address;
   taskId: string;
   seller: Address;
   origin: string | null;
