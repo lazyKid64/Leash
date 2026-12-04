@@ -1,0 +1,80 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Leash palette (SPEC section 10). shadcn/ui tokens map onto it below. */
+@theme {
+  --color-bg: #F6FAF9;
+  --color-ink: #0F1A17;
+  --color-ink-2: #3D4D48;
+  --color-sub: #5B6B66;
+  --color-line: #E2ECE9;
+  --color-line-2: #CFDDD9;
+  --color-line-3: #EEF4F2;
+  --color-teal: #0F766E;
+  --color-teal-dark: #115E59;
+  --color-teal-mid: #14B8A6;
+  --color-teal-light: #5EEAD4;
+  --color-teal-wash: #E6F4F1;
+  --color-red: #B91C1C;
+  --color-amber: #92400E;
+  --color-amber-bg: #FEF3C7;
+  --color-blue: #1E40AF;
+  --color-blue-bg: #DBEAFE;
+  --font-mono: var(--font-jetbrains), ui-monospace, Menlo, monospace;
+  --font-tight: var(--font-inter-tight), "Helvetica Neue", Arial, sans-serif;
+  --font-grotesk: var(--font-space-grotesk), Inter, Arial, sans-serif;
+}
+
+@theme inline {
+  --font-sans: var(--font-mono);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+:root {
+  --background: #F6FAF9;
+  --foreground: #0F1A17;
+  --primary: #0F766E;
+  --primary-foreground: #FFFFFF;
+  --secondary: #FFFFFF;
+  --secondary-foreground: #0F1A17;
+  --muted: #E6F4F1;
+  --muted-foreground: #5B6B66;
+  --destructive: #B91C1C;
+  --border: #E2ECE9;
+  --input: #CFDDD9;
+  --ring: #14B8A6;
+  --radius: 0.625rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-mono;
+    margin: 0;
+  }
+  a {
+    color: var(--color-teal);
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--color-teal-dark);
+  }
+}

@@ -1,0 +1,18 @@
+import type { NextConfig } from "next";
+
+// Public addresses and URLs live in the repo-root .env.
+try {
+  process.loadEnvFile("../../.env");
+} catch {
+  // Use the process environment (for example on a host).
+}
+
+const nextConfig: NextConfig = {
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+  transpilePackages: ["shared"],
+  // The Base Account SDK's Node entry pulls optional server-only packages; keep it out of the server bundle.
+  serverExternalPackages: ["@base-org/account"],
+};
+
+export default nextConfig;
