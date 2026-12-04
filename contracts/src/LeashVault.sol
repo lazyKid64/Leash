@@ -463,7 +463,8 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
         requestId = _latestRequest[approvalKey];
         Approval storage a = approvals[requestId];
         if (a.status != ApprovalStatus.Pending || block.timestamp >= a.expiresAt || a.maxAmount != amount) {
-            requestId = keccak256(abi.encode(address(this), taskId, ++approvalCounter));
+            // Tagged so a requestId can never equal a paymentId (which uses the same counter shape).
+            requestId = keccak256(abi.encode(address(this), "approval", taskId, ++approvalCounter));
             a = approvals[requestId];
             a.taskId = taskId;
             a.seller = seller;
