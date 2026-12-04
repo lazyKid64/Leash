@@ -168,6 +168,11 @@
   transform: scale(var(--manifesto-scale));
   transform-origin: 0 50%;
 }
+/* Square, as tall as the three Anton lines beside it (3 × font size × line-height .86). */
+.lm-liquid {
+  width: calc(clamp(40px, 6.4vw, 92px) * 2.58);
+  height: calc(clamp(40px, 6.4vw, 92px) * 2.58);
+}
 .lm-manifesto-base {
   color: rgba(15, 26, 23, 0.34);
 }

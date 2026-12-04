@@ -5,6 +5,7 @@ import { HalftoneWordmark } from "@/components/HalftoneWordmark";
 import { Logo } from "@/components/Logo";
 import { RibbonBackground } from "@/components/RibbonBackground";
 import { LandingMotion } from "@/components/landing/LandingMotion";
+import { LiquidLogo } from "@/components/landing/LiquidLogo";
 import { ReceiptGlobe } from "@/components/landing/ReceiptGlobe";
 import { ReceiptArt, StepArt } from "@/components/landing/StepArt";
 import { ThreeLocks } from "@/components/landing/ThreeLocks";
@@ -119,10 +120,13 @@ export default function Landing() {
         <div className="lm-pin flex items-center">
           <div className="mx-auto box-border w-full max-w-[1240px] px-5 sm:px-8">
             <span {...rev(0)} className="lm-label mb-8 block text-teal">The rule</span>
-            <p className="lm-manifesto-line lm-display m-0 max-w-[16ch] text-[clamp(40px,6.4vw,92px)] tracking-[-0.02em]">
-              <span className="lm-manifesto-base block">Your agent can only ask. The wallet decides, every time.</span>
-              <span aria-hidden="true" className="lm-manifesto-fill block">Your agent can only ask. The wallet decides, every time.</span>
-            </p>
+            <div className="flex items-center gap-[clamp(24px,4vw,64px)]">
+              <p className="lm-manifesto-line lm-display m-0 max-w-[16ch] text-[clamp(40px,6.4vw,92px)] tracking-[-0.02em]">
+                <span className="lm-manifesto-base block">Your agent can only ask. The wallet decides, every time.</span>
+                <span aria-hidden="true" className="lm-manifesto-fill block">Your agent can only ask. The wallet decides, every time.</span>
+              </p>
+              <LiquidLogo className="lm-liquid hidden shrink-0 md:block" />
+            </div>
           </div>
         </div>
       </section>
