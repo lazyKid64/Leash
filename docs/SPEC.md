@@ -172,7 +172,7 @@ Clear the buffer after it fires.
 ### 3.10 Events (indexer depends on these exact names)
 
 - Factory: `VaultCreated(owner, vault)`.
-- Tasks: `TaskCreated`, `TaskSellerAdded`, `TaskLowered`, `TaskClosed`.
+- Tasks: `TaskCreated`, `TaskSellerAdded`, `TaskLowered`, `TaskClosed`, `TaskPaused` (manual `pauseTask`), `TaskSellerRemoved`, `TaskSellerPriceLowered`, `TaskSellerReallowed`.
 - Payments:
   - `PaymentAuthorized`, `PaymentBlocked`.
   - `ApprovalRequested(requestId, taskId, seller, amount, resourceHash, reasonMask, expiresAt)`, `ApprovalGranted`, `ApprovalRejected`.

@@ -19,3 +19,7 @@ base_sepolia = "${BASE_SEPOLIA_RPC}"
 
 [etherscan]
 base_sepolia = { key = "${BASESCAN_API_KEY}", chain = 84532 }
+
+[lint]
+# SPEC 3 is built on time windows (validBefore, expiry, approvals, breaker, delays), so block.timestamp is intended.
+exclude_lints = ["block-timestamp"]
