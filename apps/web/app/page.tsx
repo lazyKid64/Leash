@@ -99,11 +99,11 @@ export default function Landing() {
                 />
               </p>
               <div className="flex flex-wrap justify-center gap-3">
-                <Link {...rev(6, 80)} href="/app" className={`rounded-xl bg-teal px-6 py-[15px] text-[11px] text-white hover:bg-teal-dark hover:text-white ${caps}`}>
+                <Link {...rev(6, 80)} href="/app" className={`lm-liquid-btn lm-liquid-btn--solid rounded-xl px-6 py-[15px] text-[11px] text-white hover:text-white ${caps}`}>
                   Get started
                 </Link>
-                <a {...rev(7, 80)} href="#how" className={`rounded-xl border border-line-2 bg-white px-[22px] py-3.5 text-[11px] text-ink hover:text-ink ${caps}`}>
-                  Watch the 60-second demo
+                <a {...rev(7, 80)} href={`${REPO}#readme`} target="_blank" rel="noreferrer" className={`lm-liquid-btn lm-liquid-btn--glass rounded-xl px-[22px] py-3.5 text-[11px] text-ink hover:text-ink ${caps}`}>
+                  Read the docs ↗
                 </a>
               </div>
             </div>
