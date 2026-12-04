@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 /**
  * Three light-green ribbons drawn with a multiply blend, pushed by the pointer, with a shockwave on click.
  * Ported from the ribbon() method in design/*.dc.html. Fills its positioned parent.
- * With prefers-reduced-motion it draws one still frame.
+ * With prefers-reduced-motion it draws one still frame. It pauses while the page scrolls (redrawing a
+ * full-screen canvas every frame made scrolling stutter) and resumes 150 ms after scrolling stops.
  */
 export function RibbonBackground({ className = "-z-10" }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -39,7 +40,8 @@ function ribbon(canvas: HTMLCanvasElement): () => void {
   const ctx = canvas.getContext("2d");
   if (!root || !ctx) return () => {};
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let w = 0, h = 0, dpr = 1, raf = 0, alive = true, visible = true;
+  let w = 0, h = 0, dpr = 1, raf = 0, alive = true, visible = true, scrolling = false;
+  let scrollTimer: ReturnType<typeof setTimeout> | undefined;
   let px = -1e5, py = -1e5, mx = -1e5, my = -1e5;
   let shock = { x: 0, y: 0, t: -1 };
 
@@ -96,12 +98,20 @@ function ribbon(canvas: HTMLCanvasElement): () => void {
 
   const loop = (now: number) => {
     raf = 0;
-    if (!alive || !visible) return;
+    if (!alive || !visible || scrolling) return;
     draw(now);
     if (!reduced) raf = requestAnimationFrame(loop);
   };
   const wake = () => {
-    if (!raf && alive && visible) raf = requestAnimationFrame(loop);
+    if (!raf && alive && visible && !scrolling) raf = requestAnimationFrame(loop);
+  };
+  const onScroll = () => {
+    scrolling = true;
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      scrolling = false;
+      wake();
+    }, 150);
   };
   const local = (e: PointerEvent) => {
     const b = root.getBoundingClientRect();
@@ -127,6 +137,7 @@ function ribbon(canvas: HTMLCanvasElement): () => void {
   layout();
   draw(performance.now());
   wake();
+  window.addEventListener("scroll", onScroll, { passive: true });
   root.addEventListener("pointermove", onMove);
   root.addEventListener("pointerleave", onLeave);
   root.addEventListener("pointerdown", onDown);
@@ -143,6 +154,8 @@ function ribbon(canvas: HTMLCanvasElement): () => void {
   return () => {
     alive = false;
     cancelAnimationFrame(raf);
+    clearTimeout(scrollTimer);
+    window.removeEventListener("scroll", onScroll);
     ro.disconnect();
     io.disconnect();
     root.removeEventListener("pointermove", onMove);

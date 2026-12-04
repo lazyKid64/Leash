@@ -49,6 +49,9 @@ export function SceneContainer({
         gl={{ alpha: true, antialias: true }}
         camera={{ position: camera, fov }}
         style={{ pointerEvents: "none" }}
+        // The scene takes no pointer events, so it never needs its page offset: measuring on scroll would
+        // re-render React on every scroll.
+        resize={{ scroll: false }}
       >
         <ambientLight intensity={environment === "day" ? 1 : 0.4} />
         {children}
