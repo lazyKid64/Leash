@@ -14,9 +14,8 @@ export interface Call {
 }
 
 /**
- * Sends one or more contract calls. Uses EIP-5792 wallet_sendCalls (one prompt, atomic where supported)
- * and falls back to one transaction per call for wallets without it. Adds the paymaster capability when
- * NEXT_PUBLIC_PAYMASTER_URL is set.
+ * Sends one or more contract calls with EIP-5792 wallet_sendCalls (one prompt, atomic), which Base Account
+ * supports natively. Adds the paymaster capability when NEXT_PUBLIC_PAYMASTER_URL is set.
  */
 export function useTx() {
   const config = useConfig();
@@ -31,7 +30,6 @@ export function useTx() {
       const { id } = await sendCalls(config, {
         calls: calls.map((c) => ({ to: c.address, abi: c.abi, functionName: c.functionName, args: c.args })) as never,
         capabilities: paymasterUrl ? { paymasterService: { url: paymasterUrl } } : undefined,
-        experimental_fallback: true,
       });
       const result = await waitForCallsStatus(config, { id, timeout: 120_000 });
       if (result.status !== "success") throw new Error("The transaction failed onchain.");
