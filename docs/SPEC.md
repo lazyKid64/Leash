@@ -9,6 +9,7 @@ This file is the source of truth. If something you need is not here, stop and as
 - Network: Base Sepolia (chain id 84532).
 - Money: Circle test USDC on Base Sepolia (6 decimals). Read the address from `.env` (`USDC_ADDRESS`); never hard-code it.
 - Owner wallet: Base Account (ERC-4337 smart account with passkeys). The vault's `owner` is that smart account's address.
+  - The app also offers MetaMask as a second, testing-only owner wallet (added at the owner's request). It is a plain key with no passkey, and it sends one transaction per call instead of one batched prompt.
 - Payments: x402 v2, `exact` scheme on EVM (EIP-3009 `transferWithAuthorization`). The vault authorises payments through ERC-1271 `isValidSignature`. USDC v2.2 supports ERC-1271 signatures in `transferWithAuthorization`.
 - Later (Section 11): x402 `auth-capture` scheme (escrow) through Base's Commerce Payments `AuthCaptureEscrow`.
 

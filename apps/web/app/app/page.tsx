@@ -27,7 +27,9 @@ export default function Onboarding() {
       <PageHeader title="Welcome to Leash" sub="Give your AI agent a budget, not your wallet." />
       {!isConnected && (
         <Card className="max-w-[560px]">
-          <span className="text-sm">Connect your Base Account to start. Your passkey signs every rule change.</span>
+          <span className="text-sm">
+            Connect your Base Account to start. Your passkey signs every rule change. MetaMask also works for testing.
+          </span>
           <ConnectButton />
         </Card>
       )}
@@ -110,7 +112,7 @@ function Deposit({ vault }: { vault: Address }) {
     try {
       const units = toUnits(amount);
       if (units === 0n) throw new Error("Enter an amount above $0.");
-      // One prompt where the wallet supports EIP-5792; otherwise approve, then deposit.
+      // One prompt with Base Account (EIP-5792); MetaMask confirms the approve, then the deposit.
       await tx.send([
         { address: usdcAddress, abi: usdcAbi, functionName: "approve", args: [vault, units] },
         { address: vault, abi: leashVaultAbi, functionName: "deposit", args: [units] },

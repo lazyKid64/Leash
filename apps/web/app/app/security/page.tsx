@@ -21,6 +21,7 @@ const INVARIANTS = [
 
 const OK = ["Covered", "#D1FAE5", "#065F46"];
 const LATER = ["Later", "#FEF3C7", "#92400E"];
+const TESTING = ["Testing only", "#FEF3C7", "#92400E"];
 const THREATS: [string, string, string[]][] = [
   ["Prompt injection", "Rules live in the contract; the agent key can only ask for allowed payments", OK],
   ["Leaked agent key", "Damage capped at the task budget, at your prices; rotate in one tap", OK],
@@ -34,6 +35,7 @@ const THREATS: [string, string, string[]][] = [
   ["Hijacked agent keeps trying", "Task pauses after 3 blocked attempts in 5 minutes", OK],
   ["Seller tries to pause you", "A seller causing repeated blocks is blocked for the task, not the whole vault", OK],
   ["Phished withdrawal", "Withdrawals only go to your own account", OK],
+  ["Stolen owner key", "Base Account signs with a passkey. MetaMask is offered for testing and is a plain key: keep it safe", TESTING],
   ["Facilitator support for vault signatures", "Checked on Base Sepolia: the public facilitator settles ERC-1271 vault payments (docs/SPIKE.md)", OK],
 ];
 

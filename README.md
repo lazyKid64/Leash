@@ -60,7 +60,7 @@ pnpm --filter keeper build && pnpm --filter keeper start
 pnpm --filter web dev          # owner app on http://localhost:3000
 ```
 
-In the app: connect your Base Account, create a vault with your agent's public address, deposit test USDC, and create a task. Add sellers by URL (for example `http://localhost:4021/api/clima/forecast`); the app reads each seller's price and address from its 402 response.
+In the app: connect your Base Account (or MetaMask, for testing: a plain key instead of a passkey, and one prompt per transaction), create a vault with your agent's public address, deposit test USDC, and create a task. Add sellers by URL (for example `http://localhost:4021/api/clima/forecast`); the app reads each seller's price and address from its 402 response.
 
 ## Connect an agent
 
