@@ -121,11 +121,11 @@ export default function Landing() {
           <div className="box-border w-full px-5 sm:px-8">
             <span {...rev(0)} className="lm-label mb-8 block text-teal">The rule</span>
             <div className="flex items-center">
-              <p className="lm-manifesto-line lm-display m-0 max-w-[16ch] shrink-0 tracking-[-0.02em]">
-                <span className="lm-manifesto-base block">Your <span className="lm-agent">agent</span> can only ask. The wallet decides, every time.</span>
-                <span aria-hidden="true" className="lm-manifesto-fill block">Your <span className="lm-agent">agent</span> can only ask. The wallet decides, every time.</span>
+              <p className="lm-manifesto-line lm-display m-0 w-max shrink-0 whitespace-nowrap tracking-[-0.02em]">
+                <span className="lm-manifesto-base block"><span className="block">Your <span className="lm-agent">agent</span> can only</span><span className="block">ask. The wallet</span><span className="block">decides, every time.</span></span>
+                <span aria-hidden="true" className="lm-manifesto-fill block"><span className="block">Your <span className="lm-agent">agent</span> can only</span><span className="block">ask. The wallet</span><span className="block">decides, every time.</span></span>
               </p>
-              <div className="hidden flex-1 justify-center md:flex">
+              <div className="lm-liquid-slot hidden flex-1 justify-center md:flex">
                 <LiquidLogo className="lm-liquid" />
               </div>
             </div>
