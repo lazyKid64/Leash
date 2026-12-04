@@ -21,6 +21,8 @@ interface FeatureStepsProps {
   title?: string
   /** Leash addition: classes for the heading, merged over the defaults. */
   titleClassName?: string
+  /** Leash addition: classes for the visual holder, merged over the defaults. */
+  visualClassName?: string
   autoPlayInterval?: number
   imageHeight?: string
   /**
@@ -35,6 +37,7 @@ export function FeatureSteps({
   className,
   title = "How to get Started",
   titleClassName,
+  visualClassName,
   autoPlayInterval = 3000,
   imageHeight = "h-[400px]",
   activeIndex,
@@ -104,7 +107,8 @@ export function FeatureSteps({
 
           <div
             className={cn(
-              "order-1 md:order-2 relative h-[200px] md:h-[300px] lg:h-[400px] overflow-hidden rounded-lg"
+              "order-1 md:order-2 relative h-[200px] md:h-[300px] lg:h-[400px] overflow-hidden rounded-lg",
+              visualClassName,
             )}
           >
             <AnimatePresence mode="wait">
