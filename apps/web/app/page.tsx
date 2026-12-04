@@ -1,3 +1,4 @@
+import { Anton, Inter, Martian_Mono } from "next/font/google";
 import Link from "next/link";
 import { deployments } from "shared";
 import { HalftoneWordmark } from "@/components/HalftoneWordmark";
@@ -47,13 +48,18 @@ const cols = [
   },
 ];
 
-const caps = "font-mono uppercase tracking-[0.18em]";
+// Landing type: Anton for display, Inter for body, Martian Mono for every label.
+const anton = Anton({ subsets: ["latin"], weight: "400", variable: "--font-anton" });
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter" });
+const martian = Martian_Mono({ subsets: ["latin"], weight: "400", variable: "--font-martian" });
+
+const caps = "lm-mono";
 
 export default function Landing() {
   return (
-    <div className="w-full overflow-x-clip bg-bg text-ink">
+    <div className={`lm-type w-full overflow-x-clip bg-bg text-ink ${anton.variable} ${inter.variable} ${martian.variable}`}>
       <LandingMotion />
-      <header className={`bg-ink text-[11px] leading-[1.75] text-teal-wash ${caps}`}>
+      <header className={`bg-ink text-[10.5px] leading-[1.75] text-teal-wash ${caps}`}>
         <div className="flex flex-wrap items-center justify-between gap-6 border-b-[0.5px] border-[rgba(230,244,241,0.16)] px-5 pb-4 pt-[22px] sm:px-11">
           <a href="#top" className="flex items-center gap-3 text-teal-wash hover:text-teal-wash">
             <Logo size={30} light />
@@ -76,17 +82,17 @@ export default function Landing() {
           <RibbonBackground className="z-0" />
           <div className="relative mx-auto box-border flex h-full max-w-[1240px] items-center px-5 sm:px-8">
             <div className="lm-hero-type mx-auto flex max-w-[760px] flex-col items-center gap-6 text-center">
-              <span {...rev(0)} className={`self-center rounded-full bg-[#CCFBF1] px-3 py-1.5 text-[13px] font-medium text-teal-dark ${caps}`}>
+              <span {...rev(0)} className={`self-center rounded-full bg-[#CCFBF1] px-3 py-1.5 text-[10.5px] text-teal-dark ${caps}`}>
                 Spending limits for AI agents, enforced onchain
               </span>
               <h1
-                className="m-0 font-tight text-[52px] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink [text-wrap:balance] sm:text-[72px] lg:text-[96px]"
+                className="lm-display m-0 text-[48px] tracking-[-0.02em] text-ink [text-wrap:balance] sm:text-[80px] lg:text-[104px]"
                 style={{ textShadow: "0 0 10px #F6FAF9, 0 0 24px #F6FAF9" }}
               >
                 <Words text="Give your AI agent a budget, not your wallet." />
               </h1>
               <p
-                className="m-0 max-w-[56ch] font-mono text-base leading-[1.75] text-ink-2 [text-wrap:pretty] sm:text-lg"
+                className="m-0 max-w-[56ch] lm-body text-base leading-[1.65] text-ink-2 [text-wrap:pretty] sm:text-lg"
                 style={{ textShadow: "0 0 10px #F6FAF9, 0 0 20px #F6FAF9" }}
               >
                 <Words
@@ -95,10 +101,10 @@ export default function Landing() {
                 />
               </p>
               <div className="flex flex-wrap justify-center gap-3">
-                <Link {...rev(6, 80)} href="/app" className={`rounded-xl bg-teal px-6 py-[15px] text-sm font-medium text-white hover:bg-teal-dark hover:text-white ${caps}`}>
+                <Link {...rev(6, 80)} href="/app" className={`rounded-xl bg-teal px-6 py-[15px] text-[11px] text-white hover:bg-teal-dark hover:text-white ${caps}`}>
                   Get started
                 </Link>
-                <a {...rev(7, 80)} href="#how" className={`rounded-xl border border-line-2 bg-white px-[22px] py-3.5 text-sm font-medium text-ink hover:text-ink ${caps}`}>
+                <a {...rev(7, 80)} href="#how" className={`rounded-xl border border-line-2 bg-white px-[22px] py-3.5 text-[11px] text-ink hover:text-ink ${caps}`}>
                   Watch the 60-second demo
                 </a>
               </div>
@@ -116,7 +122,7 @@ export default function Landing() {
         <div className="lm-pin flex items-center">
           <div className="mx-auto box-border w-full max-w-[1240px] px-5 sm:px-8">
             <span {...rev(0)} className="lm-label mb-8 block text-teal">The rule</span>
-            <p className="lm-manifesto-line m-0 max-w-[16ch] font-tight text-[clamp(34px,5.6vw,78px)] font-extrabold uppercase leading-[0.92] tracking-[-0.035em]">
+            <p className="lm-manifesto-line lm-display m-0 max-w-[16ch] text-[clamp(40px,6.4vw,92px)] tracking-[-0.02em]">
               <span className="lm-manifesto-base block">Your agent can only ask. The wallet decides, every time.</span>
               <span aria-hidden="true" className="lm-manifesto-fill block">Your agent can only ask. The wallet decides, every time.</span>
             </p>
@@ -127,7 +133,7 @@ export default function Landing() {
       <section id="how" data-stage="rail" className="lm-stage lm-rail bg-bg">
         <div className="lm-pin flex flex-col justify-center gap-8">
           <div className="mx-auto box-border flex w-full max-w-[1240px] flex-wrap items-end justify-between gap-4 px-5 sm:px-8">
-            <h2 className="m-0 font-grotesk text-[40px] font-bold tracking-[-0.02em] text-ink">
+            <h2 className="lm-display m-0 text-[clamp(44px,5vw,64px)] tracking-[-0.02em] text-ink">
               <Words text="How it works" />
             </h2>
             <span {...rev(1)} className="lm-label text-sub">Scroll to walk the path of one payment →</span>
@@ -139,9 +145,9 @@ export default function Landing() {
                   <div className="h-[clamp(110px,24svh,200px)] overflow-hidden rounded-lg border border-line-3 bg-bg">
                     <Plate seed={i + 1} />
                   </div>
-                  <span {...rev(i + 1, 90)} className="font-grotesk text-sm font-semibold text-teal">{s.n}</span>
-                  <h3 {...rev(i + 2, 90)} className="m-0 font-grotesk text-[22px] font-bold">{s.t}</h3>
-                  <p {...rev(i + 3, 90)} className="m-0 font-sans text-[14px] leading-[1.6] text-ink-2">{s.d}</p>
+                  <span {...rev(i + 1, 90)} className="lm-label text-teal">{s.n}</span>
+                  <h3 {...rev(i + 2, 90)} className="lm-display m-0 text-[28px] tracking-[-0.02em]">{s.t}</h3>
+                  <p {...rev(i + 3, 90)} className="lm-body m-0 text-[15px] leading-[1.55] text-ink-2">{s.d}</p>
                   <span {...rev(i + 4, 90)} className="lm-label mt-auto border-t border-line pt-3 text-teal">{s.mark}</span>
                 </article>
               ))}
@@ -158,10 +164,10 @@ export default function Landing() {
           <div className="mx-auto box-border grid h-full max-w-[1240px] grid-cols-1 content-center items-center gap-6 px-5 md:gap-10 sm:px-8 md:grid-cols-2">
             <div className="lm-receipt-copy flex flex-col gap-6">
               <span {...rev(0)} className="lm-label text-teal-light">One payment, start to finish</span>
-              <h2 className="m-0 font-tight text-[clamp(32px,5vw,68px)] font-extrabold leading-[0.95] tracking-[-0.04em]">
+              <h2 className="lm-display m-0 text-[clamp(38px,5.6vw,80px)] tracking-[-0.02em]">
                 <Words text="Every payment leaves a receipt." />
               </h2>
-              <p className="m-0 hidden max-w-[46ch] font-mono text-[15px] leading-[1.75] opacity-75 md:block">
+              <p className="m-0 hidden max-w-[46ch] lm-body text-[16px] leading-[1.65] opacity-75 md:block">
                 <Words start={5} text="The vault logs each request, check, signature and settlement onchain, so the ledger you read is the one the contract keeps." />
               </p>
               <ol className="m-0 flex list-none flex-wrap gap-2 p-0">
@@ -182,7 +188,7 @@ export default function Landing() {
                 <div className="flex h-full flex-col overflow-hidden rounded-2xl">
                   <div className="border-b border-line px-5 pb-4 pt-5">
                     <span className="lm-label block text-sub">Leash · payment receipt</span>
-                    <strong className="mt-2 block font-tight text-[40px] font-extrabold leading-none tracking-[-0.04em]">ClimaAPI</strong>
+                    <strong className="lm-display mt-2 block text-[48px] tracking-[-0.02em]">ClimaAPI</strong>
                     <span className="lm-label mt-2 block text-teal">0.10 USDC · GET /forecast</span>
                   </div>
                   <div className="min-h-0 flex-1 border-b border-line">
@@ -210,14 +216,14 @@ export default function Landing() {
             <RibbonBackground className="z-0" />
           </div>
           <div className="relative mx-auto box-border w-full max-w-[1240px] px-5 pb-16 sm:px-8">
-            <h2 className="mb-10 mt-0 max-w-[14ch] font-tight text-[clamp(40px,6vw,88px)] font-extrabold leading-[0.92] tracking-[-0.045em] text-ink" style={{ textShadow: "0 0 10px #F6FAF9, 0 0 24px #F6FAF9" }}>
+            <h2 className="lm-display mb-10 mt-0 max-w-[14ch] text-[clamp(46px,7vw,104px)] tracking-[-0.02em] text-ink" style={{ textShadow: "0 0 10px #F6FAF9, 0 0 24px #F6FAF9" }}>
               <Words text="Three locks on one wallet." />
             </h2>
             <div className="grid grid-cols-1 gap-6 border-t border-line-2 pt-6 sm:grid-cols-3">
               {chapters.map((c, i) => (
                 <div key={c.k} data-chapter={i} className={`lm-chapter flex flex-col gap-2${i === 0 ? " lm-on" : ""}`}>
                   <span {...rev(i, 100)} className="lm-label text-teal">{String(i + 1).padStart(2, "0")} · {c.k}</span>
-                  <p {...rev(i + 1, 100)} className="m-0 font-mono text-[15px] leading-[1.65] text-ink-2">{c.t}</p>
+                  <p {...rev(i + 1, 100)} className="lm-body m-0 text-[16px] leading-[1.6] text-ink-2">{c.t}</p>
                 </div>
               ))}
             </div>
@@ -225,7 +231,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer id="contracts" className={`relative isolate h-[460px] overflow-hidden bg-ink text-[11px] leading-[1.75] text-teal-wash ${caps}`}>
+      <footer id="contracts" className={`relative isolate h-[460px] overflow-hidden bg-ink text-[10.5px] leading-[1.75] text-teal-wash ${caps}`}>
         <HalftoneWordmark />
         <span className="sr-only">leash</span>
         <div className="relative z-[1] grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-6 px-5 pt-10 sm:px-11">
