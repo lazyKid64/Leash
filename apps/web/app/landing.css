@@ -94,28 +94,6 @@
   backdrop-filter: blur(14px) saturate(160%);
 }
 
-/*
- * Glass lettering: each word is filled with a translucent teal gradient crossed by a light streak,
- * edged with a thin bright stroke. Per word, because the reveal transforms each word on its own.
- */
-.lm-glass-text .lm-w {
-  background: linear-gradient(
-    168deg,
-    rgba(94, 234, 212, 0.95) 0%,
-    rgba(15, 118, 110, 0.82) 34%,
-    rgba(20, 184, 166, 0.55) 48%,
-    rgba(230, 255, 250, 0.85) 54%,
-    rgba(15, 118, 110, 0.78) 62%,
-    rgba(17, 94, 89, 0.95) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.7);
-  text-shadow: none;
-  filter: drop-shadow(0 12px 22px rgba(15, 118, 110, 0.22));
-}
-
 /* ------------------------------------------------------- word reveal */
 
 .lm-w {
@@ -168,10 +146,31 @@
   transform: scale(var(--manifesto-scale));
   transform-origin: 0 50%;
 }
-/* Square, as tall as the three Anton lines beside it (3 × font size × line-height .86). */
+/*
+ * The rule fills the row. From md up the three lines (about 8.4em wide) share it with the logo, a square
+ * as tall as the lines (3 × .86em), centred in the space left over: 12em in all. Capped by height so it
+ * stays inside the pinned screen.
+ */
+.lm-manifesto {
+  --mf: clamp(40px, 9.5vw, 92px);
+}
+@media (min-width: 768px) {
+  .lm-manifesto {
+    --mf: min(calc((100vw - 64px) / 12), 24svh);
+  }
+}
+.lm-manifesto-line {
+  font-size: var(--mf);
+}
 .lm-liquid {
-  width: calc(clamp(40px, 6.4vw, 92px) * 2.58);
-  height: calc(clamp(40px, 6.4vw, 92px) * 2.58);
+  width: calc(var(--mf) * 2.58);
+  height: calc(var(--mf) * 2.58);
+}
+.lm-manifesto-base .lm-agent {
+  color: rgba(17, 94, 89, 0.4);
+}
+.lm-manifesto-fill .lm-agent {
+  color: #115e59;
 }
 .lm-manifesto-base {
   color: rgba(15, 26, 23, 0.34);

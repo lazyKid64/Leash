@@ -85,7 +85,7 @@ export default function Landing() {
                 <span className="lm-poster lm-poster-top">
                   <Words text="Give your AI agent a budget," />
                 </span>
-                <span className="lm-poster lm-poster-main lm-glass-text text-teal">
+                <span className="lm-poster lm-poster-main text-teal">
                   <Words start={6} text="not your wallet." />
                 </span>
               </h1>
@@ -118,14 +118,16 @@ export default function Landing() {
 
       <section data-stage="manifesto" className="lm-stage lm-manifesto bg-bg">
         <div className="lm-pin flex items-center">
-          <div className="mx-auto box-border w-full max-w-[1240px] px-5 sm:px-8">
+          <div className="box-border w-full px-5 sm:px-8">
             <span {...rev(0)} className="lm-label mb-8 block text-teal">The rule</span>
-            <div className="flex items-center gap-[clamp(24px,4vw,64px)]">
-              <p className="lm-manifesto-line lm-display m-0 max-w-[16ch] text-[clamp(40px,6.4vw,92px)] tracking-[-0.02em]">
-                <span className="lm-manifesto-base block">Your agent can only ask. The wallet decides, every time.</span>
-                <span aria-hidden="true" className="lm-manifesto-fill block">Your agent can only ask. The wallet decides, every time.</span>
+            <div className="flex items-center">
+              <p className="lm-manifesto-line lm-display m-0 max-w-[16ch] shrink-0 tracking-[-0.02em]">
+                <span className="lm-manifesto-base block">Your <span className="lm-agent">agent</span> can only ask. The wallet decides, every time.</span>
+                <span aria-hidden="true" className="lm-manifesto-fill block">Your <span className="lm-agent">agent</span> can only ask. The wallet decides, every time.</span>
               </p>
-              <LiquidLogo className="lm-liquid hidden shrink-0 md:block" />
+              <div className="hidden flex-1 justify-center md:flex">
+                <LiquidLogo className="lm-liquid" />
+              </div>
             </div>
           </div>
         </div>
