@@ -6,6 +6,7 @@ import { Logo } from "@/components/Logo";
 import { RibbonBackground } from "@/components/RibbonBackground";
 import { LandingMotion } from "@/components/landing/LandingMotion";
 import { Plate } from "@/components/landing/Plate";
+import { StepArt } from "@/components/landing/StepArt";
 import { Words, rev } from "@/components/landing/Words";
 import "./landing.css";
 
@@ -144,7 +145,7 @@ export default function Landing() {
               {steps.map((s, i) => (
                 <article key={s.n} {...rev(i, 90)} className="lm-card flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
                   <div className="h-[clamp(110px,24svh,200px)] overflow-hidden rounded-lg border border-line-3 bg-bg">
-                    <Plate seed={i + 1} />
+                    <StepArt step={i} />
                   </div>
                   <span {...rev(i + 1, 90)} className="lm-label text-teal">{s.n}</span>
                   <h3 {...rev(i + 2, 90)} className="lm-display m-0 text-[28px] tracking-[-0.02em]">{s.t}</h3>
