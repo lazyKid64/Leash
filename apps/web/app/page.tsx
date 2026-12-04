@@ -84,12 +84,12 @@ export default function Landing() {
                 <span className="lm-poster lm-poster-top">
                   <Words text="Give your AI agent a budget," />
                 </span>
-                <span className="lm-poster lm-poster-main text-teal">
+                <span className="lm-poster lm-poster-main lm-glass-text text-teal">
                   <Words start={6} text="not your wallet." />
                 </span>
               </h1>
               <p
-                className="m-0 max-w-[56ch] font-mono text-base leading-[1.75] text-ink-2 [text-wrap:pretty] sm:text-lg"
+                className="m-0 max-w-[56ch] font-mono text-[14px] italic leading-[1.75] text-ink-2 [text-wrap:pretty] sm:text-base"
                 style={{ textShadow: "0 0 10px #F6FAF9, 0 0 20px #F6FAF9" }}
               >
                 <Words
@@ -139,7 +139,7 @@ export default function Landing() {
             <div data-rail-track className="lm-rail-track">
               {steps.map((s, i) => (
                 <article key={s.n} {...rev(i, 90)} className="lm-card flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
-                  <div className="h-[clamp(110px,24svh,200px)] overflow-hidden rounded-lg border border-line-3 bg-bg">
+                  <div className="lm-glass h-[clamp(110px,24svh,200px)] overflow-hidden rounded-xl">
                     <StepArt step={i} />
                   </div>
                   <span {...rev(i + 1, 90)} className="lm-label text-teal">{s.n}</span>
@@ -182,7 +182,7 @@ export default function Landing() {
               </div>
             </div>
             <div className="flex justify-center">
-              <div className="lm-paper relative aspect-[3/4] w-full max-w-[min(360px,40svh)] md:max-w-[360px] rounded-2xl border-[1.5px] border-ink bg-white text-ink">
+              <div className="lm-paper relative aspect-[3/4] w-full max-w-[min(360px,40svh)] md:max-w-[360px] rounded-2xl border-[1.5px] border-ink bg-white/90 text-ink backdrop-blur-xl">
                 <div className="flex h-full flex-col overflow-hidden rounded-2xl">
                   <div className="border-b border-line px-5 pb-4 pt-5">
                     <span className="lm-label block text-sub">Leash · payment receipt</span>
@@ -190,7 +190,9 @@ export default function Landing() {
                     <span className="lm-label mt-2 block text-teal">0.10 USDC · GET /forecast</span>
                   </div>
                   <div className="relative min-h-0 flex-1 border-b border-line">
-                    <ReceiptArt />
+                    <div className="lm-glass absolute inset-3 overflow-hidden rounded-xl">
+                      <ReceiptArt />
+                    </div>
                     <span aria-hidden="true" className="lm-perf" />
                   </div>
                   <dl className="lm-paper-tail lm-label m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 px-5 pb-8 pt-4">

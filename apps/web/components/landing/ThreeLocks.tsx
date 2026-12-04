@@ -5,7 +5,7 @@ import { StepArt } from "./StepArt";
 
 const art = (step: number) => (
   <div className="box-border h-full w-full p-2">
-    <div className="box-border h-full w-full rounded-lg bg-white/70 p-3">
+    <div className="lm-glass box-border h-full w-full rounded-lg p-3">
       <StepArt step={step} />
     </div>
   </div>
@@ -35,7 +35,7 @@ export function ThreeLocks() {
       features={features}
       title="Three locks on one wallet."
       className="px-5 py-10 sm:px-8 md:p-12"
-      visualClassName="h-[170px] w-full self-center justify-self-center rounded-2xl border border-white/70 bg-white/25 shadow-[0_8px_32px_rgba(15,118,110,0.12),inset_0_1px_0_rgba(255,255,255,0.8)] ring-1 ring-teal/15 backdrop-blur-md md:h-[255px] md:w-[85%] lg:h-[340px]"
+      visualClassName="h-[170px] w-full self-center justify-self-center lm-glass rounded-2xl md:h-[255px] md:w-[85%] lg:h-[340px]"
       titleClassName="lm-display mx-auto mb-8 max-w-[14ch] text-center text-[clamp(40px,6vw,88px)] font-normal leading-[0.95] tracking-[-0.02em] text-ink [text-shadow:0_0_10px_#F6FAF9,0_0_24px_#F6FAF9]"
     />
   );
