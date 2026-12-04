@@ -7,6 +7,7 @@ import { RibbonBackground } from "@/components/RibbonBackground";
 import { LandingMotion } from "@/components/landing/LandingMotion";
 import { ReceiptGlobe } from "@/components/landing/ReceiptGlobe";
 import { ReceiptArt, StepArt } from "@/components/landing/StepArt";
+import { ThreeLocks } from "@/components/landing/ThreeLocks";
 import { Words, rev } from "@/components/landing/Words";
 import "./landing.css";
 
@@ -20,12 +21,6 @@ const steps = [
   { n: "04", t: "You approve the big ones", d: "Payments over your threshold, to a new seller, or too fast wait for a fingerprint on your phone. Ignore it and it expires: no money moves.", mark: "Expires in 300 s" },
   { n: "05", t: "The seller is paid once", d: "The vault approves one exact USDC authorisation for that seller and amount. It works once and stops working within ten minutes.", mark: "EIP-3009 · ERC-1271" },
   { n: "06", t: "Storms trip the breaker", d: "Three blocked attempts within five minutes pause the task, or cut off the one seller behind them.", mark: "3 blocks · 300 s" },
-];
-
-const chapters = [
-  { k: "Budget", t: "Each task has its own budget, sellers and expiry. Nothing outside them can be paid." },
-  { k: "Approvals", t: "Big, new or fast payments wait for you. The agent cannot approve its own request." },
-  { k: "Breaker", t: "Repeated blocks pause the task. A second task pausing freezes the whole vault." },
 ];
 
 const heroMeta = ["Base Sepolia", "USDC", "EIP-3009", "ERC-1271", "x402"];
@@ -214,22 +209,12 @@ export default function Landing() {
       </section>
 
       <section data-stage="band" className="lm-stage lm-band bg-bg">
-        <div className="lm-pin flex items-end">
+        <div className="lm-pin flex items-center">
           <div className="lm-band-bg">
             <RibbonBackground className="z-0" />
           </div>
-          <div className="relative mx-auto box-border w-full max-w-[1240px] px-5 pb-16 sm:px-8">
-            <h2 className="lm-display mb-10 mt-0 max-w-[14ch] text-[clamp(46px,7vw,104px)] tracking-[-0.02em] text-ink" style={{ textShadow: "0 0 10px #F6FAF9, 0 0 24px #F6FAF9" }}>
-              <Words text="Three locks on one wallet." />
-            </h2>
-            <div className="grid grid-cols-1 gap-6 border-t border-line-2 pt-6 sm:grid-cols-3">
-              {chapters.map((c, i) => (
-                <div key={c.k} data-chapter={i} className={`lm-chapter flex flex-col gap-2${i === 0 ? " lm-on" : ""}`}>
-                  <span {...rev(i, 100)} className="lm-label text-teal">{String(i + 1).padStart(2, "0")} · {c.k}</span>
-                  <p {...rev(i + 1, 100)} className="m-0 font-mono text-[15px] leading-[1.65] text-ink-2">{c.t}</p>
-                </div>
-              ))}
-            </div>
+          <div className="relative w-full">
+            <ThreeLocks />
           </div>
         </div>
       </section>

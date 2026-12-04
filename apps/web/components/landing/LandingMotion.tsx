@@ -46,7 +46,6 @@ export function LandingMotion() {
     const cues = Array.from(document.querySelectorAll<HTMLElement>("[data-cue]"));
     const status = document.querySelector<HTMLElement>("[data-status]");
     const vals = Array.from(document.querySelectorAll<HTMLElement>("[data-val]"));
-    const chapters = Array.from(document.querySelectorAll<HTMLElement>("[data-chapter]"));
 
     let phase = -1;
     let chapter = -1;
@@ -66,7 +65,9 @@ export function LandingMotion() {
     const setChapter = (i: number) => {
       if (i === chapter) return;
       chapter = i;
-      chapters.forEach((c, k) => c.classList.toggle("lm-on", k === i));
+      // ThreeLocks reads the attribute on mount and the event afterwards.
+      if (band instanceof HTMLElement) band.dataset.chapter = String(i);
+      window.dispatchEvent(new CustomEvent("lm:chapter", { detail: i }));
     };
 
     // ---- reveal layer
@@ -86,8 +87,7 @@ export function LandingMotion() {
 
     if (reduced) {
       setPhase(RECEIPT_STATUS.length - 1);
-      setChapter(0);
-      chapters.forEach((c) => c.classList.add("lm-on"));
+      setChapter(2);
       return () => io.disconnect();
     }
 
