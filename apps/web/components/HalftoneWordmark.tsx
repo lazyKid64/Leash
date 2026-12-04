@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 /**
  * The halftone "leash" wordmark for the landing footer, ported from halftone(canvas, "word") in
  * design/Main.dc.html. Dots are pushed by the pointer and by a click ring, then spring back.
- * With prefers-reduced-motion the dots stay still.
+ * With prefers-reduced-motion the dots stay still. The word fills the width, but no taller than the space
+ * below the element marked data-wordmark-clear, if the parent has one.
  */
 export function HalftoneWordmark() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -39,7 +40,15 @@ function halftone(canvas: HTMLCanvasElement): () => void {
     const fam = getComputedStyle(document.documentElement).getPropertyValue("--font-space-grotesk") || "Arial";
     const family = `${fam}, "Space Grotesk", Inter, Arial, sans-serif`;
     m.font = `700 100px ${family}`;
-    const fit = ((w * 1.02) / m.measureText("leash").width) * 100;
+    const probe = m.measureText("leash");
+    let fit = ((w * 1.02) / probe.width) * 100;
+    // The baseline sits at h + .2 × ascent, so the tallest letters (l, h) start at h - .8 × ascent.
+    const clear = root.querySelector<HTMLElement>("[data-wordmark-clear]");
+    const ascent100 = probe.actualBoundingBoxAscent || 72;
+    if (clear) {
+      const room = h - (clear.offsetTop + clear.offsetHeight + 16);
+      fit = Math.min(fit, Math.max(0, room / 0.8) * (100 / ascent100));
+    }
     m.font = `700 ${fit}px ${family}`;
     const box = m.measureText("leash");
     const cap = box.actualBoundingBoxAscent || fit * 0.72;

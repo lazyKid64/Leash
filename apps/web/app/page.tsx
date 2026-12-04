@@ -246,7 +246,7 @@ export default function Landing() {
             </nav>
           ))}
         </div>
-        <div className="relative z-[1] mx-5 mt-[30px] flex justify-end border-t-[0.5px] border-[rgba(230,244,241,0.16)] pt-3 sm:mx-11">
+        <div data-wordmark-clear className="relative z-[1] mx-5 mt-[30px] flex justify-end border-t-[0.5px] border-[rgba(230,244,241,0.16)] pt-3 sm:mx-11">
           <a href="#top" className="text-teal-wash opacity-85 hover:text-teal-wash">Back to top ↑</a>
         </div>
       </footer>
