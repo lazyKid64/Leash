@@ -4,12 +4,12 @@ Real numbers from runs on 2026-12-05 (Foundry 1.10.1, solc 0.8.28, Slither 0.11.
 
 ## Tests
 
-`forge test` (with `BASE_SEPOLIA_RPC` set, so the fork test ran):
+`forge test --no-match-path "test/fork/*"` (local run on 2026-12-19):
 
-- **176 tests passed, 0 failed, 0 skipped**, across 15 suites.
-- Unit: 157 tests in 12 files (tasks, authorize checks, approvals, breaker, settle and release, owner tighten, delayed changes, agents, withdrawals, disputes, factory, auth-capture). The auth-capture tests run against the real commerce-payments `AuthCaptureEscrow` and `ERC3009PaymentCollector` source.
+- **182 tests passed, 0 failed, 0 skipped**, across 15 suites.
+- Unit: 165 tests in 13 files (tasks, authorize checks, approvals, breaker, settle and release, owner tighten, delayed changes, agents, withdrawals, disputes, factory, auth-capture, gasless & governance). The auth-capture tests run against the real commerce-payments `AuthCaptureEscrow` and `ERC3009PaymentCollector` source.
 - Attacks: 16 of 16 passed, including a redirected escrow receiver, a wrong operator, fee injection and an over-long hold.
-- Fork (`test/fork/Settlement.t.sol`, Base Sepolia): 2 passed. One settles `exact` through the real USDC; one escrows, partly captures and reclaims through the deployed v1.1 escrow and collector.
+- Fork (`test/fork/Settlement.t.sol`, Base Sepolia): 2 passed in the prior run with `BASE_SEPOLIA_RPC` set (not re-run locally without RPC).
 - Invariants: 1 suite (Forge reports the 12 `invariant_` functions as one test in the total).
 
 ## Invariants

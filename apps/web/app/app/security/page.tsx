@@ -53,6 +53,12 @@ const THREATS: [string, string, string[]][] = [
   ["Seller tries to pause you", "A seller causing repeated blocks is blocked for the task, not the whole vault", OK],
   ["Phished withdrawal", "Withdrawals only go to your own account", OK],
   ["Stolen owner key", "Base Account signs with a passkey. MetaMask is offered for testing and is a plain key: keep it safe", TESTING],
+  ["Smurfing (split payments)", "Rolling 1-hour spend cap (setHourlyApprovalCap) escalates to owner approval even when each call is under the threshold", OK],
+  ["Cross-task seller bleed", "Per-task new-seller isolation (setPerTaskSellerIsolation) keeps first-payment escalation scoped per task", OK],
+  ["Gasless signature replay", "EIP-712 domain + chainId + per-agent nonces on *BySig, with instant bumpAgentNonce cancellation", OK],
+  ["SSRF & payload tampering", "leash_fetch and /api/probe block 3xx redirects and metadata/private IPs; POST bodies are bound into resourceHash", OK],
+  ["Bad seller delivery", "leash_fetch verifies HTTP 2xx & JSON, records a deliveryReceipt hash, and auto-flags disputes; cross-vault KYT blocks high-risk sellers", OK],
+  ["Relayer gas drain", "Keeper relayer restricts to indexed vaults, enforces per-vault rate limits, and supports RELAYER_API_KEY auth", OK],
   ["Facilitator support for vault signatures", "Checked on Base Sepolia: the public facilitator settles ERC-1271 vault payments (docs/SPIKE.md)", OK],
 ];
 
