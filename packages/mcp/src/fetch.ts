@@ -35,15 +35,21 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
   const method = (args.method ?? "GET").toUpperCase();
   const taskId = args.taskId !== undefined ? BigInt(args.taskId) : undefined;
 
-  // 1. Only origins on this task's seller list. Nothing is fetched otherwise.
+  // 1. Only origins on this task's seller list, and block metadata/link-local SSRF targets.
+  if (isBlockedHost(url.hostname)) {
+    return { status: "refused", reason: `Host ${url.hostname} is blocked by SSRF policy.` };
+  }
   const allowed = (await chain.allowedSellers(taskId)).filter((s) => s.origin === url.origin);
   if (allowed.length === 0) {
     return { status: "refused", reason: `${url.origin} is not on this task's seller list. No request was made.` };
   }
 
-  // 2. Unpaid request.
-  const init: RequestInit = { method, headers: args.headers, body: args.body };
+  // 2. Unpaid request (manual redirects prevent 302 -> internal/metadata SSRF).
+  const init: RequestInit = { method, headers: args.headers, body: args.body, redirect: "manual" };
   const first = await fetch(url, init);
+  if (first.status >= 300 && first.status < 400) {
+    return { status: "refused", reason: `Seller attempted an HTTP ${first.status} redirect, which is blocked.` };
+  }
   if (first.status !== 402) return sellerResponse(first);
 
   // 3. Pick an option paying an allowed seller in USDC on Base Sepolia: auth-capture (pay on delivery) when the
@@ -94,7 +100,7 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
   let validBefore = block.timestamp + min(BigInt(accepted.maxTimeoutSeconds), MAX_VALIDITY);
   if (terms) validBefore = min(validBefore, BigInt(terms.authorizationExpiry));
   const amount = BigInt(accepted.amount);
-  const resourceHash = keccak256(toBytes(`${method} ${url.href}`));
+  const resourceHash = keccak256(toBytes(args.body ? `${method} ${url.href} ${args.body}` : `${method} ${url.href}`));
   let result = await chain.authorize({
     taskId,
     seller,
@@ -167,13 +173,16 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
           signature: "0x01",
         },
   });
-  const paidInit = { ...init, headers: { ...args.headers, "PAYMENT-SIGNATURE": payment } };
+  const paidInit = { ...init, headers: { ...args.headers, "PAYMENT-SIGNATURE": payment }, redirect: "manual" as const };
   let paid = await fetch(url, paidInit);
   if (paid.status === 402) {
     // The facilitator may read from a node that has not seen the authorize block yet. Same signed payment, same
     // nonce: it can settle at most once, so one retry after a short wait is safe.
     await new Promise((resolve) => setTimeout(resolve, 3_000));
     paid = await fetch(url, paidInit);
+  }
+  if (paid.status >= 300 && paid.status < 400) {
+    return { status: "seller_error", reason: `Seller returned an unexpected HTTP ${paid.status} redirect after payment.` };
   }
   const response = await sellerResponse(paid);
   const settlement = paid.headers.get("PAYMENT-RESPONSE");
@@ -382,6 +391,16 @@ function safeDecode(header: string): unknown {
   } catch {
     return undefined;
   }
+}
+
+function isBlockedHost(hostname: string): boolean {
+  const h = hostname.toLowerCase();
+  if (h === "metadata.google.internal" || h.startsWith("169.254.") || h === "[::1]" || h === "0.0.0.0") return true;
+  if (process.env.NODE_ENV === "production") {
+    if (h === "localhost" || h === "127.0.0.1" || h.startsWith("10.") || h.startsWith("192.168.")) return true;
+    if (/^172\.(1[6-9]|2\d|3[01])\./.test(h)) return true;
+  }
+  return false;
 }
 
 function min(a: bigint, b: bigint): bigint {

@@ -52,7 +52,31 @@ const telegramToken = process.env.TELEGRAM_BOT_TOKEN;
 const telegramChatId = process.env.TELEGRAM_CHAT_ID;
 const webAppUrl = (process.env.WEB_APP_URL || "http://localhost:3000").replace(/\/$/, "");
 const relayerPort = Number(process.env.RELAYER_PORT || 4023);
+const relayerApiKey = process.env.RELAYER_API_KEY;
 const sentAlerts = new Set<string>();
+const relayCounts = new Map<string, { windowStart: number; count: number }>();
+
+async function isKnownVault(vault: Address): Promise<boolean> {
+  try {
+    const res = await fetch(new URL(`/vaults/${vault}`, indexer), { signal: AbortSignal.timeout(2_500) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+function allowRelay(vault: Address): boolean {
+  const key = vault.toLowerCase();
+  const now = Date.now();
+  const cur = relayCounts.get(key);
+  if (!cur || now - cur.windowStart >= 60_000) {
+    relayCounts.set(key, { windowStart: now, count: 1 });
+    return true;
+  }
+  if (cur.count >= 30) return false;
+  cur.count += 1;
+  return true;
+}
 
 const log = (msg: string) => console.log(`${new Date().toISOString()} ${msg}`);
 
@@ -213,62 +237,70 @@ async function relayCall(
 createServer(async (req, res) => {
   try {
     if (req.method === "GET" && req.url === "/health") return sendJson(res, 200, { ok: true, relayer: account.address });
-    if (req.method === "POST" && req.url === "/relay/authorize") {
+    if (req.method === "POST" && req.url?.startsWith("/relay/")) {
+      if (relayerApiKey) {
+        const auth = req.headers.authorization;
+        const headerKey = req.headers["x-relayer-key"];
+        if (auth !== `Bearer ${relayerApiKey}` && headerKey !== relayerApiKey) {
+          return sendJson(res, 401, { error: "unauthorized relayer request" });
+        }
+      }
       const b = await readJson(req);
       if (typeof b.vault !== "string" || !isAddress(b.vault)) return sendJson(res, 400, { error: "invalid vault" });
-      const p = b.params as Record<string, unknown>;
-      const result = await relayCall(b.vault, "authorizeBySig", [
-        {
-          taskId: BigInt(String(p.taskId)),
-          seller: p.seller as Address,
-          amount: BigInt(String(p.amount)),
-          originHash: p.originHash as Hex,
-          resourceHash: p.resourceHash as Hex,
-          validBefore: BigInt(String(p.validBefore)),
-        },
-        BigInt(String(b.deadline)),
-        b.signature as Hex,
-      ]);
-      log(`relayed authorizeBySig vault=${b.vault} tx=${result.txHash}`);
-      return sendJson(res, 200, result);
-    }
-    if (req.method === "POST" && req.url === "/relay/authorize-escrow") {
-      const b = await readJson(req);
-      if (typeof b.vault !== "string" || !isAddress(b.vault)) return sendJson(res, 400, { error: "invalid vault" });
-      const p = b.params as Record<string, unknown>;
-      const t = b.terms as Record<string, unknown>;
-      const result = await relayCall(b.vault, "authorizeEscrowBySig", [
-        {
-          taskId: BigInt(String(p.taskId)),
-          seller: p.seller as Address,
-          amount: BigInt(String(p.amount)),
-          originHash: p.originHash as Hex,
-          resourceHash: p.resourceHash as Hex,
-          validBefore: BigInt(String(p.validBefore)),
-        },
-        {
-          operator: t.operator as Address,
-          authorizationExpiry: Number(t.authorizationExpiry),
-          refundExpiry: Number(t.refundExpiry),
-          receiverAuthorizer: t.receiverAuthorizer as Address,
-        },
-        BigInt(String(b.deadline)),
-        b.signature as Hex,
-      ]);
-      log(`relayed authorizeEscrowBySig vault=${b.vault} tx=${result.txHash}`);
-      return sendJson(res, 200, result);
-    }
-    if (req.method === "POST" && req.url === "/relay/flag-dispute") {
-      const b = await readJson(req);
-      if (typeof b.vault !== "string" || !isAddress(b.vault)) return sendJson(res, 400, { error: "invalid vault" });
-      const result = await relayCall(b.vault, "flagDisputeBySig", [
-        b.paymentId as Hex,
-        b.evidenceHash as Hex,
-        BigInt(String(b.deadline)),
-        b.signature as Hex,
-      ]);
-      log(`relayed flagDisputeBySig vault=${b.vault} tx=${result.txHash}`);
-      return sendJson(res, 200, result);
+      if (!allowRelay(b.vault)) return sendJson(res, 429, { error: "rate limit exceeded for vault" });
+      if (!(await isKnownVault(b.vault))) return sendJson(res, 403, { error: "unknown vault (not indexed)" });
+
+      if (req.url === "/relay/authorize") {
+        const p = b.params as Record<string, unknown>;
+        const result = await relayCall(b.vault, "authorizeBySig", [
+          {
+            taskId: BigInt(String(p.taskId)),
+            seller: p.seller as Address,
+            amount: BigInt(String(p.amount)),
+            originHash: p.originHash as Hex,
+            resourceHash: p.resourceHash as Hex,
+            validBefore: BigInt(String(p.validBefore)),
+          },
+          BigInt(String(b.deadline)),
+          b.signature as Hex,
+        ]);
+        log(`relayed authorizeBySig vault=${b.vault} tx=${result.txHash}`);
+        return sendJson(res, 200, result);
+      }
+      if (req.url === "/relay/authorize-escrow") {
+        const p = b.params as Record<string, unknown>;
+        const t = b.terms as Record<string, unknown>;
+        const result = await relayCall(b.vault, "authorizeEscrowBySig", [
+          {
+            taskId: BigInt(String(p.taskId)),
+            seller: p.seller as Address,
+            amount: BigInt(String(p.amount)),
+            originHash: p.originHash as Hex,
+            resourceHash: p.resourceHash as Hex,
+            validBefore: BigInt(String(p.validBefore)),
+          },
+          {
+            operator: t.operator as Address,
+            authorizationExpiry: Number(t.authorizationExpiry),
+            refundExpiry: Number(t.refundExpiry),
+            receiverAuthorizer: t.receiverAuthorizer as Address,
+          },
+          BigInt(String(b.deadline)),
+          b.signature as Hex,
+        ]);
+        log(`relayed authorizeEscrowBySig vault=${b.vault} tx=${result.txHash}`);
+        return sendJson(res, 200, result);
+      }
+      if (req.url === "/relay/flag-dispute") {
+        const result = await relayCall(b.vault, "flagDisputeBySig", [
+          b.paymentId as Hex,
+          b.evidenceHash as Hex,
+          BigInt(String(b.deadline)),
+          b.signature as Hex,
+        ]);
+        log(`relayed flagDisputeBySig vault=${b.vault} tx=${result.txHash}`);
+        return sendJson(res, 200, result);
+      }
     }
     sendJson(res, 404, { error: "not found" });
   } catch (err) {
