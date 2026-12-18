@@ -3,7 +3,7 @@ import { streamSSE } from "hono/streaming";
 import { db } from "ponder:api";
 import schema, { approval, change, dispute, payment, task, taskSeller, taskSellerProposal, vault } from "ponder:schema";
 import { and, client, desc, eq, gt, inArray, lte } from "ponder";
-import { isAddress, type Hex } from "viem";
+import { getAddress, isAddress, type Hex } from "viem";
 
 const app = new Hono();
 
@@ -89,13 +89,37 @@ app.get("/task-seller-proposals/pending", async (c) => {
 });
 
 app.get("/disputes/seller", async (c) => {
-  const seller = addr(c.req.query("seller"));
-  if (!seller) return c.text("seller must be an address", 400);
-  const rows = await db
-    .select()
-    .from(dispute)
-    .where(and(eq(dispute.confirmed, true), eq(dispute.seller, seller)));
-  return json({ seller, confirmedCount: rows.length });
+  const raw = c.req.query("seller");
+  if (!raw || !isAddress(raw)) return c.text("seller must be an address", 400);
+  const seller = getAddress(raw).toLowerCase();
+  const rows = await db.select().from(dispute).where(eq(dispute.confirmed, true));
+  const confirmedCount = rows.filter((r) => r.seller?.toLowerCase() === seller).length;
+  return json({ seller: getAddress(raw), confirmedCount });
+});
+
+// Global cross-vault KYT (Know Your Transaction) seller risk score.
+app.get("/kyt/seller", async (c) => {
+  const raw = c.req.query("seller");
+  if (!raw || !isAddress(raw)) return c.text("seller must be an address", 400);
+  const target = raw.toLowerCase();
+  const [disputes, taskSellers, vaults] = await Promise.all([
+    db.select().from(dispute).where(eq(dispute.confirmed, true)),
+    db.select().from(taskSeller).where(eq(taskSeller.autoBlocked, true)),
+    db.select().from(vault),
+  ]);
+  const confirmedDisputes = disputes.filter((d) => d.seller?.toLowerCase() === target).length;
+  const autoBlocks = taskSellers.filter((ts) => ts.seller.toLowerCase() === target).length;
+  const vaultBlocks = vaults.filter((v) => v.blockedSellers.some((s) => s.toLowerCase() === target)).length;
+  const riskScore = Math.min(100, confirmedDisputes * 40 + autoBlocks * 20 + vaultBlocks * 25);
+  const riskLevel = riskScore >= 60 ? "high" : riskScore >= 20 ? "caution" : "clean";
+  return json({
+    seller: getAddress(raw),
+    confirmedDisputes,
+    autoBlocks,
+    vaultBlocks,
+    riskScore,
+    riskLevel,
+  });
 });
 
 app.get("/approvals/:requestId", async (c) => {
