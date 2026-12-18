@@ -1,7 +1,8 @@
 // Keeper: every 30 s, settles used payments, releases expired ones, reclaims escrow past its capture deadline
 // and executes due rule changes.
 // Correctness never depends on it; anyone can make these calls.
-import { createPublicClient, createWalletClient, http, isHex, type Hex } from "viem";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createPublicClient, createWalletClient, http, isAddress, isHex, parseEventLogs, type Address, type Hex } from "viem";
 import { nonceManager, privateKeyToAccount } from "viem/accounts";
 import { baseSepolia } from "viem/chains";
 import { authCaptureEscrowAbi, deployments, leashVaultAbi, usdcAbi } from "shared";
@@ -36,6 +37,22 @@ interface PendingChange {
   vault: Hex;
   changeId: string;
 }
+interface PendingSellerProposal {
+  vault: Hex;
+  proposalId: string;
+}
+interface PendingAlerts {
+  approvals: { id: Hex; vault: Hex; taskId: string; seller: Hex; amount: string; reasons: string[]; expiresAt: string }[];
+  autoPausedTasks: { id: string; vault: Hex; taskId: string; name: string }[];
+  frozenVaults: { id: Hex }[];
+}
+
+const alertWebhook = process.env.ALERT_WEBHOOK_URL;
+const telegramToken = process.env.TELEGRAM_BOT_TOKEN;
+const telegramChatId = process.env.TELEGRAM_CHAT_ID;
+const webAppUrl = (process.env.WEB_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+const relayerPort = Number(process.env.RELAYER_PORT || 4023);
+const sentAlerts = new Set<string>();
 
 const log = (msg: string) => console.log(`${new Date().toISOString()} ${msg}`);
 
@@ -46,7 +63,12 @@ async function get<T>(path: string): Promise<T> {
 }
 
 /** Simulates then sends one vault call, waiting for it, so transactions go out one at a time. */
-async function send(label: string, vault: Hex, functionName: "settle" | "release" | "reclaim" | "executeChange", arg: Hex | bigint) {
+async function send(
+  label: string,
+  vault: Hex,
+  functionName: "settle" | "release" | "reclaim" | "executeChange" | "executeAddTaskSeller",
+  arg: Hex | bigint,
+) {
   try {
     const { request } = await publicClient.simulateContract({
       address: vault,
@@ -83,13 +105,54 @@ async function collected(p: OpenPayment): Promise<boolean> {
   return hasCollected;
 }
 
+async function notify(key: string, text: string, payload: Record<string, unknown>) {
+  if (sentAlerts.has(key)) return;
+  sentAlerts.add(key);
+  log(`alert: ${text}`);
+  if (alertWebhook) {
+    await fetch(alertWebhook, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text, content: text, ...payload }),
+    }).catch((err) => log(`webhook failed: ${String(err)}`));
+  }
+  if (telegramToken && telegramChatId) {
+    await fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chat_id: telegramChatId, text }),
+    }).catch((err) => log(`telegram failed: ${String(err)}`));
+  }
+}
+
 async function tick() {
   const now = BigInt(Math.floor(Date.now() / 1000));
-  const [payments, escrowed, changes] = await Promise.all([
+  const [payments, escrowed, changes, sellerProposals, alerts] = await Promise.all([
     get<OpenPayment[]>("/payments/open"),
     get<OpenPayment[]>("/payments/escrowed"),
     get<PendingChange[]>("/changes/pending?due=1"),
+    get<PendingSellerProposal[]>("/task-seller-proposals/pending?due=1").catch(() => []),
+    get<PendingAlerts>("/alerts/pending").catch(() => ({ approvals: [], autoPausedTasks: [], frozenVaults: [] })),
   ]);
+  for (const a of alerts.approvals) {
+    const usd = (Number(a.amount) / 1e6).toFixed(2);
+    const link = `${webAppUrl}/approve/${a.id}?vault=${a.vault}`;
+    await notify(
+      `approval:${a.id}`,
+      `Leash approval needed ($${usd} to ${a.seller} on task #${a.taskId}): ${link}`,
+      { type: "approval_requested", ...a, approveUrl: link },
+    );
+  }
+  for (const t of alerts.autoPausedTasks) {
+    await notify(
+      `autopause:${t.id}`,
+      `Leash task #${t.taskId} (${t.name}) auto-paused on vault ${t.vault}`,
+      { type: "auto_paused", ...t },
+    );
+  }
+  for (const v of alerts.frozenVaults) {
+    await notify(`frozen:${v.id}`, `Leash vault ${v.id} is frozen`, { type: "vault_frozen", vault: v.id });
+  }
   for (const p of payments) {
     const used = p.operator ? await collected(p) : await publicClient.readContract({
       address: usdc,
@@ -108,7 +171,112 @@ async function tick() {
   for (const c of changes) {
     await send(`executeChange vault=${c.vault} change=${c.changeId}`, c.vault, "executeChange", BigInt(c.changeId));
   }
+  for (const sp of sellerProposals) {
+    await send(
+      `executeAddTaskSeller vault=${sp.vault} proposal=${sp.proposalId}`,
+      sp.vault,
+      "executeAddTaskSeller",
+      BigInt(sp.proposalId),
+    );
+  }
 }
+
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  return JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
+}
+
+function sendJson(res: ServerResponse, status: number, data: unknown) {
+  res.writeHead(status, { "content-type": "application/json" });
+  res.end(JSON.stringify(data, (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
+}
+
+async function relayCall(
+  vault: Address,
+  functionName: "authorizeBySig" | "authorizeEscrowBySig" | "flagDisputeBySig",
+  args: readonly unknown[],
+) {
+  const { request } = await publicClient.simulateContract({
+    address: vault,
+    abi: leashVaultAbi,
+    functionName,
+    args: args as never,
+    account,
+  });
+  const txHash = await walletClient.writeContract(request);
+  const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash, confirmations: 1 });
+  const events = parseEventLogs({ abi: leashVaultAbi, logs: receipt.logs });
+  return { txHash, status: receipt.status, events: events.map((e) => ({ eventName: e.eventName, args: e.args })) };
+}
+
+createServer(async (req, res) => {
+  try {
+    if (req.method === "GET" && req.url === "/health") return sendJson(res, 200, { ok: true, relayer: account.address });
+    if (req.method === "POST" && req.url === "/relay/authorize") {
+      const b = await readJson(req);
+      if (typeof b.vault !== "string" || !isAddress(b.vault)) return sendJson(res, 400, { error: "invalid vault" });
+      const p = b.params as Record<string, unknown>;
+      const result = await relayCall(b.vault, "authorizeBySig", [
+        {
+          taskId: BigInt(String(p.taskId)),
+          seller: p.seller as Address,
+          amount: BigInt(String(p.amount)),
+          originHash: p.originHash as Hex,
+          resourceHash: p.resourceHash as Hex,
+          validBefore: BigInt(String(p.validBefore)),
+        },
+        BigInt(String(b.deadline)),
+        b.signature as Hex,
+      ]);
+      log(`relayed authorizeBySig vault=${b.vault} tx=${result.txHash}`);
+      return sendJson(res, 200, result);
+    }
+    if (req.method === "POST" && req.url === "/relay/authorize-escrow") {
+      const b = await readJson(req);
+      if (typeof b.vault !== "string" || !isAddress(b.vault)) return sendJson(res, 400, { error: "invalid vault" });
+      const p = b.params as Record<string, unknown>;
+      const t = b.terms as Record<string, unknown>;
+      const result = await relayCall(b.vault, "authorizeEscrowBySig", [
+        {
+          taskId: BigInt(String(p.taskId)),
+          seller: p.seller as Address,
+          amount: BigInt(String(p.amount)),
+          originHash: p.originHash as Hex,
+          resourceHash: p.resourceHash as Hex,
+          validBefore: BigInt(String(p.validBefore)),
+        },
+        {
+          operator: t.operator as Address,
+          authorizationExpiry: Number(t.authorizationExpiry),
+          refundExpiry: Number(t.refundExpiry),
+          receiverAuthorizer: t.receiverAuthorizer as Address,
+        },
+        BigInt(String(b.deadline)),
+        b.signature as Hex,
+      ]);
+      log(`relayed authorizeEscrowBySig vault=${b.vault} tx=${result.txHash}`);
+      return sendJson(res, 200, result);
+    }
+    if (req.method === "POST" && req.url === "/relay/flag-dispute") {
+      const b = await readJson(req);
+      if (typeof b.vault !== "string" || !isAddress(b.vault)) return sendJson(res, 400, { error: "invalid vault" });
+      const result = await relayCall(b.vault, "flagDisputeBySig", [
+        b.paymentId as Hex,
+        b.evidenceHash as Hex,
+        BigInt(String(b.deadline)),
+        b.signature as Hex,
+      ]);
+      log(`relayed flagDisputeBySig vault=${b.vault} tx=${result.txHash}`);
+      return sendJson(res, 200, result);
+    }
+    sendJson(res, 404, { error: "not found" });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message.split("\n")[0] : String(err);
+    log(`relay error: ${msg}`);
+    sendJson(res, 500, { error: msg });
+  }
+}).listen(relayerPort, () => log(`keeper relayer listening on http://localhost:${relayerPort}`));
 
 log(`keeper started as ${account.address}, indexer ${indexer}`);
 for (;;) {

@@ -1,5 +1,5 @@
 import { ponder } from "ponder:registry";
-import { approval, change, dispute, payment, task, taskSeller, vault } from "ponder:schema";
+import { approval, change, dispute, payment, task, taskSeller, taskSellerProposal, vault } from "ponder:schema";
 import { and, eq } from "ponder";
 import type { Hex } from "viem";
 import { BLOCK_CODES, blockReason, ChangeKey, escalationReasons, leashVaultAbi, type BlockCode } from "shared";
@@ -29,6 +29,7 @@ ponder.on("LeashVaultFactory:VaultCreated", async ({ event, context }) => {
     captureOperators: {},
     deposited: 0n,
     withdrawn: 0n,
+    maxConfirmedDisputes: 0n,
   });
 });
 
@@ -395,4 +396,39 @@ ponder.on("LeashVault:DisputeConfirmed", async ({ event, context }) => {
   await context.db
     .update(dispute, { id: event.args.paymentId })
     .set({ confirmed: true, seller: event.args.seller, confirmedAt: event.block.timestamp });
+});
+
+ponder.on("LeashVault:MaxConfirmedDisputesSet", async ({ event, context }) => {
+  await context.db.update(vault, { id: event.log.address }).set({ maxConfirmedDisputes: event.args.threshold });
+});
+
+ponder.on("LeashVault:TaskSellerProposed", async ({ event, context }) => {
+  const a = event.args;
+  await context.db.insert(taskSellerProposal).values({
+    id: `${event.log.address}:${a.proposalId}`,
+    vault: event.log.address,
+    proposalId: a.proposalId,
+    taskId: a.taskId,
+    seller: a.seller,
+    origin: a.origin,
+    originHash: a.originHash,
+    maxPrice: a.maxPrice,
+    tolBps: a.tolBps,
+    executeAfter: a.executeAfter,
+    status: "Pending",
+    txHash: event.transaction.hash,
+    timestamp: event.block.timestamp,
+  });
+});
+
+ponder.on("LeashVault:TaskSellerProposalExecuted", async ({ event, context }) => {
+  await context.db
+    .update(taskSellerProposal, { id: `${event.log.address}:${event.args.proposalId}` })
+    .set({ status: "Done" });
+});
+
+ponder.on("LeashVault:TaskSellerProposalCancelled", async ({ event, context }) => {
+  await context.db
+    .update(taskSellerProposal, { id: `${event.log.address}:${event.args.proposalId}` })
+    .set({ status: "Cancelled" });
 });

@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { db } from "ponder:api";
-import schema, { approval, change, payment, task, taskSeller, vault } from "ponder:schema";
+import schema, { approval, change, dispute, payment, task, taskSeller, taskSellerProposal, vault } from "ponder:schema";
 import { and, client, desc, eq, gt, inArray, lte } from "ponder";
 import { isAddress, type Hex } from "viem";
 
@@ -65,6 +65,37 @@ app.get("/approvals/pending", async (c) => {
       .where(and(eq(approval.vault, v), eq(approval.status, "Pending"), gt(approval.expiresAt, now)))
       .orderBy(desc(approval.timestamp)),
   );
+});
+
+// For keeper alerts: all unexpired Pending approvals, and auto-paused/frozen states across vaults.
+app.get("/alerts/pending", async () => {
+  const now = BigInt(Math.floor(Date.now() / 1000));
+  const [approvals, autoPausedTasks, frozenVaults] = await Promise.all([
+    db.select().from(approval).where(and(eq(approval.status, "Pending"), gt(approval.expiresAt, now))),
+    db.select().from(task).where(eq(task.autoPaused, true)),
+    db.select().from(vault).where(eq(vault.frozen, true)),
+  ]);
+  return json({ approvals, autoPausedTasks, frozenVaults });
+});
+
+app.get("/task-seller-proposals/pending", async (c) => {
+  const v = addr(c.req.query("vault"));
+  const filters = [eq(taskSellerProposal.status, "Pending")];
+  if (v) filters.push(eq(taskSellerProposal.vault, v));
+  if (c.req.query("due") === "1") {
+    filters.push(lte(taskSellerProposal.executeAfter, BigInt(Math.floor(Date.now() / 1000))));
+  }
+  return json(await db.select().from(taskSellerProposal).where(and(...filters)));
+});
+
+app.get("/disputes/seller", async (c) => {
+  const seller = addr(c.req.query("seller"));
+  if (!seller) return c.text("seller must be an address", 400);
+  const rows = await db
+    .select()
+    .from(dispute)
+    .where(and(eq(dispute.confirmed, true), eq(dispute.seller, seller)));
+  return json({ seller, confirmedCount: rows.length });
 });
 
 app.get("/approvals/:requestId", async (c) => {

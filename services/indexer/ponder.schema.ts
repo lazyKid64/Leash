@@ -15,6 +15,7 @@ export const vault = onchainTable("vault", (t) => ({
   captureOperators: t.jsonb().$type<Record<string, `0x${string}`>>().notNull(),
   deposited: t.bigint().notNull(),
   withdrawn: t.bigint().notNull(),
+  maxConfirmedDisputes: t.bigint().notNull(),
 }), (t) => ({ ownerIdx: index().on(t.owner) }));
 
 export const task = onchainTable("task", (t) => ({
@@ -99,6 +100,22 @@ export const change = onchainTable("change", (t) => ({
   changeId: t.bigint().notNull(),
   key: t.text().notNull(),
   value: t.bigint().notNull(),
+  executeAfter: t.bigint().notNull(),
+  status: t.text().$type<"Pending" | "Done" | "Cancelled">().notNull(),
+  txHash: t.hex().notNull(),
+  timestamp: t.bigint().notNull(),
+}), (t) => ({ vaultIdx: index().on(t.vault, t.status) }));
+
+export const taskSellerProposal = onchainTable("task_seller_proposal", (t) => ({
+  id: t.text().primaryKey(),
+  vault: t.hex().notNull(),
+  proposalId: t.bigint().notNull(),
+  taskId: t.bigint().notNull(),
+  seller: t.hex().notNull(),
+  origin: t.text().notNull(),
+  originHash: t.hex().notNull(),
+  maxPrice: t.bigint().notNull(),
+  tolBps: t.integer().notNull(),
   executeAfter: t.bigint().notNull(),
   status: t.text().$type<"Pending" | "Done" | "Cancelled">().notNull(),
   txHash: t.hex().notNull(),
