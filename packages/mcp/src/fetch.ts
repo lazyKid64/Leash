@@ -19,6 +19,9 @@ export interface FetchArgs {
   method?: string;
   headers?: Record<string, string>;
   body?: string;
+  taskId?: number;
+  waitForApproval?: boolean;
+  waitTimeoutSeconds?: number;
 }
 
 /** SPEC section 6, leash_fetch. Returns a JSON-serialisable result for the agent. */
@@ -30,9 +33,10 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
     return { status: "refused", reason: "Not a valid URL." };
   }
   const method = (args.method ?? "GET").toUpperCase();
+  const taskId = args.taskId !== undefined ? BigInt(args.taskId) : undefined;
 
   // 1. Only origins on this task's seller list. Nothing is fetched otherwise.
-  const allowed = (await chain.allowedSellers()).filter((s) => s.origin === url.origin);
+  const allowed = (await chain.allowedSellers(taskId)).filter((s) => s.origin === url.origin);
   if (allowed.length === 0) {
     return { status: "refused", reason: `${url.origin} is not on this task's seller list. No request was made.` };
   }
@@ -79,7 +83,8 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
   if (terms) validBefore = min(validBefore, BigInt(terms.authorizationExpiry));
   const seller: Address = getAddress(accepted.payTo);
   const amount = BigInt(accepted.amount);
-  const result = await chain.authorize({
+  let result = await chain.authorize({
+    taskId,
     seller,
     amount,
     originHash: keccak256(toBytes(url.origin)),
@@ -89,6 +94,29 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
   });
 
   // 5. Act on the outcome.
+  if (result.outcome === Outcome.NeedsApproval && args.waitForApproval) {
+    const status = await chain.waitForApproval(result.requestId, args.waitTimeoutSeconds ?? 120);
+    if (status === "Granted") {
+      const freshBlock = await chain.publicClient.getBlock();
+      validBefore = freshBlock.timestamp + min(BigInt(accepted.maxTimeoutSeconds), MAX_VALIDITY);
+      if (terms) validBefore = min(validBefore, BigInt(terms.authorizationExpiry));
+      result = await chain.authorize({
+        taskId,
+        seller,
+        amount,
+        originHash: keccak256(toBytes(url.origin)),
+        resourceHash: keccak256(toBytes(`${method} ${url.href}`)),
+        validBefore,
+        terms,
+      });
+    } else if (status === "Rejected" || status === "Expired") {
+      return {
+        status: status.toLowerCase(),
+        requestId: result.requestId,
+        reason: `Owner approval ${status.toLowerCase()}.`,
+      };
+    }
+  }
   if (result.outcome === Outcome.Blocked) {
     return {
       status: "blocked",

@@ -35,12 +35,30 @@ server.registerTool(
 );
 
 server.registerTool(
+  "leash_wait_approval",
+  tools.leash_wait_approval,
+  ({ requestId, timeoutSeconds }) =>
+    safely(async () => {
+      if (!isHex(requestId) || requestId.length !== 66) throw new Error("requestId must be a 32-byte 0x value");
+      const status = await chain.waitForApproval(requestId, timeoutSeconds ?? 120);
+      return { requestId, status };
+    }),
+);
+
+server.registerTool(
+  "leash_tasks",
+  tools.leash_tasks,
+  () => safely(() => chain.listTasks()),
+);
+
+server.registerTool(
   "leash_budget",
   tools.leash_budget,
-  () =>
+  ({ taskId: rawTaskId }) =>
     safely(async () => {
+      const taskId = rawTaskId !== undefined ? BigInt(rawTaskId) : config.taskId;
       const [task, cfg] = await Promise.all([
-        chain.publicClient.readContract({ ...chain.vault, functionName: "tasks", args: [config.taskId] }),
+        chain.publicClient.readContract({ ...chain.vault, functionName: "tasks", args: [taskId] }),
         chain.publicClient.readContract({ ...chain.vault, functionName: "config" }),
       ]);
       const block = await chain.publicClient.getBlock();
@@ -51,7 +69,7 @@ server.registerTool(
       });
       const [, budget, spent, reserved] = task;
       return {
-        taskId: config.taskId,
+        taskId,
         budget,
         spent,
         reserved,
@@ -65,16 +83,17 @@ server.registerTool(
 server.registerTool(
   "leash_status",
   tools.leash_status,
-  ({ requestId }) =>
+  ({ requestId, taskId: rawTaskId }) =>
     safely(async () => {
-      const task = await chain.publicClient.readContract({ ...chain.vault, functionName: "tasks", args: [config.taskId] });
+      const taskId = rawTaskId !== undefined ? BigInt(rawTaskId) : config.taskId;
+      const task = await chain.publicClient.readContract({ ...chain.vault, functionName: "tasks", args: [taskId] });
       const [, , , , expiry, , , paused, closed] = task;
       const [frozen, block] = await Promise.all([
         chain.publicClient.readContract({ ...chain.vault, functionName: "frozen" }),
         chain.publicClient.getBlock(),
       ]);
       const state = closed ? "closed" : block.timestamp >= expiry ? "expired" : paused || frozen ? "paused" : "active";
-      const result: Record<string, unknown> = { taskId: config.taskId, state, walletFrozen: frozen };
+      const result: Record<string, unknown> = { taskId, state, walletFrozen: frozen };
       if (requestId) {
         if (!isHex(requestId) || requestId.length !== 66) throw new Error("requestId must be a 32-byte 0x value");
         const a = await chain.publicClient.readContract({
@@ -104,12 +123,13 @@ server.registerTool(
 server.registerTool(
   "leash_history",
   tools.leash_history,
-  ({ limit }) =>
+  ({ limit, taskId: rawTaskId }) =>
     safely(async () => {
+      const taskId = rawTaskId !== undefined ? BigInt(rawTaskId) : config.taskId;
       if (!config.indexerUrl) return { status: "unavailable", reason: "LEASH_INDEXER_URL is not configured." };
       const url = new URL("/ledger", config.indexerUrl);
       url.searchParams.set("vault", config.vault);
-      url.searchParams.set("task", config.taskId.toString());
+      url.searchParams.set("task", taskId.toString());
       url.searchParams.set("limit", String(limit ?? 20));
       const res = await fetch(url);
       if (!res.ok) throw new Error(`indexer returned ${res.status}`);
