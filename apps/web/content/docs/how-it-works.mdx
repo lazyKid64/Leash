@@ -44,3 +44,11 @@ Each blocked attempt also feeds the breaker. See [Auto-pause, seller auto-block 
 ## What the vault approves
 
 The agent never signs a transfer. On `Authorized`, the vault builds the EIP-3009 digest itself: from the vault, to the seller, for the exact amount, with a nonce the vault chose (the `paymentId`). Its `isValidSignature` approves that digest only while the payment is open and before its deadline. See [Payments over x402](/docs/concepts/payments-over-x402).
+
+## Guardrails & Agent Safety
+
+- **Gasless agent execution (`*BySig`)**: When `LEASH_RELAYER_URL` is set, `leash-mcp` signs EIP-712 `Authorize`, `AuthorizeEscrow`, and `FlagDispute` messages offchain and submits them through the keeper relayer (`authorizeBySig`, `authorizeEscrowBySig`, `flagDisputeBySig`), so the agent key needs **zero ETH**.
+- **Dry-run simulation (`leash_simulate`)**: Probes the 402 quote, checks global KYT risk, and simulates `authorize` via `eth_call` without sending a transaction or tripping the circuit breaker.
+- **Global cross-vault KYT**: Before paying, `leash_fetch` queries `/kyt/seller` on the indexer (aggregating confirmed disputes, auto-blocks, and vault blocks across all vaults) and blocks `high` risk sellers.
+- **Proof-gated delivery receipts**: After payment, `leash_fetch` verifies HTTP 2xx, non-empty body, and valid JSON, computes a `deliveryReceipt` hash, and automatically calls `flagDispute` if delivery fails.
+- **Hardware-isolated approvals (I-HITL) & alerts**: Approval requests (`NeedsApproval`) can only be signed by the owner's passkey on `/approve/[requestId]`, isolated from the agent's context. The keeper can push instant webhook or Telegram alerts with the approval link.

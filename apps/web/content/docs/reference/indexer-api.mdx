@@ -27,6 +27,10 @@ The indexer (`services/indexer`) is a Ponder app. It finds vaults through the fa
 | `/changes/pending` | `vault`, `due` | Pending delayed changes. All vaults when `vault` is left out. |
 | `/payments/open` | | Every `Open` payment, across vaults. Used by the keeper. |
 | `/payments/escrowed` | | Every `Escrowed` payment whose capture deadline has passed, across vaults. Used by the keeper. |
+| `/alerts/pending` | | Unexpired `Pending` approvals, auto-paused tasks, and frozen vaults across vaults. Used by keeper alerts. |
+| `/task-seller-proposals/pending` | `vault`, `due` | Pending delayed task-seller additions. |
+| `/disputes/seller` | `seller` (required) | Confirmed dispute count for a seller across vaults. |
+| `/kyt/seller` | `seller` (required) | Global cross-vault KYT risk score (`0–100`), `riskLevel` (`clean`, `caution`, `high`), and dispute/block counts. |
 | `/sql/*` | | Ponder's live-query endpoint for `@ponder/client`. |
 
 ### `/ledger`
