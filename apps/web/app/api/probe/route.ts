@@ -14,6 +14,17 @@ export async function GET(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Give a full http(s) URL." }, { status: 400 });
   }
+  const h = url.hostname.toLowerCase();
+  const isPrivate =
+    h === "metadata.google.internal" ||
+    h.startsWith("169.254.") ||
+    h === "[::1]" ||
+    h === "0.0.0.0" ||
+    (process.env.NODE_ENV === "production" &&
+      (h === "localhost" || h === "127.0.0.1" || h.startsWith("10.") || h.startsWith("192.168.") || /^172\.(1[6-9]|2\d|3[01])\./.test(h)));
+  if (isPrivate) {
+    return NextResponse.json({ error: "Host is blocked by SSRF policy." }, { status: 403 });
+  }
 
   let res: Response;
   try {

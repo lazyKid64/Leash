@@ -47,7 +47,9 @@ The agent never signs a transfer. On `Authorized`, the vault builds the EIP-3009
 
 ## Guardrails & Agent Safety
 
-- **Gasless agent execution (`*BySig`)**: When `LEASH_RELAYER_URL` is set, `leash-mcp` signs EIP-712 `Authorize`, `AuthorizeEscrow`, and `FlagDispute` messages offchain and submits them through the keeper relayer (`authorizeBySig`, `authorizeEscrowBySig`, `flagDisputeBySig`), so the agent key needs **zero ETH**.
+- **Gasless agent execution (`*BySig`)**: When `LEASH_RELAYER_URL` is set, `leash-mcp` signs EIP-712 `Authorize`, `AuthorizeEscrow`, and `FlagDispute` messages offchain and submits them through the keeper relayer (`authorizeBySig`, `authorizeEscrowBySig`, `flagDisputeBySig`), so the agent key needs **zero ETH**. `bumpAgentNonce` voids unsubmitted signatures immediately.
+- **Anti-smurfing & per-task isolation**: Owners can set `setHourlyApprovalCap` to catch split payments just below `approvalThreshold`, and `setPerTaskSellerIsolation(true)` so a seller paid on one task still triggers new-seller approval on another.
+- **SSRF & payload binding**: `leash_fetch` blocks HTTP redirects and private/metadata IPs, and hashes `POST` bodies into `resourceHash`.
 - **Dry-run simulation (`leash_simulate`)**: Probes the 402 quote, checks global KYT risk, and simulates `authorize` via `eth_call` without sending a transaction or tripping the circuit breaker.
 - **Global cross-vault KYT**: Before paying, `leash_fetch` queries `/kyt/seller` on the indexer (aggregating confirmed disputes, auto-blocks, and vault blocks across all vaults) and blocks `high` risk sellers.
 - **Proof-gated delivery receipts**: After payment, `leash_fetch` verifies HTTP 2xx, non-empty body, and valid JSON, computes a `deliveryReceipt` hash, and automatically calls `flagDispute` if delivery fails.

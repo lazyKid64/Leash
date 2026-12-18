@@ -39,6 +39,7 @@ Copy `.env.example` to `.env` at the repository root and fill it in. Every servi
 | `TELEGRAM_CHAT_ID` | Optional. Telegram chat ID receiving alerts. | `services/keeper` |
 | `WEB_APP_URL` | Optional. Base URL used in alert approval links (defaults to `http://localhost:3000`). | `services/keeper` |
 | `RELAYER_PORT` | Optional. Port for the keeper's gasless EIP-712 relayer (defaults to `4023`). | `services/keeper` |
+| `RELAYER_API_KEY` | Optional. Bearer/`x-relayer-key` secret protecting `POST /relay/*` endpoints. | `services/keeper` |
 | `LEASH_RELAYER_URL` | Optional. Keeper relayer URL for zero-ETH gasless agent execution. | `leash-mcp` |
 
 ## Other settings

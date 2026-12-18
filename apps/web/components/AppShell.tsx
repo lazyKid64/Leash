@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useConnection } from "wagmi";
 import { Logo } from "./Logo";
 import { RibbonBackground } from "./RibbonBackground";
 import { WalletChip } from "./WalletChip";
@@ -22,8 +23,10 @@ const NAV = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [menu, setMenu] = useState(false);
+  const { connector } = useConnection();
   const { vault } = useMyVault();
   const balance = useVaultBalance(vault);
+  const isMetaMask = connector?.name.toLowerCase().includes("metamask");
 
   // Close the small-screen menu after moving to another page.
   useEffect(() => setMenu(false), [pathname]);
@@ -73,6 +76,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {menu ? "Close" : "Menu"}
           </button>
         </div>
+        {isMetaMask && (
+          <div className="border-t border-[#FCD34D]/30 bg-[#FEF3C7] px-6 py-1.5 text-center text-xs font-medium text-[#92400E]">
+            Testing mode (MetaMask EOA) · Use Base Account passkey for hardware-isolated owner approvals in production.
+          </div>
+        )}
         {menu && (
           <nav className="flex flex-col border-t border-[rgba(230,244,241,0.16)] px-4 py-2 xl:hidden">
             {/* Rows fade in; hovering grows a teal bar and nudges the text, and the current page keeps the bar and an arrow. */}
