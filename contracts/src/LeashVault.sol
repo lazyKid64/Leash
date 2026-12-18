@@ -35,6 +35,7 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
     uint8 public constant ESCALATE_OVER_THRESHOLD = 1;
     uint8 public constant ESCALATE_NEW_SELLER = 2;
     uint8 public constant ESCALATE_TOO_FAST = 4;
+    uint8 public constant ESCALATE_HOURLY_CAP = 8;
 
     uint256 public constant DELAY = 600;
     uint256 public constant MAX_VALIDITY = 10 minutes;
@@ -114,6 +115,14 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
     uint256 public maxConfirmedDisputes;
     uint256 public taskSellerChangeCount;
     mapping(uint256 proposalId => PendingTaskSeller) public pendingTaskSellers;
+
+    /// @notice Anti-smurfing rolling 1-hour spend cap before escalating to NeedsApproval (0 = disabled).
+    uint256 public hourlyApprovalCap;
+    uint64 public hourWindowStart;
+    uint256 public hourWindowSpent;
+    /// @notice When true, first-time seller check is scoped per task instead of vault-wide.
+    bool public perTaskSellerIsolation;
+    mapping(uint256 taskId => mapping(address seller => bool)) public seenTaskSeller;
 
     // -------------------------------------------------------- construction
 
@@ -403,6 +412,27 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
     function setMaxConfirmedDisputes(uint256 threshold) external onlyOwner {
         maxConfirmedDisputes = threshold;
         emit MaxConfirmedDisputesSet(threshold);
+    }
+
+    /// @notice Sets a rolling 1-hour spend cap before escalating to owner approval (0 = disabled).
+    function setHourlyApprovalCap(uint256 cap) external onlyOwner {
+        hourlyApprovalCap = cap;
+        emit HourlyApprovalCapSet(cap);
+    }
+
+    /// @notice Toggles per-task new-seller escalation (prevents cross-task privilege bleed).
+    function setPerTaskSellerIsolation(bool enabled) external onlyOwner {
+        perTaskSellerIsolation = enabled;
+        emit PerTaskSellerIsolationSet(enabled);
+    }
+
+    /// @notice Voids all unsubmitted offchain *BySig signatures for `agentId`.
+    function bumpAgentNonce(uint256 agentId) external {
+        address key = agentKeyOf[agentId];
+        if (key == address(0)) revert UnknownAgent();
+        if (msg.sender != owner() && msg.sender != key) revert NotTaskAgent();
+        uint256 next = ++agentNonces[agentId];
+        emit AgentNonceBumped(agentId, next);
     }
 
     // ------------------------------------------- owner: tightening only
@@ -723,7 +753,7 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
     {
         bytes32 approvalKey = keccak256(abi.encode(taskId, seller, resourceHash));
         if (_useGrantedApproval(approvalKey, amount)) return (Outcome.Authorized, 0, bytes32(0));
-        uint8 mask = _escalation(task, seller, amount);
+        uint8 mask = _escalation(taskId, task, seller, amount);
         if (mask == 0) return (Outcome.Authorized, 0, bytes32(0));
         return (Outcome.NeedsApproval, mask, _requestApproval(approvalKey, taskId, seller, amount, resourceHash, mask));
     }
@@ -747,11 +777,20 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
     }
 
     /// @dev Check 7 of SPEC 3.4: the escalation bitmask.
-    function _escalation(Task storage task, address seller, uint256 amount) private view returns (uint8 mask) {
+    function _escalation(uint256 taskId, Task storage task, address seller, uint256 amount)
+        private
+        view
+        returns (uint8 mask)
+    {
         if (amount > task.approvalThreshold) mask |= ESCALATE_OVER_THRESHOLD;
-        if (!seenSeller[seller]) mask |= ESCALATE_NEW_SELLER;
+        bool seen = perTaskSellerIsolation ? seenTaskSeller[taskId][seller] : seenSeller[seller];
+        if (!seen) mask |= ESCALATE_NEW_SELLER;
         uint256 count = block.timestamp < task.minuteStart + MINUTE ? task.minuteCount : 0;
         if (count >= task.maxPerMinute) mask |= ESCALATE_TOO_FAST;
+        if (hourlyApprovalCap != 0) {
+            uint256 hSpent = block.timestamp < hourWindowStart + 1 hours ? hourWindowSpent : 0;
+            if (hSpent + amount > hourlyApprovalCap) mask |= ESCALATE_HOURLY_CAP;
+        }
     }
 
     /// @dev Marks a matching Granted, unexpired approval as Used. Returns whether one was found.
@@ -807,6 +846,13 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
         totalReserved += amount;
         dayUsed[day] += amount;
         seenSeller[seller] = true;
+        seenTaskSeller[taskId][seller] = true;
+        if (block.timestamp >= hourWindowStart + 1 hours) {
+            hourWindowStart = SafeCast.toUint64(block.timestamp);
+            hourWindowSpent = amount;
+        } else {
+            hourWindowSpent += amount;
+        }
         if (block.timestamp >= task.minuteStart + MINUTE) {
             task.minuteStart = SafeCast.toUint64(block.timestamp);
             task.minuteCount = 1;

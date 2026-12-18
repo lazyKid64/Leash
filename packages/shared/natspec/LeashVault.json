@@ -20,6 +20,9 @@
       "authorizeEscrowBySig((uint256,address,uint256,bytes32,bytes32,uint256),(address,uint48,uint48,address),uint256,bytes)": {
         "notice": "Gasless EIP-712 meta-transaction version of `authorizeEscrow`, executable by any relayer."
       },
+      "bumpAgentNonce(uint256)": {
+        "notice": "Voids all unsubmitted offchain *BySig signatures for `agentId`."
+      },
       "captureOperator(address)": {
         "notice": "The auth-capture operator (x402 captureAuthorizer) each seller may use. Owner-set."
       },
@@ -38,6 +41,9 @@
       "flagDisputeBySig(bytes32,bytes32,uint256,bytes)": {
         "notice": "Gasless EIP-712 meta-transaction version of `flagDispute`, executable by any relayer."
       },
+      "hourlyApprovalCap()": {
+        "notice": "Anti-smurfing rolling 1-hour spend cap before escalating to NeedsApproval (0 = disabled)."
+      },
       "isValidSignature(bytes32,bytes)": {
         "notice": "ERC-1271. Valid only for the digest of an Open payment, before its validBefore.         The signature bytes are ignored."
       },
@@ -49,6 +55,9 @@
       },
       "paymentInfo(bytes32)": {
         "notice": "The PaymentInfo the vault commits to for an auth-capture payment. Nothing in it comes from the         seller except the operator (which must be the one the owner registered for that seller), the         deadlines (bounded in authorizeEscrow) and the receiverAuthorizer (which only feeds the salt)."
+      },
+      "perTaskSellerIsolation()": {
+        "notice": "When true, first-time seller check is scoped per task instead of vault-wide."
       },
       "proposeAddTaskSeller(uint256,address,bytes32,string,uint256,uint16)": {
         "notice": "Proposes adding a new seller to an existing task after `DELAY`."
@@ -65,8 +74,14 @@
       "setCaptureOperator(address,address)": {
         "notice": "Sets the auth-capture operator a seller may use (zero removes it). Instant: an operator can         only capture to the PaymentInfo receiver (an allowed seller) or return funds to the vault."
       },
+      "setHourlyApprovalCap(uint256)": {
+        "notice": "Sets a rolling 1-hour spend cap before escalating to owner approval (0 = disabled)."
+      },
       "setMaxConfirmedDisputes(uint256)": {
         "notice": "Sets the confirmed-disputes auto-block threshold (0 disables auto-blocking)."
+      },
+      "setPerTaskSellerIsolation(bool)": {
+        "notice": "Toggles per-task new-seller escalation (prevents cross-task privilege bleed)."
       },
       "settle(bytes32)": {
         "notice": "Anyone: books a collected payment as spent. An auth-capture payment becomes Escrowed (its         money sits in the escrow until the operator captures it or the vault reclaims it)."

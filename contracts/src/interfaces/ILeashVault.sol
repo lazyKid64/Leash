@@ -223,6 +223,9 @@ interface ILeashVault {
     event DisputeFlagged(bytes32 indexed paymentId, bytes32 evidenceHash);
     event DisputeConfirmed(bytes32 indexed paymentId, address indexed seller);
     event MaxConfirmedDisputesSet(uint256 threshold);
+    event HourlyApprovalCapSet(uint256 cap);
+    event PerTaskSellerIsolationSet(bool enabled);
+    event AgentNonceBumped(uint256 indexed agentId, uint256 newNonce);
 
     event TaskSellerProposed(
         uint256 indexed proposalId,

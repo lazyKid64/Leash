@@ -214,4 +214,54 @@ contract GaslessAndGovernanceTest is BaseTest {
         vm.expectRevert(ILeashVault.ChangeNotPending.selector);
         vault.executeAddTaskSeller(proposalId);
     }
+
+    function test_hourlyApprovalCap_catchesSmurfing() public {
+        vm.prank(owner);
+        vault.setHourlyApprovalCap(2_500_000); // $2.50/hr (setUp already spent $1.00 in this hour)
+
+        // First $1.00 succeeds (under $2.00 threshold and under $1.50/hr).
+        vm.prank(signerAgent);
+        (ILeashVault.Outcome o1, , , ) =
+            vault.authorize(taskId, sellerA, PRICE_A, keccak256(bytes(ORIGIN_A)), RESOURCE, block.timestamp + 300);
+        assertEq(uint8(o1), uint8(ILeashVault.Outcome.Authorized));
+
+        // Second $1.00 within the same hour triggers ESCALATE_HOURLY_CAP (bit 8).
+        vm.prank(signerAgent);
+        (ILeashVault.Outcome o2, uint8 code2, , ) =
+            vault.authorize(taskId, sellerA, PRICE_A, keccak256(bytes(ORIGIN_A)), RESOURCE, block.timestamp + 300);
+        assertEq(uint8(o2), uint8(ILeashVault.Outcome.NeedsApproval));
+        assertEq(code2 & 8, 8);
+    }
+
+    function test_perTaskSellerIsolation_andBumpAgentNonce() public {
+        vm.prank(owner);
+        vault.setPerTaskSellerIsolation(true);
+
+        // Create a second task; sellerA was paid in task 1, but task 2 must still treat sellerA as new.
+        uint256 task2 = _createTask();
+        vm.prank(signerAgent);
+        (ILeashVault.Outcome outcome, uint8 code, , ) =
+            vault.authorize(task2, sellerA, PRICE_A, keccak256(bytes(ORIGIN_A)), RESOURCE, block.timestamp + 300);
+        assertEq(uint8(outcome), uint8(ILeashVault.Outcome.NeedsApproval));
+        assertEq(code & 2, 2);
+
+        // Sign a gasless payload with nonce 0, then bumpAgentNonce to void it.
+        uint256 validBefore = block.timestamp + 300;
+        uint256 deadline = block.timestamp + 60;
+        bytes32 originHash = keccak256(bytes(ORIGIN_A));
+        bytes memory sig = _signDigest(
+            keccak256(
+                abi.encode(AUTHORIZE_TYPEHASH, taskId, sellerA, PRICE_A, originHash, RESOURCE, validBefore, 0, deadline)
+            ),
+            signerPk
+        );
+        vm.prank(signerAgent);
+        vault.bumpAgentNonce(AGENT_ID);
+
+        ILeashVault.AuthorizeParams memory p =
+            ILeashVault.AuthorizeParams(taskId, sellerA, PRICE_A, originHash, RESOURCE, validBefore);
+        vm.prank(relayer);
+        vm.expectRevert(ILeashVault.InvalidAgentSignature.selector);
+        vault.authorizeBySig(p, deadline, sig);
+    }
 }

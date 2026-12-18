@@ -27,13 +27,14 @@ export const ESCALATION_BITS = {
   1: "Above the approval amount",
   2: "First payment to this seller",
   4: "Too many payments in a minute",
+  8: "Above the rolling hourly approval cap",
 } as const;
 
 export type EscalationBit = keyof typeof ESCALATION_BITS;
 
 /** Plain-English reasons for an escalation bitmask, lowest bit first. */
 export function escalationReasons(mask: number): string[] {
-  return ([1, 2, 4] as const).filter((bit) => (mask & bit) !== 0).map((bit) => ESCALATION_BITS[bit]);
+  return ([1, 2, 4, 8] as const).filter((bit) => (mask & bit) !== 0).map((bit) => ESCALATION_BITS[bit]);
 }
 
 /** Plain-English reason for a block code, or undefined for an unknown code. */
