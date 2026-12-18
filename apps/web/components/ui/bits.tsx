@@ -1,9 +1,11 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
-import { useConnect, useConnection, useConnectors } from "wagmi";
+import { useConnection } from "wagmi";
 import { STATUS_STYLE, type Status } from "@/lib/status";
 import { DEMO_VAULT, DemoProvider } from "@/lib/demo";
 import { useMyVault } from "@/lib/vault";
+import { ConnectModal } from "@/components/ConnectModal";
 import { BlockChainArt } from "./BlockChainArt";
 import { Button } from "./button";
 
@@ -56,17 +58,12 @@ export function Secondary(props: React.ComponentProps<typeof Button>) {
 }
 
 export function ConnectButton() {
-  const connectors = useConnectors();
-  const { connect, isPending, error } = useConnect();
+  const [open, setOpen] = useState(false);
   return (
-    <div className="flex flex-col items-start gap-2">
-      {connectors.map((c) => (
-        <Primary key={c.uid} onClick={() => connect({ connector: c })} disabled={isPending}>
-          {isPending ? "Connecting…" : `Connect ${c.name}`}
-        </Primary>
-      ))}
-      <ErrorText error={error?.message} />
-    </div>
+    <>
+      <Primary onClick={() => setOpen(true)}>Connect wallet</Primary>
+      <ConnectModal open={open} onClose={() => setOpen(false)} />
+    </>
   );
 }
 

@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { formatEther, type Address } from "viem";
-import { useBalance, useConnect, useConnection, useConnectors, useDisconnect } from "wagmi";
+import { useBalance, useConnection, useDisconnect } from "wagmi";
+import { ConnectModal } from "@/components/ConnectModal";
 import { addressLink, short } from "@/lib/chain";
 import { fmt } from "@/lib/money";
 import { useMyVault, useTotalReserved, useVaultBalance } from "@/lib/vault";
@@ -85,42 +86,20 @@ function MenuItem({ onClick, className = "", children }: { onClick: () => void; 
   );
 }
 
-/** A button that opens the list of connectors (Base Account, MetaMask). */
+/** A button that opens the Leash login modal (Base Account, MetaMask). */
 function ConnectWallet() {
-  const connectors = useConnectors();
-  const { connect, isPending, error } = useConnect();
   const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  useDismiss(open, () => setOpen(false), root);
   return (
-    <div ref={root} className="relative shrink-0">
+    <>
       <button
         type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        disabled={isPending}
-        className="cursor-pointer rounded-full bg-teal-mid px-4 py-2 text-[13px] font-semibold text-ink hover:bg-teal-light disabled:opacity-60"
+        onClick={() => setOpen(true)}
+        className="cursor-pointer rounded-full bg-teal-mid px-4 py-2 text-[13px] font-semibold text-ink hover:bg-teal-light"
       >
-        {isPending ? "Connecting…" : "Connect wallet"}
+        Connect wallet
       </button>
-      {open && (
-        <div role="menu" className="absolute right-0 top-full z-50 mt-2 flex w-56 flex-col rounded-xl border border-[rgba(230,244,241,0.16)] bg-ink p-1.5 text-xs text-[#B8C9C4] shadow-lg">
-          {connectors.map((c) => (
-            <MenuItem
-              key={c.uid}
-              onClick={() => {
-                setOpen(false);
-                connect({ connector: c });
-              }}
-            >
-              {c.name}
-            </MenuItem>
-          ))}
-          {error && <span className="px-2.5 py-2 text-[#FCA5A5]">{error.message}</span>}
-        </div>
-      )}
-    </div>
+      <ConnectModal open={open} onClose={() => setOpen(false)} />
+    </>
   );
 }
 
