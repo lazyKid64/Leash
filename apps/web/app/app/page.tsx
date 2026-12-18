@@ -51,14 +51,17 @@ export default function Onboarding() {
 function WelcomeHero() {
   return (
     <section className="px-6 py-4 md:py-6">
-      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+      <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="flex flex-col items-start">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-teal">
             <span className="inline-block size-2.5 rotate-45 bg-teal-mid" />
             <span>Built on Base Sepolia</span>
           </div>
 
-          <h2 className="mt-4 text-4xl font-extrabold uppercase leading-[0.98] tracking-tight text-ink sm:text-5xl md:text-[54px]">
+          <h2
+            className="mt-4 font-tight font-extrabold uppercase tracking-tight text-ink"
+            style={{ fontSize: "clamp(2.25rem, 4vw, 3.5rem)", lineHeight: 0.96 }}
+          >
             Onchain guardrails
             <br />
             for autonomous{" "}
@@ -91,7 +94,7 @@ function WelcomeHero() {
         </div>
 
         {/* Interactive isometric Agent Leash payment relay */}
-        <div className="mx-auto w-full max-w-[520px]">
+        <div className="mx-auto w-full max-w-[660px]">
           <WebhookRelay />
         </div>
       </div>

@@ -423,20 +423,26 @@
 .fig-webhook-relay.ik-plate {
   background: transparent;
   border-color: transparent;
+  padding: 0;
   --ik-panel: transparent;
-  --ik-top: #14362d;
-  --ik-front: #0f2922;
-  --ik-side: #0b1f1a;
-  --ik-well: #081713;
-  --ik-line: #14b8a6;
-  --ik-detail: #0f766e;
-  --ik-live: #5eead4;
-  --ik-ink: #0f766e;
+  --ik-top: #e6f7f2;
+  --ik-front: #d1f2e8;
+  --ik-side: #b8e8da;
+  --ik-well: #9fe0ce;
+  --ik-line: #0f766e;
+  --ik-detail: #14b8a6;
+  --ik-live: #0f766e;
+  --ik-ink: #115e59;
   --ik-ink-hi: #0f1a17;
-  --ik-screen: #071410;
+  --ik-screen: #0f2922;
   --ik-screen-ink: #5eead4;
   --ik-glow: #14b8a6;
-  --ik-glow-strength: 1;
+  --ik-glow-strength: 0.5;
+}
+
+.fig-webhook-relay .ik-cap,
+.fig-webhook-relay .ik-footer {
+  display: none;
 }
 
 .fig-webhook-relay .span {
