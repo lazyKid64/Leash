@@ -77,18 +77,30 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
     };
   }
 
-  // 4. Ask the vault. validBefore is measured from chain time so the vault's 10-minute bound holds; for
+  // 4. Global cross-vault KYT check (when indexer is configured).
+  const seller: Address = getAddress(accepted.payTo);
+  const kyt = await chain.sellerKyt(seller);
+  if (kyt && kyt.riskLevel === "high") {
+    return {
+      status: "kyt_blocked",
+      seller,
+      kyt,
+      reason: `Seller ${seller} has a high KYT risk score (${kyt.riskScore}/100: ${kyt.confirmedDisputes} confirmed disputes, ${kyt.autoBlocks} auto-blocks across vaults).`,
+    };
+  }
+
+  // 5. Ask the vault. validBefore is measured from chain time so the vault's 10-minute bound holds; for
   //    auth-capture it must also come before the capture deadline.
   let validBefore = block.timestamp + min(BigInt(accepted.maxTimeoutSeconds), MAX_VALIDITY);
   if (terms) validBefore = min(validBefore, BigInt(terms.authorizationExpiry));
-  const seller: Address = getAddress(accepted.payTo);
   const amount = BigInt(accepted.amount);
+  const resourceHash = keccak256(toBytes(`${method} ${url.href}`));
   let result = await chain.authorize({
     taskId,
     seller,
     amount,
     originHash: keccak256(toBytes(url.origin)),
-    resourceHash: keccak256(toBytes(`${method} ${url.href}`)),
+    resourceHash,
     validBefore,
     terms,
   });
@@ -131,7 +143,8 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
       requestId: result.requestId,
       expiresAt: Number(result.expiresAt ?? 0n),
       reasons: escalationReasons(result.code),
-      note: "The owner must approve this payment. Call leash_fetch again with the same request after approval.",
+      approvalChannel: "owner_passkey_isolated",
+      note: "The owner must approve this payment out-of-band with their passkey. Call leash_fetch again with the same request after approval.",
     };
   }
 
@@ -164,13 +177,135 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
   }
   const response = await sellerResponse(paid);
   const settlement = paid.headers.get("PAYMENT-RESPONSE");
+  const bodyText = typeof response.body === "string" ? response.body : "";
+  const responseHash = keccak256(toBytes(bodyText));
+  const deliveryReceipt = keccak256(toBytes(`${result.paymentId}:${resourceHash}:${responseHash}`));
+  const deliveryFailure = verifyDelivery(paid, bodyText);
+  let autoDisputed = false;
+  let disputeTx: Hex | undefined;
+  if (deliveryFailure) {
+    try {
+      disputeTx = await chain.flagDispute(result.paymentId, deliveryFailure);
+      autoDisputed = true;
+    } catch {
+      // Dispute flagging is best-effort; still surface the verification failure.
+    }
+  }
   return {
     ...response,
     paymentId: result.paymentId,
     scheme: accepted.scheme,
     tx: result.txHash,
     settlement: settlement ? safeDecode(settlement) : undefined,
+    kyt: kyt ?? undefined,
+    deliveryVerified: !deliveryFailure,
+    deliveryFailure: deliveryFailure ?? undefined,
+    responseHash,
+    deliveryReceipt,
+    autoDisputed: autoDisputed || undefined,
+    disputeTx,
   };
+}
+
+/** Dry-run policy simulator: checks origin, 402 quote, global KYT, and eth_call authorize without sending a tx. */
+export async function leashSimulate(chain: Chain, args: FetchArgs): Promise<Record<string, unknown>> {
+  let url: URL;
+  try {
+    url = new URL(args.url);
+  } catch {
+    return { status: "refused", reason: "Not a valid URL." };
+  }
+  const method = (args.method ?? "GET").toUpperCase();
+  const taskId = args.taskId !== undefined ? BigInt(args.taskId) : undefined;
+  const allowed = (await chain.allowedSellers(taskId)).filter((s) => s.origin === url.origin);
+  if (allowed.length === 0) {
+    return { status: "would_refuse", reason: `${url.origin} is not on this task's seller list.` };
+  }
+
+  const first = await fetch(url, { method, headers: args.headers, body: args.body });
+  if (first.status !== 402) {
+    return { status: "no_payment_required", httpStatus: first.status };
+  }
+  const header = first.headers.get("PAYMENT-REQUIRED");
+  if (!header) return { status: "error", reason: "402 without x402 payment requirements." };
+  let required: ReturnType<typeof decodePaymentRequiredHeader>;
+  try {
+    required = decodePaymentRequiredHeader(header);
+  } catch {
+    return { status: "error", reason: "Could not parse x402 payment requirements." };
+  }
+  const sellers = new Set(allowed.map((a) => a.seller.toLowerCase()));
+  const usdc = chain.deployment.usdc.toLowerCase();
+  const payable = required.accepts.filter(
+    (a) => a.network === NETWORK && a.asset.toLowerCase() === usdc && sellers.has(a.payTo.toLowerCase()),
+  );
+  const block = await chain.publicClient.getBlock();
+  const escrowOption = payable
+    .filter((a) => a.scheme === "auth-capture")
+    .map((a) => ({ accepted: a, terms: escrowTerms(a.extra, chain.deployment.authCaptureEscrow, block.timestamp) }))
+    .find((o) => o.terms !== undefined);
+  const accepted = escrowOption?.accepted ?? payable.find((a) => a.scheme === "exact");
+  const terms = escrowOption?.terms;
+  if (!accepted) {
+    return { status: "error", reason: "No supported exact or auth-capture USDC option for this task's sellers." };
+  }
+
+  const seller: Address = getAddress(accepted.payTo);
+  const amount = BigInt(accepted.amount);
+  const kyt = await chain.sellerKyt(seller);
+  let validBefore = block.timestamp + min(BigInt(accepted.maxTimeoutSeconds), MAX_VALIDITY);
+  if (terms) validBefore = min(validBefore, BigInt(terms.authorizationExpiry));
+  const sim = await chain.simulateAuthorize({
+    taskId,
+    seller,
+    amount,
+    originHash: keccak256(toBytes(url.origin)),
+    resourceHash: keccak256(toBytes(`${method} ${url.href}`)),
+    validBefore,
+    terms,
+  });
+  if (sim.outcome === Outcome.Blocked) {
+    return {
+      status: "would_block",
+      scheme: accepted.scheme,
+      seller,
+      amount: amount.toString(),
+      code: BLOCK_CODES[sim.code as BlockCode] ?? `CODE_${sim.code}`,
+      reason: blockReason(sim.code) ?? "Blocked by the wallet's rules.",
+      kyt: kyt ?? undefined,
+    };
+  }
+  if (sim.outcome === Outcome.NeedsApproval) {
+    return {
+      status: "would_need_approval",
+      scheme: accepted.scheme,
+      seller,
+      amount: amount.toString(),
+      reasons: escalationReasons(sim.code),
+      kyt: kyt ?? undefined,
+    };
+  }
+  return {
+    status: kyt?.riskLevel === "high" ? "would_kyt_block" : "would_authorize",
+    scheme: accepted.scheme,
+    seller,
+    amount: amount.toString(),
+    kyt: kyt ?? undefined,
+  };
+}
+
+function verifyDelivery(res: Response, bodyText: string): string | null {
+  if (!res.ok) return `Seller returned HTTP ${res.status} after payment`;
+  if (bodyText.trim().length === 0) return "Seller returned an empty body after payment";
+  const ct = res.headers.get("content-type") ?? "";
+  if (ct.includes("application/json")) {
+    try {
+      JSON.parse(bodyText);
+    } catch {
+      return "Seller returned malformed JSON after payment";
+    }
+  }
+  return null;
 }
 
 /**

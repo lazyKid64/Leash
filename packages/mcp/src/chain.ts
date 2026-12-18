@@ -395,6 +395,70 @@ export function createChain(config: Config) {
     return rows;
   }
 
+  async function simulateAuthorize(args: {
+    taskId?: bigint;
+    seller: Address;
+    amount: bigint;
+    originHash: Hex;
+    resourceHash: Hex;
+    validBefore: bigint;
+    terms?: EscrowTerms;
+  }): Promise<AuthorizeResult> {
+    const taskId = args.taskId ?? config.taskId;
+    const params = [
+      taskId,
+      args.seller,
+      args.amount,
+      args.originHash,
+      args.resourceHash,
+      args.validBefore,
+    ] as const;
+    const { result } = args.terms
+      ? await publicClient.simulateContract({
+          ...vault,
+          functionName: "authorizeEscrow",
+          args: [...params, args.terms],
+          account,
+        })
+      : await publicClient.simulateContract({
+          ...vault,
+          functionName: "authorize",
+          args: params,
+          account,
+        });
+    return {
+      outcome: result[0] as Outcome,
+      code: Number(result[1]),
+      paymentId: result[2],
+      requestId: result[3],
+    };
+  }
+
+  async function sellerKyt(seller: Address): Promise<{
+    confirmedDisputes: number;
+    autoBlocks: number;
+    vaultBlocks: number;
+    riskScore: number;
+    riskLevel: "clean" | "caution" | "high";
+  } | null> {
+    if (!config.indexerUrl) return null;
+    try {
+      const res = await fetch(new URL(`/kyt/seller?seller=${seller}`, config.indexerUrl), {
+        signal: AbortSignal.timeout(2_500),
+      });
+      if (!res.ok) return null;
+      return (await res.json()) as {
+        confirmedDisputes: number;
+        autoBlocks: number;
+        vaultBlocks: number;
+        riskScore: number;
+        riskLevel: "clean" | "caution" | "high";
+      };
+    } catch {
+      return null;
+    }
+  }
+
   return {
     publicClient,
     vault,
@@ -402,6 +466,8 @@ export function createChain(config: Config) {
     account,
     allowedSellers,
     authorize,
+    simulateAuthorize,
+    sellerKyt,
     escrowNonce,
     flagDispute,
     waitForApproval,

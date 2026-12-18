@@ -5,7 +5,7 @@ import { isHex } from "viem";
 import { ApprovalStatus } from "shared";
 import { loadConfig } from "./config.js";
 import { createChain } from "./chain.js";
-import { leashFetch } from "./fetch.js";
+import { leashFetch, leashSimulate } from "./fetch.js";
 import { tools } from "./tools.js";
 
 const config = loadConfig();
@@ -32,6 +32,12 @@ server.registerTool(
   "leash_fetch",
   tools.leash_fetch,
   (args) => safely(() => leashFetch(chain, args)),
+);
+
+server.registerTool(
+  "leash_simulate",
+  tools.leash_simulate,
+  (args) => safely(() => leashSimulate(chain, args)),
 );
 
 server.registerTool(
