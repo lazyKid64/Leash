@@ -46,40 +46,34 @@ export default function Onboarding() {
   );
 }
 
-/** Dark dot-grid hero with fanned perforated budget-ticket stack, modeled after the reference layout. */
+/** Transparent hero over the page ribbon background with a live rotating ring around the Vault Cube. */
 function WelcomeHero() {
   return (
-    <section
-      className="relative overflow-hidden rounded-2xl border border-[rgba(230,244,241,0.14)] bg-[#0A1310] px-7 py-10 text-white shadow-xl md:px-11 md:py-12"
-      style={{
-        backgroundImage: "radial-gradient(rgba(94, 234, 212, 0.14) 1px, transparent 1px)",
-        backgroundSize: "22px 22px",
-      }}
-    >
+    <section className="py-4 md:py-6">
       <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <div className="flex flex-col items-start">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#B8C9C4]">
+          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-teal">
             <span className="inline-block size-2.5 rotate-45 bg-teal-mid" />
             <span>Built on Base Sepolia</span>
           </div>
 
-          <h1 className="mt-4 text-3xl font-extrabold uppercase leading-[1.02] tracking-tight text-white sm:text-4xl md:text-[46px]">
+          <h2 className="mt-4 text-3xl font-extrabold uppercase leading-[1.02] tracking-tight text-ink sm:text-4xl md:text-[46px]">
             Onchain guardrails
             <br />
             for autonomous{" "}
-            <span className="text-teal-mid">agents.</span>
-          </h1>
+            <span className="text-teal">agents.</span>
+          </h2>
 
-          <p className="mt-4 max-w-[440px] text-sm leading-relaxed text-[#B8C9C4]">
+          <p className="mt-4 max-w-[440px] text-sm leading-relaxed text-ink-2">
             Scope every task with a USDC cap, seller allowlist, and passkey escalation—so a leaked key or prompt injection can never drain your wallet.
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-3.5">
             <Link
               href="/app/live"
-              className="group flex items-stretch overflow-hidden rounded-lg bg-white text-xs font-bold uppercase tracking-[0.12em] text-ink transition-transform hover:-translate-y-0.5 hover:text-ink"
+              className="group flex items-stretch overflow-hidden rounded-lg border border-line-2 bg-white text-xs font-bold uppercase tracking-[0.12em] text-ink transition-transform hover:-translate-y-0.5 hover:text-ink"
             >
-              <span className="flex items-center justify-center bg-teal-mid px-3.5 text-sm font-bold text-ink transition-colors group-hover:bg-teal-light">
+              <span className="flex items-center justify-center bg-teal px-3.5 text-sm font-bold text-white transition-colors group-hover:bg-teal-dark">
                 →
               </span>
               <span className="px-5 py-3.5">Explore live view</span>
@@ -87,37 +81,70 @@ function WelcomeHero() {
 
             <Link
               href="/docs"
-              className="flex items-center gap-2 rounded-lg border border-[rgba(230,244,241,0.25)] bg-[#0F1A17]/80 px-5 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-white transition-colors hover:border-teal-mid hover:text-teal-light"
+              className="flex items-center gap-2 rounded-lg border border-line-2 bg-white/80 px-5 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-ink transition-colors hover:border-teal hover:text-teal"
             >
-              <span className="text-teal-mid">▶</span>
+              <span className="text-teal">▶</span>
               <span>How it works</span>
             </Link>
           </div>
         </div>
 
-        {/* Live-animated Vault Cube showcase */}
-        <div className="relative mx-auto flex h-[280px] w-full max-w-[440px] items-center justify-center sm:h-[320px]">
-          <div
+        {/* Live Vault Cube with rotating outer spending-cap ring */}
+        <div className="relative mx-auto flex size-[300px] items-center justify-center sm:size-[340px]">
+          {/* Outer rotating tick + arc ring */}
+          <svg
+            viewBox="0 0 320 320"
+            className="pointer-events-none absolute inset-0 size-full animate-[spin_18s_linear_infinite]"
             aria-hidden="true"
-            className="absolute size-64 animate-pulse rounded-full bg-teal/20 blur-3xl"
-          />
-          <div className="relative flex size-[260px] items-center justify-center overflow-hidden rounded-2xl border border-teal/35 bg-[#0A1310] shadow-[0_24px_60px_rgba(20,184,166,0.18)] sm:size-[295px]">
+          >
+            <circle
+              cx="160"
+              cy="160"
+              r="150"
+              fill="none"
+              stroke="rgba(15, 118, 110, 0.25)"
+              strokeWidth="1.5"
+              strokeDasharray="4 6"
+            />
+            <circle
+              cx="160"
+              cy="160"
+              r="142"
+              fill="none"
+              stroke="#14B8A6"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeDasharray="85 210 45 210"
+            />
+          </svg>
+
+          {/* Counter-rotating inner ring */}
+          <svg
+            viewBox="0 0 320 320"
+            className="pointer-events-none absolute inset-0 size-full animate-[spin_26s_linear_infinite_reverse]"
+            aria-hidden="true"
+          >
+            <circle
+              cx="160"
+              cy="160"
+              r="130"
+              fill="none"
+              stroke="rgba(20, 184, 166, 0.45)"
+              strokeWidth="1.5"
+              strokeDasharray="2 10"
+            />
+          </svg>
+
+          {/* Circular framed Vault Cube */}
+          <div className="relative flex size-[224px] items-center justify-center overflow-hidden rounded-full border border-teal/40 bg-[#0A1310] shadow-[0_18px_48px_rgba(15,118,110,0.22)] sm:size-[252px]">
             <img
               src="/vault-cube.jpg"
               alt="Leash onchain vault cube"
-              className="size-full object-cover transition-transform duration-700 hover:scale-105"
+              className="size-full object-cover"
               style={{ animation: "leashFloat 5s ease-in-out infinite" }}
             />
-            <div className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/10" />
-            <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full border border-teal/40 bg-[#0A1310]/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-teal-light backdrop-blur-sm">
-              <span className="size-1.5 animate-ping rounded-full bg-teal-mid" />
-              <span>Policy Active</span>
-            </div>
-            <div className="absolute bottom-3 right-3 rounded-full border border-white/15 bg-[#0A1310]/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#B8C9C4] backdrop-blur-sm">
-              ERC-1271 · x402
-            </div>
           </div>
-          <style>{`@keyframes leashFloat { 0%, 100% { transform: translateY(0px) scale(1.02); } 50% { transform: translateY(-6px) scale(1.05); } }`}</style>
+          <style>{`@keyframes leashFloat { 0%, 100% { transform: translateY(0px) scale(1.04); } 50% { transform: translateY(-5px) scale(1.07); } }`}</style>
         </div>
       </div>
     </section>
