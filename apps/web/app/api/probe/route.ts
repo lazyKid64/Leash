@@ -34,11 +34,28 @@ export async function GET(req: NextRequest) {
       (a) => a.scheme === "exact" && a.network === NETWORK && a.asset.toLowerCase() === usdc,
     );
     if (!option) return NextResponse.json({ error: "No exact USDC payment on Base Sepolia offered." }, { status: 422 });
+    let confirmedDisputes = 0;
+    const indexer = process.env.LEASH_INDEXER_URL || process.env.NEXT_PUBLIC_INDEXER_URL;
+    if (indexer) {
+      try {
+        const dRes = await fetch(new URL(`/disputes/seller?seller=${option.payTo}`, indexer), {
+          signal: AbortSignal.timeout(2_000),
+          cache: "no-store",
+        });
+        if (dRes.ok) {
+          const dData = (await dRes.json()) as { confirmedCount?: number };
+          confirmedDisputes = dData.confirmedCount ?? 0;
+        }
+      } catch {
+        // Indexer is optional during probing.
+      }
+    }
     return NextResponse.json({
       origin: url.origin,
       payTo: option.payTo,
       amount: option.amount,
       description: required.resource?.description ?? null,
+      confirmedDisputes,
     });
   } catch {
     return NextResponse.json({ error: "Could not parse the seller's x402 requirements." }, { status: 422 });

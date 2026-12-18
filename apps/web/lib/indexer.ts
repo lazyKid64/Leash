@@ -17,6 +17,7 @@ export interface VaultRow {
   /** Pay-on-delivery operator per seller (lowercase seller address to operator). */
   captureOperators: Record<string, Address>;
   agents: Record<string, Address>;
+  maxConfirmedDisputes?: string;
 }
 export interface TaskSellerRow {
   seller: Address;
