@@ -5,7 +5,7 @@ import { useConnection, useReadContract } from "wagmi";
 import { ApprovalStatus, leashVaultAbi } from "shared";
 import { RibbonBackground } from "@/components/RibbonBackground";
 import { ConnectButton, ErrorText } from "@/components/ui/bits";
-import { useApprovalRow, useTasks } from "@/lib/indexer";
+import { useApprovalRow, useSellerKyt, useTasks } from "@/lib/indexer";
 import { fmt } from "@/lib/money";
 import { sellerLabel } from "@/lib/rows";
 import { useTx } from "@/lib/tx";
@@ -37,6 +37,7 @@ function Request({ requestId }: { requestId: Hex }) {
   const row = useApprovalRow(requestId);
   const vault = row.data?.vault;
   const tasks = useTasks(vault);
+  const kyt = useSellerKyt(row.data?.seller);
   const tx = useTx();
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
   useEffect(() => {
@@ -55,7 +56,7 @@ function Request({ requestId }: { requestId: Hex }) {
   if (row.isLoading || (vault && onchain.isLoading)) return <span className="text-sm text-sub">Loading…</span>;
   if (!row.data || !onchain.data) return <span className="text-sm">Approval request not found.</span>;
 
-  const [taskId, , maxAmount, , expiresAt, status] = onchain.data;
+  const [taskId, , maxAmount, resourceHash, expiresAt, status] = onchain.data;
   const expired = status === ApprovalStatus.Pending && now >= Number(expiresAt);
   const state =
     status === ApprovalStatus.Rejected ? "rejected"
@@ -77,6 +78,9 @@ function Request({ requestId }: { requestId: Hex }) {
             {state === "pending" ? `Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : state === "approved" ? "Approved" : "No money moved"}
           </span>
         </div>
+        <div className="rounded-lg border border-line bg-teal-wash px-3 py-2 text-xs text-teal-dark">
+          <span className="font-semibold">Hardware-isolated approval (I-HITL):</span> Owner passkey only · agent cannot read or sign this channel.
+        </div>
         <div className="flex flex-col gap-1.5">
           <span className="text-sm text-sub">Your agent wants to pay</span>
           <span className="text-[52px] font-bold leading-none">{fmt(maxAmount)}</span>
@@ -86,6 +90,28 @@ function Request({ requestId }: { requestId: Hex }) {
           <div className="flex justify-between gap-3"><span className="text-sub">Task</span><span className="text-right">{task?.name ?? `Task ${taskId}`}</span></div>
           {task && <div className="flex justify-between gap-3"><span className="text-sub">Budget</span><span>{fmt(task.budget)}</span></div>}
           <div className="flex justify-between gap-3"><span className="text-sub">You sign</span><span className="text-right">Max {fmt(maxAmount)}, once, until {until}</span></div>
+          <div className="flex justify-between gap-3">
+            <span className="text-sub">Request hash</span>
+            <span className="font-mono text-xs" title={resourceHash}>{resourceHash.slice(0, 10)}…{resourceHash.slice(-6)}</span>
+          </div>
+          {kyt.data && (
+            <div className="flex justify-between gap-3">
+              <span className="text-sub">Global KYT</span>
+              <span
+                className={`rounded px-2 py-0.5 text-xs font-semibold ${
+                  kyt.data.riskLevel === "high"
+                    ? "bg-[#FEE2E2] text-[#991B1B]"
+                    : kyt.data.riskLevel === "caution"
+                      ? "bg-[#FEF3C7] text-[#92400E]"
+                      : "bg-[#D1FAE5] text-[#065F46]"
+                }`}
+              >
+                {kyt.data.riskLevel === "clean"
+                  ? "Clean (0 disputes)"
+                  : `${kyt.data.riskLevel === "high" ? "High risk" : "Caution"} · ${kyt.data.confirmedDisputes} disputes`}
+              </span>
+            </div>
+          )}
         </div>
         <div className="rounded-xl bg-bg p-3.5 text-sm leading-normal text-ink-2">
           <span className="font-semibold text-ink">Why it needs you: </span>

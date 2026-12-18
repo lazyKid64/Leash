@@ -83,6 +83,14 @@ export interface ChangeRow {
   executeAfter: string;
   status: "Pending" | "Done" | "Cancelled";
 }
+export interface KytRow {
+  seller: Address;
+  confirmedDisputes: number;
+  autoBlocks: number;
+  vaultBlocks: number;
+  riskScore: number;
+  riskLevel: "clean" | "caution" | "high";
+}
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(new URL(path, indexerUrl));
@@ -148,6 +156,18 @@ export function useApprovalRows(ids: string[]) {
 
 export function usePendingChanges(vault: Address | undefined) {
   return useIndexer(["changes", vault], `/changes/pending?vault=${vault}`, !!vault, demoChanges);
+}
+
+export function useSellerKyt(seller: Address | undefined) {
+  return useIndexer<KytRow | null>(
+    ["kyt", seller],
+    `/kyt/seller?seller=${seller}`,
+    !!seller,
+    () =>
+      seller
+        ? { seller, confirmedDisputes: 0, autoBlocks: 0, vaultBlocks: 0, riskScore: 0, riskLevel: "clean" }
+        : null,
+  );
 }
 
 /** Live updates: the indexer's SSE stream pushes new ledger rows; each one refreshes every indexer query. */

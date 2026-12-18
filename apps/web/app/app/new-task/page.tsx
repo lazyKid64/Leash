@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { getAddress, isAddress, keccak256, toBytes, type Address } from "viem";
 import { leashVaultAbi } from "shared";
 import { ErrorText, NeedVault, PageHeader, Primary } from "@/components/ui/bits";
-import { useVaultRow } from "@/lib/indexer";
+import { useVaultRow, type KytRow } from "@/lib/indexer";
 import { fmt, toUnits } from "@/lib/money";
 import { useTx } from "@/lib/tx";
 import { useVaultConfig } from "@/lib/vault";
@@ -16,6 +16,7 @@ interface SellerDraft {
   price: string;
   probing: boolean;
   note: string | null;
+  kyt?: KytRow | null;
 }
 
 const TEMPLATE = { name: "Trip research", budget: "5.00", hours: "2", threshold: "2.00", perMinute: "10", tolerance: "10" };
@@ -53,7 +54,7 @@ function NewTask({ vault }: { vault: Address }) {
         i !== index
           ? s
           : res.ok
-            ? { origin: body.origin, payTo: getAddress(body.payTo), price: fmt(body.amount).slice(1), probing: false, note: body.description }
+            ? { origin: body.origin, payTo: getAddress(body.payTo), price: fmt(body.amount).slice(1), probing: false, note: body.description, kyt: body.kyt ?? null }
             : { ...s, origin: safeOrigin(url), probing: false, note: body.error ?? "Probe failed. Fill in the address and price." },
       ),
     );
@@ -188,6 +189,21 @@ function NewTask({ vault }: { vault: Address }) {
                   <span>$</span>
                   <input aria-label="Expected price" value={s.price} onChange={(e) => editSeller(i, { price: e.target.value })} className="w-[90px] rounded-lg border border-line-2 px-2.5 py-2" />
                   <span className="text-xs text-sub">blocked above {priceCap(s.price, f.tolerance)}</span>
+                  {s.kyt && (
+                    <span
+                      className={`rounded px-2 py-0.5 text-xs font-semibold ${
+                        s.kyt.riskLevel === "high"
+                          ? "bg-[#FEE2E2] text-[#991B1B]"
+                          : s.kyt.riskLevel === "caution"
+                            ? "bg-[#FEF3C7] text-[#92400E]"
+                            : "bg-[#D1FAE5] text-[#065F46]"
+                      }`}
+                    >
+                      {s.kyt.riskLevel === "clean"
+                        ? "KYT Clean"
+                        : `${s.kyt.riskLevel === "high" ? "High risk" : "Caution"} · ${s.kyt.confirmedDisputes} disputes`}
+                    </span>
+                  )}
                   <button type="button" onClick={() => setSellers(sellers.filter((_, j) => j !== i))} className="cursor-pointer text-xs text-red">Remove</button>
                   {s.note && <span className="basis-full text-xs text-sub">{s.note}</span>}
                 </div>
