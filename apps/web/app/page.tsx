@@ -24,7 +24,30 @@ const steps = [
   { n: "06", t: "Storms trip the breaker", d: "Three blocked attempts within five minutes pause the task, or cut off the one seller behind them.", mark: "3 blocks · 300 s" },
 ];
 
-const heroMeta = ["Base Sepolia", "USDC", "EIP-3009", "ERC-1271", "x402"];
+const heroMeta = ["Base Sepolia", "USDC", "EIP-3009", "ERC-1271", "EIP-712 Gasless", "x402", "KYT"];
+
+const guardrails = [
+  {
+    tag: "Zero-ETH Agents",
+    title: "Gasless EIP-712 Execution",
+    body: "Agents sign Authorize, AuthorizeEscrow, and FlagDispute offchain while the keeper relays them onchain—no ETH needed on the agent key.",
+  },
+  {
+    tag: "Pre-Flight Check",
+    title: "Dry-Run Policy Simulator",
+    body: "leash_simulate probes 402 quotes and runs eth_call against the vault so agents can plan budgets without spending gas or tripping the breaker.",
+  },
+  {
+    tag: "Shared Intelligence",
+    title: "Cross-Vault KYT Risk Score",
+    body: "Every confirmed dispute and auto-block feeds a global seller risk score, blocking high-risk sellers before a single USDC leaves your vault.",
+  },
+  {
+    tag: "Verified Delivery",
+    title: "Proof-Gated Receipts & Alerts",
+    body: "leash_fetch verifies HTTP/JSON delivery, logs cryptographic receipts, auto-flags bad responses, and pushes passkey approval links to your phone.",
+  },
+];
 
 const cols = [
   {
@@ -226,6 +249,31 @@ export default function Landing() {
           </div>
           <div className="relative w-full">
             <ThreeLocks />
+          </div>
+        </div>
+      </section>
+
+      <section className="border-t border-line bg-bg px-5 py-20 sm:px-8">
+        <div className="mx-auto max-w-[1240px]">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span className="lm-label block text-teal">Beyond basic limits</span>
+              <h2 className="lm-display m-0 mt-2 text-[clamp(36px,4.5vw,56px)] tracking-[-0.02em] text-ink">
+                Built for autonomous agents
+              </h2>
+            </div>
+            <Link href="/docs/how-it-works" className="lm-label text-teal hover:underline">
+              Read the full spec →
+            </Link>
+          </div>
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            {guardrails.map((g) => (
+              <article key={g.title} className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-6">
+                <span className="lm-label text-teal">{g.tag}</span>
+                <h3 className="lm-display m-0 text-[26px] tracking-[-0.01em] text-ink" style={{ lineHeight: 1.08 }}>{g.title}</h3>
+                <p className="m-0 font-mono text-[13.5px] leading-[1.65] text-ink-2">{g.body}</p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
