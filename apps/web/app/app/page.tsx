@@ -25,10 +25,10 @@ export default function Onboarding() {
 
   return (
     <>
+      <PageHeader title="Welcome to Leash" sub="Give your AI agent a budget, not your wallet." />
       {!isConnected && <WelcomeHero />}
       {isConnected && (
         <>
-          <PageHeader title="Welcome to Leash" sub="Give your AI agent a budget, not your wallet." />
           {loading && <span className="text-sm text-sub">Looking for your vault…</span>}
           {!loading && !vault && (
             <div className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
@@ -63,16 +63,15 @@ function WelcomeHero() {
             <span>Built on Base Sepolia</span>
           </div>
 
-          <h1 className="mt-4 text-4xl font-extrabold uppercase leading-[0.98] tracking-tight text-white sm:text-5xl md:text-[56px]">
-            Give your agent
+          <h1 className="mt-4 text-3xl font-extrabold uppercase leading-[1.02] tracking-tight text-white sm:text-4xl md:text-[46px]">
+            Onchain guardrails
             <br />
-            a budget, not
-            <br />
-            your <span className="text-teal-mid">wallet.</span>
+            for autonomous{" "}
+            <span className="text-teal-mid">agents.</span>
           </h1>
 
-          <p className="mt-5 max-w-[440px] text-sm leading-relaxed text-[#B8C9C4]">
-            Enforce spending caps, seller allowlists, and passkey approvals onchain for every x402 API call.
+          <p className="mt-4 max-w-[440px] text-sm leading-relaxed text-[#B8C9C4]">
+            Scope every task with a USDC cap, seller allowlist, and passkey escalation—so a leaked key or prompt injection can never drain your wallet.
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-3.5">
@@ -96,75 +95,29 @@ function WelcomeHero() {
           </div>
         </div>
 
-        {/* Fanned stack of perforated budget-ticket cards */}
-        <div className="relative mx-auto flex h-[280px] w-full max-w-[460px] items-center justify-center sm:h-[310px]">
-          {/* Back tickets */}
+        {/* Live-animated Vault Cube showcase */}
+        <div className="relative mx-auto flex h-[280px] w-full max-w-[440px] items-center justify-center sm:h-[320px]">
           <div
             aria-hidden="true"
-            className="absolute right-4 top-2 h-[185px] w-[320px] rotate-[9deg] rounded-2xl border border-teal/40 bg-[#122420] shadow-lg sm:w-[350px]"
-            style={{ backgroundImage: "repeating-linear-gradient(135deg, rgba(20,184,166,0.08) 0 8px, transparent 8px 16px)" }}
+            className="absolute size-64 animate-pulse rounded-full bg-teal/20 blur-3xl"
           />
-          <div
-            aria-hidden="true"
-            className="absolute right-7 top-6 h-[185px] w-[320px] rotate-[4deg] rounded-2xl border border-white/15 bg-[#162723] shadow-lg sm:w-[350px]"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute right-10 top-10 h-[185px] w-[320px] -rotate-[2deg] rounded-2xl border border-teal/40 bg-[#10201C] shadow-lg sm:w-[350px]"
-          />
-
-          {/* Front perforated ticket */}
-          <div className="relative z-10 mt-10 flex h-[196px] w-[330px] -rotate-[7deg] overflow-hidden rounded-2xl bg-[#F6FAF9] text-ink shadow-[0_24px_60px_rgba(0,0,0,0.65)] sm:w-[370px]">
-            <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
-              <div className="flex items-center justify-between text-[11px] font-semibold">
-                <span className="flex items-center gap-1.5 text-ink">
-                  <span className="inline-block size-2 rotate-45 bg-teal" />
-                  Trip research
-                </span>
-                <span className="uppercase tracking-wider text-sub">Active ↗</span>
-              </div>
-
-              <div className="flex items-end justify-between gap-2">
-                <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-sub">Budget left</div>
-                  <div className="text-3xl font-extrabold leading-none tracking-tight sm:text-[34px]">$12.10</div>
-                </div>
-                <svg viewBox="0 0 96 38" className="h-9 w-24 shrink-0" aria-hidden="true">
-                  <path
-                    d="M2 30 L14 26 L26 28 L38 19 L50 22 L62 12 L74 15 L88 8"
-                    fill="none"
-                    stroke="#0F1A17"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <circle cx="88" cy="8" r="4" fill="#14B8A6" />
-                </svg>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-line pt-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-sub">
-                <span>Cap $20.00</span>
-                <span>→</span>
-                <span>Spent $7.90</span>
-              </div>
+          <div className="relative flex size-[260px] items-center justify-center overflow-hidden rounded-2xl border border-teal/35 bg-[#0A1310] shadow-[0_24px_60px_rgba(20,184,166,0.18)] sm:size-[295px]">
+            <img
+              src="/vault-cube.jpg"
+              alt="Leash onchain vault cube"
+              className="size-full object-cover transition-transform duration-700 hover:scale-105"
+              style={{ animation: "leashFloat 5s ease-in-out infinite" }}
+            />
+            <div className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/10" />
+            <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full border border-teal/40 bg-[#0A1310]/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-teal-light backdrop-blur-sm">
+              <span className="size-1.5 animate-ping rounded-full bg-teal-mid" />
+              <span>Policy Active</span>
             </div>
-
-            {/* Perforated divider */}
-            <div className="relative flex w-0 flex-col items-center justify-between border-l-2 border-dashed border-[#0A1310]/25">
-              <span className="-ml-2 -mt-2 size-4 rounded-full bg-[#0A1310]" />
-              <span className="-mb-2 -ml-2 size-4 rounded-full bg-[#0A1310]" />
-            </div>
-
-            {/* Right teal stub */}
-            <div className="flex w-[86px] flex-col items-center justify-between bg-teal-mid px-2.5 py-4 text-ink sm:w-[96px]">
-              <span className="text-2xl font-extrabold tracking-tight">x402</span>
-              <svg viewBox="0 0 60 36" className="h-9 w-14" aria-hidden="true">
-                {[2, 6, 9, 14, 17, 22, 25, 28, 33, 38, 41, 46, 50, 54].map((x, idx) => (
-                  <rect key={x} x={x} y="0" width={idx % 3 === 0 ? 3 : 1.5} height="36" fill="#0F1A17" />
-                ))}
-              </svg>
+            <div className="absolute bottom-3 right-3 rounded-full border border-white/15 bg-[#0A1310]/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#B8C9C4] backdrop-blur-sm">
+              ERC-1271 · x402
             </div>
           </div>
+          <style>{`@keyframes leashFloat { 0%, 100% { transform: translateY(0px) scale(1.02); } 50% { transform: translateY(-6px) scale(1.05); } }`}</style>
         </div>
       </div>
     </section>
