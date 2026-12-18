@@ -6,6 +6,7 @@ import { isAddress, type Address } from "viem";
 import { useConnection } from "wagmi";
 import { leashVaultAbi, leashVaultFactoryAbi, usdcAbi } from "shared";
 import { Card, ErrorText, PageHeader, Primary } from "@/components/ui/bits";
+import WebhookRelay from "@/components/ui/webhook-relay";
 import { factoryAddress, usdcAddress } from "@/lib/chain";
 import { fmt, toUnits } from "@/lib/money";
 import { useTx } from "@/lib/tx";
@@ -89,88 +90,9 @@ function WelcomeHero() {
           </div>
         </div>
 
-        {/* Live 3D Vault Cube with rotating tilted spending-cap ring (no extra rings) */}
-        <div className="relative mx-auto flex size-[280px] items-center justify-center sm:size-[320px]">
-          <div aria-hidden="true" className="absolute size-44 rounded-full bg-teal/20 blur-3xl" />
-
-          {/* Tilted 3D plane holding the rotating spending-cap ring */}
-          <div
-            className="pointer-events-none absolute inset-0 flex items-center justify-center"
-            style={{ transform: "rotateX(64deg) rotateZ(-22deg)", transformStyle: "preserve-3d" }}
-          >
-            <svg
-              viewBox="0 0 300 300"
-              className="size-[270px] animate-[spin_14s_linear_infinite] sm:size-[305px]"
-              aria-hidden="true"
-            >
-              <circle
-                cx="150"
-                cy="150"
-                r="134"
-                fill="none"
-                stroke="#0F766E"
-                strokeWidth="4"
-                strokeDasharray="6 8"
-                opacity="0.5"
-              />
-              <circle
-                cx="150"
-                cy="150"
-                r="124"
-                fill="none"
-                stroke="#14B8A6"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeDasharray="110 150 55 150"
-              />
-              <circle cx="150" cy="26" r="6" fill="#5EEAD4" />
-              <circle cx="274" cy="150" r="5" fill="#0F766E" />
-            </svg>
-          </div>
-
-          {/* Floating Isometric Glass Vault Cube + Passkey Shield */}
-          <svg
-            viewBox="0 0 220 220"
-            className="relative z-10 size-[190px] drop-shadow-[0_18px_32px_rgba(15,118,110,0.28)] sm:size-[215px]"
-            style={{ animation: "leashCubeFloat 4.5s ease-in-out infinite" }}
-            aria-label="Leash onchain vault cube"
-          >
-            <defs>
-              <linearGradient id="cubeTop" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#5EEAD4" stopOpacity="0.88" />
-                <stop offset="100%" stopColor="#14B8A6" stopOpacity="0.72" />
-              </linearGradient>
-              <linearGradient id="cubeLeft" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#0F766E" stopOpacity="0.9" />
-                <stop offset="100%" stopColor="#0F1A17" stopOpacity="0.95" />
-              </linearGradient>
-              <linearGradient id="cubeRight" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#115E59" stopOpacity="0.88" />
-                <stop offset="100%" stopColor="#0F1A17" stopOpacity="0.92" />
-              </linearGradient>
-            </defs>
-            {/* Outer cube faces */}
-            <polygon points="110,28 184,70 110,112 36,70" fill="url(#cubeTop)" stroke="#99F6E4" strokeWidth="1.5" />
-            <polygon points="36,70 110,112 110,192 36,150" fill="url(#cubeLeft)" stroke="#2DD4BF" strokeWidth="1.5" />
-            <polygon points="184,70 184,150 110,192 110,112" fill="url(#cubeRight)" stroke="#14B8A6" strokeWidth="1.5" />
-            {/* Inner shield emblem on front ridge */}
-            <path
-              d="M110 86 L130 95 V114 C130 128 121 139 110 144 C99 139 90 128 90 114 V95 Z"
-              fill="#0A1310"
-              fillOpacity="0.65"
-              stroke="#5EEAD4"
-              strokeWidth="2"
-            />
-            <path
-              d="M103 114 L108 119 L118 108"
-              fill="none"
-              stroke="#5EEAD4"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <style>{`@keyframes leashCubeFloat { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-7px); } }`}</style>
+        {/* Interactive isometric Agent Leash payment relay */}
+        <div className="mx-auto w-full max-w-[520px]">
+          <WebhookRelay />
         </div>
       </div>
     </section>

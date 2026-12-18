@@ -27,6 +27,7 @@
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-isokit": "^0.6.0",
     "shadcn": "^4.24.0",
     "shared": "workspace:*",
     "three": "^0.187.0",

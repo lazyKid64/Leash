@@ -349,3 +349,101 @@
     animation: none;
   }
 }
+
+@keyframes whr-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+
+@keyframes whr-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes whr-flash {
+  0% {
+    fill: var(--ik-well);
+    stroke: var(--ik-detail);
+  }
+  1%, 45% {
+    fill: var(--ik-live);
+    stroke: var(--ik-live);
+  }
+  100% {
+    fill: var(--ik-line);
+    stroke: var(--ik-line);
+  }
+}
+
+@keyframes whr-fail {
+  0% {
+    fill: var(--ik-well);
+    stroke: var(--ik-detail);
+  }
+  1%, 55% {
+    fill: var(--ik-live);
+    stroke: var(--ik-live);
+  }
+  100% {
+    fill: var(--ik-well);
+    stroke: var(--ik-detail);
+  }
+}
+
+@keyframes whr-ack {
+  from {
+    fill: var(--ik-well);
+    stroke: var(--ik-detail);
+  }
+  to {
+    fill: var(--ik-live);
+    stroke: var(--ik-live);
+  }
+}
+
+@keyframes whr-arm {
+  from {
+    transform: rotate(18deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes whr-refill {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+.fig-webhook-relay .span {
+  opacity: 0;
+  animation: whr-in 100ms ease var(--in) forwards, whr-out 100ms ease var(--out) forwards;
+}
+.fig-webhook-relay .from {
+  opacity: 0;
+  animation: whr-in 120ms ease var(--in) forwards;
+}
+.fig-webhook-relay .arm[data-closing="true"] {
+  animation: whr-arm 180ms ease var(--lit) both;
+}
+.fig-webhook-relay .lamp[data-state="ok"] {
+  animation: whr-flash 500ms ease var(--lamp-at) forwards;
+}
+.fig-webhook-relay .lamp[data-state="retry"] {
+  animation: whr-fail 500ms ease var(--in) forwards, whr-flash 500ms ease var(--retry) forwards;
+}
+.fig-webhook-relay .ack[data-on="true"] {
+  animation: whr-ack 180ms ease var(--t) forwards;
+}
+.fig-webhook-relay .dial {
+  transform: rotate(calc(var(--step, 0) * 45deg));
+  transition: transform 240ms ease;
+}
+.fig-webhook-relay .refill {
+  animation: whr-refill 220ms ease var(--refill) both;
+}
