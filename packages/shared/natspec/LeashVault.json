@@ -2,14 +2,23 @@
   "userdoc": {
     "kind": "user",
     "methods": {
+      "agentNonces(uint256)": {
+        "notice": "Replay-protection nonces per agentId for gasless *BySig calls."
+      },
       "authCaptureEscrow()": {
         "notice": "commerce-payments AuthCaptureEscrow and its ERC-3009 collector. Zero disables auth-capture.         Immutable in the implementation, so every clone shares them."
       },
       "authorize(uint256,address,uint256,bytes32,bytes32,uint256)": {
         "notice": "The only agent payment function. Never reverts for rule failures; see SPEC 3.4."
       },
+      "authorizeBySig((uint256,address,uint256,bytes32,bytes32,uint256),uint256,bytes)": {
+        "notice": "Gasless EIP-712 meta-transaction version of `authorize`, executable by any relayer."
+      },
       "authorizeEscrow(uint256,address,uint256,bytes32,bytes32,uint256,(address,uint48,uint48,address))": {
         "notice": "`authorize` for the auth-capture scheme (SPEC 11): same checks, in the same order, plus the         seller's registered operator. On success the vault builds the PaymentInfo itself (receiver =         seller, token = USDC, maxAmount = amount, preApprovalExpiry = validBefore, no fees, salt =         paymentId) and approves only a ReceiveWithAuthorization to the official collector for it."
+      },
+      "authorizeEscrowBySig((uint256,address,uint256,bytes32,bytes32,uint256),(address,uint48,uint48,address),uint256,bytes)": {
+        "notice": "Gasless EIP-712 meta-transaction version of `authorizeEscrow`, executable by any relayer."
       },
       "captureOperator(address)": {
         "notice": "The auth-capture operator (x402 captureAuthorizer) each seller may use. Owner-set."
@@ -17,11 +26,17 @@
       "deposit(uint256)": {
         "notice": "Pulls USDC from the caller with transferFrom."
       },
+      "executeAddTaskSeller(uint256)": {
+        "notice": "Anyone can apply a proposed task seller once its delay has passed."
+      },
       "executeChange(uint256)": {
         "notice": "Anyone can apply a proposed change once its delay has passed."
       },
       "flagDispute(bytes32,bytes32)": {
         "notice": "Records a dispute flag. Moves no money and changes no score."
+      },
+      "flagDisputeBySig(bytes32,bytes32,uint256,bytes)": {
+        "notice": "Gasless EIP-712 meta-transaction version of `flagDispute`, executable by any relayer."
       },
       "isValidSignature(bytes32,bytes)": {
         "notice": "ERC-1271. Valid only for the digest of an Open payment, before its validBefore.         The signature bytes are ignored."
@@ -29,8 +44,14 @@
       "lowerTask(uint256,uint256,uint256,uint256)": {
         "notice": "Lowers a task's limits. Each value must be <= the current one and at least one must drop."
       },
+      "maxConfirmedDisputes()": {
+        "notice": "Auto-block a seller when confirmedDisputes reaches this threshold (0 = disabled)."
+      },
       "paymentInfo(bytes32)": {
         "notice": "The PaymentInfo the vault commits to for an auth-capture payment. Nothing in it comes from the         seller except the operator (which must be the one the owner registered for that seller), the         deadlines (bounded in authorizeEscrow) and the receiverAuthorizer (which only feeds the salt)."
+      },
+      "proposeAddTaskSeller(uint256,address,bytes32,string,uint256,uint16)": {
+        "notice": "Proposes adding a new seller to an existing task after `DELAY`."
       },
       "reallowTaskSeller(uint256,address)": {
         "notice": "Re-allows a seller that the breaker auto-blocked. Removed sellers cannot come back."
@@ -43,6 +64,9 @@
       },
       "setCaptureOperator(address,address)": {
         "notice": "Sets the auth-capture operator a seller may use (zero removes it). Instant: an operator can         only capture to the PaymentInfo receiver (an allowed seller) or return funds to the vault."
+      },
+      "setMaxConfirmedDisputes(uint256)": {
+        "notice": "Sets the confirmed-disputes auto-block threshold (0 disables auto-blocking)."
       },
       "settle(bytes32)": {
         "notice": "Anyone: books a collected payment as spent. An auth-capture payment becomes Escrowed (its         money sits in the escrow until the operator captures it or the vault reclaims it)."
@@ -61,6 +85,9 @@
     "methods": {
       "acceptOwnership()": {
         "details": "The new owner accepts the ownership transfer."
+      },
+      "eip712Domain()": {
+        "details": "returns the fields and values that describe the domain separator used by this contract for EIP-712 signature."
       },
       "owner()": {
         "details": "Returns the address of the current owner."

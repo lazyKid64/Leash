@@ -2,8 +2,10 @@
 pragma solidity ^0.8.24;
 
 import {Ownable2StepUpgradeable} from "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
+import {EIP712Upgradeable} from "@openzeppelin/contracts-upgradeable/utils/cryptography/EIP712Upgradeable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
 import {IUSDC} from "./interfaces/IUSDC.sol";
@@ -17,7 +19,7 @@ import {IAuthCaptureEscrow} from "./interfaces/IAuthCaptureEscrow.sol";
 ///         commerce-payments collector for a PaymentInfo the vault built itself (`auth-capture`, SPEC 11).
 /// @dev Deployed as an EIP-1167 clone by LeashVaultFactory. ReentrancyGuard is OpenZeppelin's stateless
 ///      (namespaced-storage) guard, which OpenZeppelin v5.5+ recommends for upgradeable/clone contracts.
-contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
+contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, ReentrancyGuard {
     using SafeERC20 for IUSDC;
 
     // ------------------------------------------------------------ constants
@@ -40,6 +42,17 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
     /// @dev x402 auth-capture salt binding: salt = keccak256(abi.encode(typehash, receiverAuthorizer, policy, saltNonce)).
     bytes32 private constant SALT_BINDING_TYPEHASH =
         keccak256("x402AuthCaptureSaltBinding(address receiverAuthorizer,address policy,uint256 saltNonce)");
+    bytes32 private constant AUTHORIZE_TYPEHASH = keccak256(
+        "Authorize(uint256 taskId,address seller,uint256 amount,bytes32 originHash,bytes32 resourceHash,uint256 validBefore,uint256 nonce,uint256 deadline)"
+    );
+    bytes32 private constant ESCROW_TERMS_TYPEHASH = keccak256(
+        "EscrowTerms(address operator,uint48 authorizationExpiry,uint48 refundExpiry,address receiverAuthorizer)"
+    );
+    bytes32 private constant AUTHORIZE_ESCROW_TYPEHASH = keccak256(
+        "AuthorizeEscrow(uint256 taskId,address seller,uint256 amount,bytes32 originHash,bytes32 resourceHash,uint256 validBefore,EscrowTerms terms,uint256 nonce,uint256 deadline)EscrowTerms(address operator,uint48 authorizationExpiry,uint48 refundExpiry,address receiverAuthorizer)"
+    );
+    bytes32 private constant FLAG_DISPUTE_TYPEHASH =
+        keccak256("FlagDispute(bytes32 paymentId,bytes32 evidenceHash,uint256 nonce,uint256 deadline)");
     uint256 public constant APPROVAL_TTL = 300;
     uint256 public constant MINUTE = 60;
     uint256 public constant BREAKER_BLOCKS = 3;
@@ -95,6 +108,13 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
     mapping(address seller => address) public captureOperator;
     mapping(bytes32 paymentId => EscrowTerms) public escrowTerms;
 
+    /// @notice Replay-protection nonces per agentId for gasless *BySig calls.
+    mapping(uint256 agentId => uint256) public agentNonces;
+    /// @notice Auto-block a seller when confirmedDisputes reaches this threshold (0 = disabled).
+    uint256 public maxConfirmedDisputes;
+    uint256 public taskSellerChangeCount;
+    mapping(uint256 proposalId => PendingTaskSeller) public pendingTaskSellers;
+
     // -------------------------------------------------------- construction
 
     constructor(address escrow_, address collector_) {
@@ -109,6 +129,7 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
         if (cfg.breakerBlocks != BREAKER_BLOCKS || cfg.breakerWindow == 0) revert InvalidConfig();
         __Ownable_init(owner_);
         __Ownable2Step_init();
+        __EIP712_init("LeashVault", "2");
         usdc = IUSDC(usdc_);
         config = cfg;
         _addAgent(firstAgent);
@@ -125,11 +146,33 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
         bytes32 resourceHash,
         uint256 validBefore
     ) external returns (Outcome outcome, uint8 code, bytes32 paymentId, bytes32 requestId) {
-        (outcome, code, requestId) = _decide(taskId, seller, amount, originHash, resourceHash, validBefore, address(0));
-        if (outcome != Outcome.Authorized) return (outcome, code, bytes32(0), requestId);
+        return _executeAuthorize(msg.sender, taskId, seller, amount, originHash, resourceHash, validBefore);
+    }
 
-        paymentId = _authorizePayment(taskId, seller, amount, resourceHash, validBefore);
-        approvedDigest[_digest(seller, amount, validBefore, paymentId)] = paymentId;
+    /// @notice Gasless EIP-712 meta-transaction version of `authorize`, executable by any relayer.
+    function authorizeBySig(AuthorizeParams calldata p, uint256 deadline, bytes calldata signature)
+        external
+        returns (Outcome outcome, uint8 code, bytes32 paymentId, bytes32 requestId)
+    {
+        address agentKey = _verifyAgentSig(tasks[p.taskId].agentId, _authorizeSigStructHash(p, deadline), deadline, signature);
+        return _executeAuthorize(agentKey, p.taskId, p.seller, p.amount, p.originHash, p.resourceHash, p.validBefore);
+    }
+
+    function _authorizeSigStructHash(AuthorizeParams calldata p, uint256 deadline) private view returns (bytes32) {
+        uint256 nonce = agentNonces[tasks[p.taskId].agentId];
+        return keccak256(
+            abi.encode(
+                AUTHORIZE_TYPEHASH,
+                p.taskId,
+                p.seller,
+                p.amount,
+                p.originHash,
+                p.resourceHash,
+                p.validBefore,
+                nonce,
+                deadline
+            )
+        );
     }
 
     /// @notice `authorize` for the auth-capture scheme (SPEC 11): same checks, in the same order, plus the
@@ -145,23 +188,52 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
         uint256 validBefore,
         EscrowTerms calldata terms
     ) external returns (Outcome outcome, uint8 code, bytes32 paymentId, bytes32 requestId) {
-        if (erc3009Collector == address(0)) revert EscrowNotConfigured();
-        if (
-            terms.operator == address(0) || validBefore > terms.authorizationExpiry
-                || terms.authorizationExpiry > block.timestamp + MAX_CAPTURE_WINDOW
-                || terms.authorizationExpiry > terms.refundExpiry
-        ) revert InvalidEscrowTerms();
-        (outcome, code, requestId) = _decide(taskId, seller, amount, originHash, resourceHash, validBefore, terms.operator);
-        if (outcome != Outcome.Authorized) return (outcome, code, bytes32(0), requestId);
+        return _executeAuthorizeEscrow(
+            msg.sender, AuthorizeParams(taskId, seller, amount, originHash, resourceHash, validBefore), terms
+        );
+    }
 
-        paymentId = _authorizePayment(taskId, seller, amount, resourceHash, validBefore);
-        escrowTerms[paymentId] = terms;
-        IAuthCaptureEscrow.PaymentInfo memory info = paymentInfo(paymentId);
-        bytes32 paymentInfoHash = authCaptureEscrow.getHash(info);
-        // The ERC-3009 nonce is the payer-agnostic PaymentInfo hash (TokenCollector._getHashPayerAgnostic).
-        info.payer = address(0);
-        approvedDigest[_receiveDigest(amount, validBefore, authCaptureEscrow.getHash(info))] = paymentId;
-        emit PaymentEscrowTerms(paymentId, terms.operator, terms.authorizationExpiry, terms.refundExpiry, paymentInfoHash);
+    /// @notice Gasless EIP-712 meta-transaction version of `authorizeEscrow`, executable by any relayer.
+    function authorizeEscrowBySig(
+        AuthorizeParams calldata p,
+        EscrowTerms calldata terms,
+        uint256 deadline,
+        bytes calldata signature
+    ) external returns (Outcome outcome, uint8 code, bytes32 paymentId, bytes32 requestId) {
+        address agentKey =
+            _verifyAgentSig(tasks[p.taskId].agentId, _escrowSigStructHash(p, terms, deadline), deadline, signature);
+        return _executeAuthorizeEscrow(agentKey, p, terms);
+    }
+
+    function _escrowSigStructHash(AuthorizeParams calldata p, EscrowTerms calldata terms, uint256 deadline)
+        private
+        view
+        returns (bytes32)
+    {
+        bytes32 termsHash = keccak256(
+            abi.encode(
+                ESCROW_TERMS_TYPEHASH,
+                terms.operator,
+                terms.authorizationExpiry,
+                terms.refundExpiry,
+                terms.receiverAuthorizer
+            )
+        );
+        uint256 nonce = agentNonces[tasks[p.taskId].agentId];
+        return keccak256(
+            abi.encode(
+                AUTHORIZE_ESCROW_TYPEHASH,
+                p.taskId,
+                p.seller,
+                p.amount,
+                p.originHash,
+                p.resourceHash,
+                p.validBefore,
+                termsHash,
+                nonce,
+                deadline
+            )
+        );
     }
 
     /// @notice ERC-1271. Valid only for the digest of an Open payment, before its validBefore.
@@ -321,6 +393,16 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
         address seller = payments[paymentId].seller;
         confirmedDisputes[seller] += 1;
         emit DisputeConfirmed(paymentId, seller);
+        if (maxConfirmedDisputes != 0 && confirmedDisputes[seller] >= maxConfirmedDisputes && !blocked[seller]) {
+            blocked[seller] = true;
+            emit SellerBlocked(seller);
+        }
+    }
+
+    /// @notice Sets the confirmed-disputes auto-block threshold (0 disables auto-blocking).
+    function setMaxConfirmedDisputes(uint256 threshold) external onlyOwner {
+        maxConfirmedDisputes = threshold;
+        emit MaxConfirmedDisputesSet(threshold);
     }
 
     // ------------------------------------------- owner: tightening only
@@ -438,6 +520,46 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
         emit ChangeExecuted(changeId);
     }
 
+    /// @notice Proposes adding a new seller to an existing task after `DELAY`.
+    function proposeAddTaskSeller(
+        uint256 taskId,
+        address seller,
+        bytes32 originHash,
+        string calldata origin,
+        uint256 maxPrice,
+        uint16 tolBps
+    ) external onlyOwner returns (uint256 proposalId) {
+        Task storage task = _existingTask(taskId);
+        if (task.closed) revert TaskAlreadyClosed();
+        if (seller == address(0)) revert InvalidAddress();
+        if (originHash == bytes32(0) || originHash != keccak256(bytes(origin))) revert OriginHashMismatch();
+        if (_taskSellers[taskId][seller].originHash != bytes32(0)) revert DuplicateSeller();
+
+        proposalId = ++taskSellerChangeCount;
+        uint64 executeAfter = SafeCast.toUint64(block.timestamp + DELAY);
+        pendingTaskSellers[proposalId] =
+            PendingTaskSeller(taskId, seller, originHash, origin, maxPrice, tolBps, executeAfter, ChangeStatus.Pending);
+        emit TaskSellerProposed(proposalId, taskId, seller, originHash, origin, maxPrice, tolBps, executeAfter);
+    }
+
+    function cancelAddTaskSeller(uint256 proposalId) external onlyOwner {
+        PendingTaskSeller storage p = pendingTaskSellers[proposalId];
+        if (p.status != ChangeStatus.Pending) revert ChangeNotPending();
+        p.status = ChangeStatus.Cancelled;
+        emit TaskSellerProposalCancelled(proposalId);
+    }
+
+    /// @notice Anyone can apply a proposed task seller once its delay has passed.
+    function executeAddTaskSeller(uint256 proposalId) external {
+        PendingTaskSeller storage p = pendingTaskSellers[proposalId];
+        if (p.status != ChangeStatus.Pending) revert ChangeNotPending();
+        if (block.timestamp < p.executeAfter) revert ChangeNotDue();
+        if (_existingTask(p.taskId).closed) revert TaskAlreadyClosed();
+        p.status = ChangeStatus.Done;
+        _addTaskSeller(p.taskId, p.seller, p.originHash, p.origin, p.maxPrice, p.tolBps);
+        emit TaskSellerProposalExecuted(proposalId);
+    }
+
     // ------------------------------------------------------------- funds
 
     /// @notice Pulls USDC from the caller with transferFrom.
@@ -470,11 +592,23 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
 
     /// @notice Records a dispute flag. Moves no money and changes no score.
     function flagDispute(bytes32 paymentId, bytes32 evidenceHash) external {
+        _flagDispute(msg.sender, paymentId, evidenceHash);
+    }
+
+    /// @notice Gasless EIP-712 meta-transaction version of `flagDispute`, executable by any relayer.
+    function flagDisputeBySig(bytes32 paymentId, bytes32 evidenceHash, uint256 deadline, bytes calldata signature)
+        external
+    {
         Payment storage payment = payments[paymentId];
         if (payment.status == PaymentStatus.None) revert UnknownPayment();
-        if (msg.sender != agentKeyOf[tasks[payment.taskId].agentId]) revert NotTaskAgent();
-        flagged[paymentId] = true;
-        emit DisputeFlagged(paymentId, evidenceHash);
+        uint256 agentId = tasks[payment.taskId].agentId;
+        address agentKey = _verifyAgentSig(
+            agentId,
+            keccak256(abi.encode(FLAG_DISPUTE_TYPEHASH, paymentId, evidenceHash, agentNonces[agentId], deadline)),
+            deadline,
+            signature
+        );
+        _flagDispute(agentKey, paymentId, evidenceHash);
     }
 
     // -------------------------------------------------------------- views
@@ -493,6 +627,7 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
     /// @dev SPEC 3.4 for both schemes: who may call, then checks 1 to 6, then (auth-capture only) the
     ///      seller's operator, then approvals. Returns Authorized without creating the payment.
     function _decide(
+        address caller,
         uint256 taskId,
         address seller,
         uint256 amount,
@@ -502,7 +637,7 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
         address operator
     ) private returns (Outcome, uint8, bytes32) {
         Task storage task = tasks[taskId];
-        if (msg.sender != agentKeyOf[task.agentId]) revert NotTaskAgent();
+        if (caller != agentKeyOf[task.agentId]) revert NotTaskAgent();
         if (validBefore <= block.timestamp || validBefore > block.timestamp + MAX_VALIDITY) {
             revert InvalidValidBefore();
         }
@@ -515,6 +650,70 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
             return (Outcome.Blocked, code, bytes32(0));
         }
         return _approvalStep(taskId, task, seller, amount, resourceHash);
+    }
+
+    function _executeAuthorize(
+        address caller,
+        uint256 taskId,
+        address seller,
+        uint256 amount,
+        bytes32 originHash,
+        bytes32 resourceHash,
+        uint256 validBefore
+    ) private returns (Outcome outcome, uint8 code, bytes32 paymentId, bytes32 requestId) {
+        (outcome, code, requestId) =
+            _decide(caller, taskId, seller, amount, originHash, resourceHash, validBefore, address(0));
+        if (outcome != Outcome.Authorized) return (outcome, code, bytes32(0), requestId);
+
+        paymentId = _authorizePayment(taskId, seller, amount, resourceHash, validBefore);
+        approvedDigest[_digest(seller, amount, validBefore, paymentId)] = paymentId;
+    }
+
+    function _executeAuthorizeEscrow(
+        address caller,
+        AuthorizeParams memory p,
+        EscrowTerms calldata terms
+    ) private returns (Outcome outcome, uint8 code, bytes32 paymentId, bytes32 requestId) {
+        if (erc3009Collector == address(0)) revert EscrowNotConfigured();
+        if (
+            terms.operator == address(0) || p.validBefore > terms.authorizationExpiry
+                || terms.authorizationExpiry > block.timestamp + MAX_CAPTURE_WINDOW
+                || terms.authorizationExpiry > terms.refundExpiry
+        ) revert InvalidEscrowTerms();
+        (outcome, code, requestId) = _decide(
+            caller, p.taskId, p.seller, p.amount, p.originHash, p.resourceHash, p.validBefore, terms.operator
+        );
+        if (outcome != Outcome.Authorized) return (outcome, code, bytes32(0), requestId);
+
+        paymentId = _authorizePayment(p.taskId, p.seller, p.amount, p.resourceHash, p.validBefore);
+        escrowTerms[paymentId] = terms;
+        IAuthCaptureEscrow.PaymentInfo memory info = paymentInfo(paymentId);
+        bytes32 paymentInfoHash = authCaptureEscrow.getHash(info);
+        // The ERC-3009 nonce is the payer-agnostic PaymentInfo hash (TokenCollector._getHashPayerAgnostic).
+        info.payer = address(0);
+        approvedDigest[_receiveDigest(p.amount, p.validBefore, authCaptureEscrow.getHash(info))] = paymentId;
+        emit PaymentEscrowTerms(paymentId, terms.operator, terms.authorizationExpiry, terms.refundExpiry, paymentInfoHash);
+    }
+
+    function _verifyAgentSig(uint256 agentId, bytes32 structHash, uint256 deadline, bytes calldata signature)
+        private
+        returns (address agentKey)
+    {
+        if (block.timestamp > deadline) revert SignatureExpired();
+        agentKey = agentKeyOf[agentId];
+        if (agentKey == address(0)) revert NotTaskAgent();
+        if (!SignatureChecker.isValidSignatureNow(agentKey, _hashTypedDataV4(structHash), signature)) {
+            revert InvalidAgentSignature();
+        }
+        agentNonces[agentId] += 1;
+    }
+
+    function _flagDispute(address caller, bytes32 paymentId, bytes32 evidenceHash) private {
+        Payment storage payment = payments[paymentId];
+        if (payment.status == PaymentStatus.None) revert UnknownPayment();
+        if (caller != agentKeyOf[tasks[payment.taskId].agentId]) revert NotTaskAgent();
+        flagged[paymentId] = true;
+        emit DisputeFlagged(paymentId, evidenceHash);
     }
 
     /// @dev Check 7 of SPEC 3.4: use a matching granted approval, or request one when the mask is non-zero.
@@ -708,7 +907,7 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
         uint256 taskId,
         address seller,
         bytes32 originHash,
-        string calldata origin,
+        string memory origin,
         uint256 maxPrice,
         uint16 tolBps
     ) private {

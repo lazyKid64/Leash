@@ -113,6 +113,15 @@ interface ILeashVault {
         address receiverAuthorizer;
     }
 
+    struct AuthorizeParams {
+        uint256 taskId;
+        address seller;
+        uint256 amount;
+        bytes32 originHash;
+        bytes32 resourceHash;
+        uint256 validBefore;
+    }
+
     struct Approval {
         uint256 taskId;
         address seller;
@@ -125,6 +134,17 @@ interface ILeashVault {
     struct Change {
         ChangeKey key;
         uint256 value;
+        uint64 executeAfter;
+        ChangeStatus status;
+    }
+
+    struct PendingTaskSeller {
+        uint256 taskId;
+        address seller;
+        bytes32 originHash;
+        string origin;
+        uint256 maxPrice;
+        uint16 tolBps;
         uint64 executeAfter;
         ChangeStatus status;
     }
@@ -202,6 +222,20 @@ interface ILeashVault {
 
     event DisputeFlagged(bytes32 indexed paymentId, bytes32 evidenceHash);
     event DisputeConfirmed(bytes32 indexed paymentId, address indexed seller);
+    event MaxConfirmedDisputesSet(uint256 threshold);
+
+    event TaskSellerProposed(
+        uint256 indexed proposalId,
+        uint256 indexed taskId,
+        address indexed seller,
+        bytes32 originHash,
+        string origin,
+        uint256 maxPrice,
+        uint16 tolBps,
+        uint64 executeAfter
+    );
+    event TaskSellerProposalExecuted(uint256 indexed proposalId);
+    event TaskSellerProposalCancelled(uint256 indexed proposalId);
 
     event Deposited(address indexed from, uint256 amount);
     event Withdrawn(address indexed to, uint256 amount);
@@ -238,4 +272,7 @@ interface ILeashVault {
     error EscrowNotConfigured();
     error InvalidEscrowTerms();
     error PaymentNotEscrowed();
+    error SignatureExpired();
+    error InvalidAgentSignature();
+    error TaskAlreadyClosed();
 }
