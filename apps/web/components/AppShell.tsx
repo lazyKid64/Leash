@@ -3,6 +3,17 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useConnection } from "wagmi";
+import {
+  Activity,
+  BookOpen,
+  Home,
+  Plug,
+  PlusCircle,
+  ReceiptText,
+  ShieldCheck,
+  SlidersHorizontal,
+  Swords,
+} from "lucide-react";
 import { Logo } from "./Logo";
 import { RibbonBackground } from "./RibbonBackground";
 import { WalletChip } from "./WalletChip";
@@ -10,15 +21,15 @@ import { fmt } from "@/lib/money";
 import { useMyVault, useVaultBalance } from "@/lib/vault";
 
 const NAV = [
-  { href: "/app", label: "Home" },
-  { href: "/app/live", label: "Live view" },
-  { href: "/app/playground", label: "Playground" },
-  { href: "/app/ledger", label: "Ledger" },
-  { href: "/app/new-task", label: "New task" },
-  { href: "/app/rules", label: "Rules" },
-  { href: "/app/connect", label: "Connect agent" },
-  { href: "/app/security", label: "Security" },
-  { href: "/docs", label: "Docs" },
+  { href: "/app", label: "Home", icon: Home },
+  { href: "/app/live", label: "Live view", icon: Activity },
+  { href: "/app/playground", label: "Playground", icon: Swords },
+  { href: "/app/ledger", label: "Ledger", icon: ReceiptText },
+  { href: "/app/new-task", label: "New task", icon: PlusCircle },
+  { href: "/app/rules", label: "Rules", icon: SlidersHorizontal },
+  { href: "/app/connect", label: "Connect agent", icon: Plug },
+  { href: "/app/security", label: "Security", icon: ShieldCheck },
+  { href: "/docs", label: "Docs", icon: BookOpen },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -87,12 +98,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {/* Rows fade in; hovering grows a teal bar and nudges the text, and the current page keeps the bar and an arrow. */}
             {NAV.map((item) => {
               const active = pathname === item.href;
+              const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`menu-row group relative flex items-center rounded-lg py-2.5 pr-3 text-[15px] transition-[padding,color] duration-200 ${
+                  className={`menu-row group relative flex items-center gap-3 rounded-lg py-2.5 pr-3 text-[15px] transition-[padding,color] duration-200 ${
                     active ? "bg-teal-mid/12 pl-5 font-bold text-teal-wash" : "pl-3 text-[#B8C9C4] hover:pl-5 hover:text-teal-wash"
                   }`}
                 >
@@ -101,6 +113,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className={`absolute left-0 top-1/2 w-[2px] -translate-y-1/2 rounded-full bg-teal-mid transition-[height] duration-200 ${
                       active ? "h-3/5" : "h-0 group-hover:h-3/5"
                     }`}
+                  />
+                  <Icon
+                    aria-hidden="true"
+                    className={`size-4 shrink-0 transition-colors duration-200 ${
+                      active ? "text-teal-light" : "text-[#8EA9A2] group-hover:text-teal-light"
+                    }`}
+                    strokeWidth={1.85}
                   />
                   {item.label}
                   {active && <span aria-hidden="true" className="ml-auto text-teal-light">→</span>}
