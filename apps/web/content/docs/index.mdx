@@ -20,7 +20,7 @@ With Leash, a stolen agent key can spend at most the task's budget, at the price
 ## Who it is for
 
 - People who want to give an AI agent a budget, not their wallet.
-- Developers who connect agents over MCP (Claude Desktop, Cursor, or their own Node agent).
+- Developers who connect agents over MCP (Claude Desktop, Cursor, or Node) or directly in TypeScript via [`@leash/sdk`](/docs/guides/sdk) (Vercel AI SDK & OpenAI).
 - API sellers who accept x402 payments and want agents to pay them. See [Sell to Leash agents](/docs/guides/sell-to-leash-agents).
 
 ## Where it runs
@@ -31,3 +31,5 @@ Leash runs on Base Sepolia (chain id `84532`) with Circle's test USDC. The deplo
 
 - [How it works](/docs/how-it-works): the payment flow and the checks, in order.
 - [Quickstart](/docs/quickstart): from an empty wallet to your agent's first payment.
+- [Use `@leash/sdk`](/docs/guides/sdk): integrate Vercel AI, OpenAI, `intentHash`, and `LeashSession` vouchers in TypeScript.
+- **Attack vs Defend Playground** (`/app/playground`): test simulated exploits against your vault's onchain rules live.

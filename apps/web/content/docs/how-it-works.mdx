@@ -54,3 +54,6 @@ The agent never signs a transfer. On `Authorized`, the vault builds the EIP-3009
 - **Global cross-vault KYT**: Before paying, `leash_fetch` queries `/kyt/seller` on the indexer (aggregating confirmed disputes, auto-blocks, and vault blocks across all vaults) and blocks `high` risk sellers.
 - **Proof-gated delivery receipts**: After payment, `leash_fetch` verifies HTTP 2xx, non-empty body, and valid JSON, computes a `deliveryReceipt` hash, and automatically calls `flagDispute` if delivery fails.
 - **Hardware-isolated approvals (I-HITL) & alerts**: Approval requests (`NeedsApproval`) can only be signed by the owner's passkey on `/approve/[requestId]`, isolated from the agent's context. The keeper can push instant webhook or Telegram alerts with the approval link.
+- **Sub-second `LeashSession` vouchers**: For high-frequency micro-payments, agents can sign monotonic cumulative EIP-712 `SessionVoucher` messages offchain against a capped session and settle in a single close.
+- **AP2 intent binding (`intentHash`) & agent profiles**: Payments can bind a hashed user intent (`intentHash`) onchain and tag human-readable agent labels in the ledger.
+- **Drop-in `@leash/sdk` & Attack Playground**: Integrate directly into Vercel AI or OpenAI agents with [`@leash/sdk`](/docs/guides/sdk), and test blocked exploits live in `/app/playground`.
