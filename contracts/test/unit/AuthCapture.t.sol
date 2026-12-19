@@ -301,16 +301,16 @@ contract AuthCaptureTest is BaseTest {
     }
 
     function test_escrowNotConfigured_reverts() public {
-        LeashVault plain = new LeashVault(address(0), address(0));
+        LeashVault plain = new LeashVault(address(0), address(0), address(1));
         vm.expectRevert(ILeashVault.EscrowNotConfigured.selector);
         plain.authorizeEscrow(taskId, sellerA, 1e6, _originHash(sellerA), RESOURCE, block.timestamp + 300, _terms());
     }
 
     function test_constructor_requiresBothOrNeither() public {
         vm.expectRevert(ILeashVault.InvalidAddress.selector);
-        new LeashVault(address(escrow), address(0));
+        new LeashVault(address(escrow), address(0), address(1));
         vm.expectRevert(ILeashVault.InvalidAddress.selector);
-        new LeashVault(address(0), address(collector));
+        new LeashVault(address(0), address(collector), address(1));
     }
 
     function test_strangerCannotAuthorizeEscrow() public {

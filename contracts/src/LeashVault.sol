@@ -2,15 +2,15 @@
 pragma solidity ^0.8.24;
 
 import {Ownable2StepUpgradeable} from "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
-import {EIP712Upgradeable} from "@openzeppelin/contracts-upgradeable/utils/cryptography/EIP712Upgradeable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
+import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {IUSDC} from "./interfaces/IUSDC.sol";
 import {ILeashVault} from "./interfaces/ILeashVault.sol";
 import {IAuthCaptureEscrow} from "./interfaces/IAuthCaptureEscrow.sol";
+import {LeashSession} from "./LeashSession.sol";
 
 /// @title LeashVault
 /// @notice A USDC wallet for AI agents. Agents can only ask for a payment to be approved; the vault decides
@@ -19,7 +19,7 @@ import {IAuthCaptureEscrow} from "./interfaces/IAuthCaptureEscrow.sol";
 ///         commerce-payments collector for a PaymentInfo the vault built itself (`auth-capture`, SPEC 11).
 /// @dev Deployed as an EIP-1167 clone by LeashVaultFactory. ReentrancyGuard is OpenZeppelin's stateless
 ///      (namespaced-storage) guard, which OpenZeppelin v5.5+ recommends for upgradeable/clone contracts.
-contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, ReentrancyGuard {
+contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
     using SafeERC20 for IUSDC;
 
     // ------------------------------------------------------------ constants
@@ -67,6 +67,7 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
     ///         Immutable in the implementation, so every clone shares them.
     IAuthCaptureEscrow public immutable authCaptureEscrow;
     address public immutable erc3009Collector;
+    address private immutable _sessionImplementation;
 
     // ---------------------------------------------------------------- state
 
@@ -112,24 +113,30 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
     /// @notice Replay-protection nonces per agentId for gasless *BySig calls.
     mapping(uint256 agentId => uint256) public agentNonces;
     /// @notice Auto-block a seller when confirmedDisputes reaches this threshold (0 = disabled).
-    uint256 public maxConfirmedDisputes;
-    uint256 public taskSellerChangeCount;
-    mapping(uint256 proposalId => PendingTaskSeller) public pendingTaskSellers;
+    uint256 private _maxConfirmedDisputes;
+    uint256 private _taskSellerChangeCount;
+    mapping(uint256 proposalId => PendingTaskSeller) private _pendingTaskSellers;
 
     /// @notice Anti-smurfing rolling 1-hour spend cap before escalating to NeedsApproval (0 = disabled).
     uint256 public hourlyApprovalCap;
-    uint64 public hourWindowStart;
-    uint256 public hourWindowSpent;
+    uint64 private _hourWindowStart;
+    uint256 private _hourWindowSpent;
     /// @notice When true, first-time seller check is scoped per task instead of vault-wide.
     bool public perTaskSellerIsolation;
-    mapping(uint256 taskId => mapping(address seller => bool)) public seenTaskSeller;
+    mapping(uint256 taskId => mapping(address seller => bool)) private _seenTaskSeller;
+
+    uint256 private _sessionCount;
+    mapping(uint256 sessionId => Session) private _sessions;
 
     // -------------------------------------------------------- construction
 
-    constructor(address escrow_, address collector_) {
-        if ((escrow_ == address(0)) != (collector_ == address(0))) revert InvalidAddress();
+    constructor(address escrow_, address collector_, address sessionImpl_) {
+        if ((escrow_ == address(0)) != (collector_ == address(0)) || sessionImpl_ == address(0)) {
+            revert InvalidAddress();
+        }
         authCaptureEscrow = IAuthCaptureEscrow(escrow_);
         erc3009Collector = collector_;
+        _sessionImplementation = sessionImpl_;
         _disableInitializers();
     }
 
@@ -138,7 +145,6 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
         if (cfg.breakerBlocks != BREAKER_BLOCKS || cfg.breakerWindow == 0) revert InvalidConfig();
         __Ownable_init(owner_);
         __Ownable2Step_init();
-        __EIP712_init("LeashVault", "2");
         usdc = IUSDC(usdc_);
         config = cfg;
         _addAgent(firstAgent);
@@ -156,6 +162,22 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
         uint256 validBefore
     ) external returns (Outcome outcome, uint8 code, bytes32 paymentId, bytes32 requestId) {
         return _executeAuthorize(msg.sender, taskId, seller, amount, originHash, resourceHash, validBefore);
+    }
+
+    /// @notice `authorize` with an AP2-style human-readable intent memo logged onchain.
+    function authorizeWithIntent(
+        uint256 taskId,
+        address seller,
+        uint256 amount,
+        bytes32 originHash,
+        bytes32 resourceHash,
+        uint256 validBefore,
+        string calldata intent
+    ) external returns (Outcome outcome, uint8 code, bytes32 paymentId, bytes32 requestId) {
+        (outcome, code, paymentId, requestId) =
+            _executeAuthorize(msg.sender, taskId, seller, amount, originHash, resourceHash, validBefore);
+        bytes32 id = paymentId != bytes32(0) ? paymentId : requestId;
+        if (id != bytes32(0)) emit PaymentIntent(id, keccak256(bytes(intent)), intent);
     }
 
     /// @notice Gasless EIP-712 meta-transaction version of `authorize`, executable by any relayer.
@@ -402,7 +424,7 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
         address seller = payments[paymentId].seller;
         confirmedDisputes[seller] += 1;
         emit DisputeConfirmed(paymentId, seller);
-        if (maxConfirmedDisputes != 0 && confirmedDisputes[seller] >= maxConfirmedDisputes && !blocked[seller]) {
+        if (_maxConfirmedDisputes != 0 && confirmedDisputes[seller] >= _maxConfirmedDisputes && !blocked[seller]) {
             blocked[seller] = true;
             emit SellerBlocked(seller);
         }
@@ -410,7 +432,7 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
 
     /// @notice Sets the confirmed-disputes auto-block threshold (0 disables auto-blocking).
     function setMaxConfirmedDisputes(uint256 threshold) external onlyOwner {
-        maxConfirmedDisputes = threshold;
+        _maxConfirmedDisputes = threshold;
         emit MaxConfirmedDisputesSet(threshold);
     }
 
@@ -433,6 +455,49 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
         if (msg.sender != owner() && msg.sender != key) revert NotTaskAgent();
         uint256 next = ++agentNonces[agentId];
         emit AgentNonceBumped(agentId, next);
+    }
+
+    function setAgentLabel(uint256 agentId, string calldata label) external onlyOwner {
+        if (agentKeyOf[agentId] == address(0)) revert UnknownAgent();
+        emit AgentLabeled(agentId, label);
+    }
+
+    /// @notice Opens an isolated sub-second micro-payment session funded with `cap` USDC from `taskId`.
+    function openSession(uint256 taskId, uint256 cap, uint64 validUntil)
+        external
+        nonReentrant
+        onlyOwner
+        returns (uint256 sessionId, address sessionAddr)
+    {
+        Task storage task = _existingTask(taskId);
+        if (
+            frozen || task.paused || task.closed || block.timestamp >= task.expiry || validUntil <= block.timestamp
+                || validUntil > task.expiry || cap == 0
+        ) revert InvalidSession();
+        if (cap > task.budget - task.spent - task.reserved || cap > _freeBalance()) revert InsufficientFreeBalance();
+        uint256 day = block.timestamp / 1 days;
+        if (dayUsed[day] + cap > config.dailyCap) revert AboveGlobalLimit();
+
+        task.spent += cap;
+        dayUsed[day] += cap;
+        sessionId = ++_sessionCount;
+        sessionAddr = Clones.clone(_sessionImplementation);
+        LeashSession(sessionAddr).initialize(address(this), taskId, validUntil);
+        _sessions[sessionId] = Session(sessionAddr, taskId, cap, validUntil, SafeCast.toUint64(day), false);
+        emit SessionOpened(sessionId, taskId, sessionAddr, cap, validUntil);
+        usdc.safeTransfer(sessionAddr, cap);
+    }
+
+    /// @notice Sweeps remaining USDC from a session back to the vault and credits the task budget.
+    function closeSession(uint256 sessionId) external nonReentrant {
+        Session storage s = _sessions[sessionId];
+        if (s.sessionAddr == address(0) || s.closed) revert SessionNotOpen();
+        if (msg.sender != owner() && block.timestamp < s.validUntil) revert SessionNotExpired();
+        s.closed = true;
+        uint256 returned = LeashSession(s.sessionAddr).sweep();
+        tasks[s.taskId].spent -= returned;
+        dayUsed[s.dayIndex] -= returned;
+        emit SessionClosed(sessionId, returned);
     }
 
     // ------------------------------------------- owner: tightening only
@@ -565,28 +630,29 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
         if (originHash == bytes32(0) || originHash != keccak256(bytes(origin))) revert OriginHashMismatch();
         if (_taskSellers[taskId][seller].originHash != bytes32(0)) revert DuplicateSeller();
 
-        proposalId = ++taskSellerChangeCount;
+        proposalId = ++_taskSellerChangeCount;
         uint64 executeAfter = SafeCast.toUint64(block.timestamp + DELAY);
-        pendingTaskSellers[proposalId] =
-            PendingTaskSeller(taskId, seller, originHash, origin, maxPrice, tolBps, executeAfter, ChangeStatus.Pending);
+        _pendingTaskSellers[proposalId] =
+            PendingTaskSeller(taskId, seller, originHash, maxPrice, tolBps, executeAfter, ChangeStatus.Pending);
         emit TaskSellerProposed(proposalId, taskId, seller, originHash, origin, maxPrice, tolBps, executeAfter);
     }
 
     function cancelAddTaskSeller(uint256 proposalId) external onlyOwner {
-        PendingTaskSeller storage p = pendingTaskSellers[proposalId];
+        PendingTaskSeller storage p = _pendingTaskSellers[proposalId];
         if (p.status != ChangeStatus.Pending) revert ChangeNotPending();
         p.status = ChangeStatus.Cancelled;
         emit TaskSellerProposalCancelled(proposalId);
     }
 
     /// @notice Anyone can apply a proposed task seller once its delay has passed.
-    function executeAddTaskSeller(uint256 proposalId) external {
-        PendingTaskSeller storage p = pendingTaskSellers[proposalId];
+    function executeAddTaskSeller(uint256 proposalId, string calldata origin) external {
+        PendingTaskSeller storage p = _pendingTaskSellers[proposalId];
         if (p.status != ChangeStatus.Pending) revert ChangeNotPending();
         if (block.timestamp < p.executeAfter) revert ChangeNotDue();
         if (_existingTask(p.taskId).closed) revert TaskAlreadyClosed();
+        if (keccak256(bytes(origin)) != p.originHash) revert OriginHashMismatch();
         p.status = ChangeStatus.Done;
-        _addTaskSeller(p.taskId, p.seller, p.originHash, p.origin, p.maxPrice, p.tolBps);
+        _addTaskSeller(p.taskId, p.seller, p.originHash, origin, p.maxPrice, p.tolBps);
         emit TaskSellerProposalExecuted(proposalId);
     }
 
@@ -725,16 +791,41 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
         emit PaymentEscrowTerms(paymentId, terms.operator, terms.authorizationExpiry, terms.refundExpiry, paymentInfoHash);
     }
 
+    function domainSeparator() public view returns (bytes32) {
+        return keccak256(
+            abi.encode(
+                keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
+                keccak256("LeashVault"),
+                keccak256("2"),
+                block.chainid,
+                address(this)
+            )
+        );
+    }
+
     function _verifyAgentSig(uint256 agentId, bytes32 structHash, uint256 deadline, bytes calldata signature)
         private
         returns (address agentKey)
     {
         if (block.timestamp > deadline) revert SignatureExpired();
         agentKey = agentKeyOf[agentId];
-        if (agentKey == address(0)) revert NotTaskAgent();
-        if (!SignatureChecker.isValidSignatureNow(agentKey, _hashTypedDataV4(structHash), signature)) {
-            revert InvalidAgentSignature();
+        if (agentKey == address(0) || signature.length != 65) revert InvalidAgentSignature();
+        bytes32 r;
+        bytes32 s;
+        uint8 v;
+        assembly {
+            r := calldataload(signature.offset)
+            s := calldataload(add(signature.offset, 32))
+            v := byte(0, calldataload(add(signature.offset, 64)))
         }
+        // EIP-2 malleability guard: s <= secp256k1n / 2.
+        if (
+            uint256(s) > 0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D576E7357A4501DDFE92F46681B20A0
+                || (v != 27 && v != 28)
+        ) revert InvalidAgentSignature();
+        bytes32 digest = keccak256(abi.encodePacked("\x19\x01", domainSeparator(), structHash));
+        address recovered = ecrecover(digest, v, r, s);
+        if (recovered == address(0) || recovered != agentKey) revert InvalidAgentSignature();
         agentNonces[agentId] += 1;
     }
 
@@ -783,12 +874,12 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
         returns (uint8 mask)
     {
         if (amount > task.approvalThreshold) mask |= ESCALATE_OVER_THRESHOLD;
-        bool seen = perTaskSellerIsolation ? seenTaskSeller[taskId][seller] : seenSeller[seller];
+        bool seen = perTaskSellerIsolation ? _seenTaskSeller[taskId][seller] : seenSeller[seller];
         if (!seen) mask |= ESCALATE_NEW_SELLER;
         uint256 count = block.timestamp < task.minuteStart + MINUTE ? task.minuteCount : 0;
         if (count >= task.maxPerMinute) mask |= ESCALATE_TOO_FAST;
         if (hourlyApprovalCap != 0) {
-            uint256 hSpent = block.timestamp < hourWindowStart + 1 hours ? hourWindowSpent : 0;
+            uint256 hSpent = block.timestamp < _hourWindowStart + 1 hours ? _hourWindowSpent : 0;
             if (hSpent + amount > hourlyApprovalCap) mask |= ESCALATE_HOURLY_CAP;
         }
     }
@@ -846,12 +937,12 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, EIP712Upgradeable, 
         totalReserved += amount;
         dayUsed[day] += amount;
         seenSeller[seller] = true;
-        seenTaskSeller[taskId][seller] = true;
-        if (block.timestamp >= hourWindowStart + 1 hours) {
-            hourWindowStart = SafeCast.toUint64(block.timestamp);
-            hourWindowSpent = amount;
+        _seenTaskSeller[taskId][seller] = true;
+        if (block.timestamp >= _hourWindowStart + 1 hours) {
+            _hourWindowStart = SafeCast.toUint64(block.timestamp);
+            _hourWindowSpent = amount;
         } else {
-            hourWindowSpent += amount;
+            _hourWindowSpent += amount;
         }
         if (block.timestamp >= task.minuteStart + MINUTE) {
             task.minuteStart = SafeCast.toUint64(block.timestamp);

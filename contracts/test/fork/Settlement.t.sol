@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
+import {LeashSession} from "../../src/LeashSession.sol";
 import {LeashVault} from "../../src/LeashVault.sol";
 import {LeashVaultFactory} from "../../src/LeashVaultFactory.sol";
 import {ILeashVault} from "../../src/interfaces/ILeashVault.sol";
@@ -34,7 +35,7 @@ contract SettlementForkTest is Test {
 
         escrow = AuthCaptureEscrow(vm.envAddress("AUTH_CAPTURE_ESCROW"));
         collector = vm.envAddress("ERC3009_COLLECTOR");
-        LeashVault implementation = new LeashVault(address(escrow), collector);
+        LeashVault implementation = new LeashVault(address(escrow), collector, address(new LeashSession()));
         LeashVaultFactory factory = new LeashVaultFactory(address(usdc), address(implementation));
         vm.prank(owner);
         vault = LeashVault(

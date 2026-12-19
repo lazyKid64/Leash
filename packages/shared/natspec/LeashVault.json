@@ -20,16 +20,22 @@
       "authorizeEscrowBySig((uint256,address,uint256,bytes32,bytes32,uint256),(address,uint48,uint48,address),uint256,bytes)": {
         "notice": "Gasless EIP-712 meta-transaction version of `authorizeEscrow`, executable by any relayer."
       },
+      "authorizeWithIntent(uint256,address,uint256,bytes32,bytes32,uint256,string)": {
+        "notice": "`authorize` with an AP2-style human-readable intent memo logged onchain."
+      },
       "bumpAgentNonce(uint256)": {
         "notice": "Voids all unsubmitted offchain *BySig signatures for `agentId`."
       },
       "captureOperator(address)": {
         "notice": "The auth-capture operator (x402 captureAuthorizer) each seller may use. Owner-set."
       },
+      "closeSession(uint256)": {
+        "notice": "Sweeps remaining USDC from a session back to the vault and credits the task budget."
+      },
       "deposit(uint256)": {
         "notice": "Pulls USDC from the caller with transferFrom."
       },
-      "executeAddTaskSeller(uint256)": {
+      "executeAddTaskSeller(uint256,string)": {
         "notice": "Anyone can apply a proposed task seller once its delay has passed."
       },
       "executeChange(uint256)": {
@@ -50,8 +56,8 @@
       "lowerTask(uint256,uint256,uint256,uint256)": {
         "notice": "Lowers a task's limits. Each value must be <= the current one and at least one must drop."
       },
-      "maxConfirmedDisputes()": {
-        "notice": "Auto-block a seller when confirmedDisputes reaches this threshold (0 = disabled)."
+      "openSession(uint256,uint256,uint64)": {
+        "notice": "Opens an isolated sub-second micro-payment session funded with `cap` USDC from `taskId`."
       },
       "paymentInfo(bytes32)": {
         "notice": "The PaymentInfo the vault commits to for an auth-capture payment. Nothing in it comes from the         seller except the operator (which must be the one the owner registered for that seller), the         deadlines (bounded in authorizeEscrow) and the receiverAuthorizer (which only feeds the salt)."
@@ -100,9 +106,6 @@
     "methods": {
       "acceptOwnership()": {
         "details": "The new owner accepts the ownership transfer."
-      },
-      "eip712Domain()": {
-        "details": "returns the fields and values that describe the domain separator used by this contract for EIP-712 signature."
       },
       "owner()": {
         "details": "Returns the address of the current owner."

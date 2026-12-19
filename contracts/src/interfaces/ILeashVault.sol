@@ -142,11 +142,19 @@ interface ILeashVault {
         uint256 taskId;
         address seller;
         bytes32 originHash;
-        string origin;
         uint256 maxPrice;
         uint16 tolBps;
         uint64 executeAfter;
         ChangeStatus status;
+    }
+
+    struct Session {
+        address sessionAddr;
+        uint256 taskId;
+        uint256 cap;
+        uint64 validUntil;
+        uint64 dayIndex;
+        bool closed;
     }
 
     // --------------------------------------------------------------- events
@@ -219,6 +227,13 @@ interface ILeashVault {
 
     event AgentAdded(uint256 indexed agentId, address key);
     event AgentRotated(uint256 indexed agentId, address oldKey, address newKey);
+    event AgentLabeled(uint256 indexed agentId, string label);
+
+    event SessionOpened(
+        uint256 indexed sessionId, uint256 indexed taskId, address sessionAddr, uint256 cap, uint64 validUntil
+    );
+    event SessionClosed(uint256 indexed sessionId, uint256 returned);
+    event PaymentIntent(bytes32 indexed id, bytes32 intentHash, string intent);
 
     event DisputeFlagged(bytes32 indexed paymentId, bytes32 evidenceHash);
     event DisputeConfirmed(bytes32 indexed paymentId, address indexed seller);
@@ -278,4 +293,7 @@ interface ILeashVault {
     error SignatureExpired();
     error InvalidAgentSignature();
     error TaskAlreadyClosed();
+    error InvalidSession();
+    error SessionNotOpen();
+    error SessionNotExpired();
 }

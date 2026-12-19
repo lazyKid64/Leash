@@ -38,18 +38,7 @@ contract GaslessAndGovernanceTest is BaseTest {
     }
 
     function _signDigest(bytes32 structHash, uint256 pk) internal view returns (bytes memory) {
-        (, string memory name, string memory version, uint256 chainId, address verifyingContract,,) =
-            vault.eip712Domain();
-        bytes32 domainSep = keccak256(
-            abi.encode(
-                keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
-                keccak256(bytes(name)),
-                keccak256(bytes(version)),
-                chainId,
-                verifyingContract
-            )
-        );
-        bytes32 digest = MessageHashUtils.toTypedDataHash(domainSep, structHash);
+        bytes32 digest = MessageHashUtils.toTypedDataHash(vault.domainSeparator(), structHash);
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(pk, digest);
         return abi.encodePacked(r, s, v);
     }
@@ -188,11 +177,11 @@ contract GaslessAndGovernanceTest is BaseTest {
         uint256 proposalId = vault.proposeAddTaskSeller(taskId, sellerD, originHashD, originD, 1e6, 500);
 
         vm.expectRevert(ILeashVault.ChangeNotDue.selector);
-        vault.executeAddTaskSeller(proposalId);
+        vault.executeAddTaskSeller(proposalId, originD);
 
         vm.warp(block.timestamp + vault.DELAY());
         vm.prank(stranger);
-        vault.executeAddTaskSeller(proposalId);
+        vault.executeAddTaskSeller(proposalId, originD);
 
         ILeashVault.TaskSeller memory ts = vault.taskSeller(taskId, sellerD);
         assertTrue(ts.allowed);
@@ -212,7 +201,7 @@ contract GaslessAndGovernanceTest is BaseTest {
 
         vm.warp(block.timestamp + vault.DELAY());
         vm.expectRevert(ILeashVault.ChangeNotPending.selector);
-        vault.executeAddTaskSeller(proposalId);
+        vault.executeAddTaskSeller(proposalId, originD);
     }
 
     function test_hourlyApprovalCap_catchesSmurfing() public {
