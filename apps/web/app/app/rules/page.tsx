@@ -276,21 +276,25 @@ function Withdraw({ free, busy, onWithdraw, onWithdrawAll }: { free: bigint | un
   const [amount, setAmount] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   return (
-    <section className="flex flex-col gap-3 rounded-[14px] bg-ink p-5 text-teal-wash">
-      <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal-light">Withdraw</span>
-      <span className="text-[15px] font-semibold">Money only goes back to your own wallet.</span>
-      <span className="text-[13px] text-[#B8C9C4]">Available (not reserved for open payments): {free !== undefined ? fmt(free) : "…"}</span>
-      <div className="flex gap-2">
-        <input aria-label="Amount to withdraw" className={`${input} flex-1 text-ink`} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="$ amount" />
-        <button type="button" disabled={busy} className="cursor-pointer rounded-[10px] bg-teal px-3.5 py-2 text-[13px] font-semibold text-white"
-          onClick={() => { try { setProblem(null); onWithdraw(toUnits(amount)); } catch (e) { setProblem(e instanceof Error ? e.message : String(e)); } }}>
-          Withdraw
-        </button>
+    <section className="col-span-full flex flex-col justify-between gap-4 rounded-[14px] bg-ink p-5 text-teal-wash md:flex-row md:items-center">
+      <div className="flex flex-col gap-1">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal-light">Withdraw</span>
+        <span className="text-[15px] font-semibold">Money only goes back to your own wallet.</span>
+        <span className="text-[13px] text-[#B8C9C4]">Available (not reserved for open payments): {free !== undefined ? fmt(free) : "…"}</span>
       </div>
-      <button type="button" disabled={busy} onClick={onWithdrawAll} className="cursor-pointer self-start rounded-[10px] border border-[#FCA5A5] bg-transparent px-3.5 py-2 text-[13px] font-semibold text-[#FCA5A5]">
-        Withdraw all and freeze
-      </button>
-      <ErrorText error={problem} />
+      <div className="flex flex-col gap-2 md:min-w-[360px]">
+        <div className="flex gap-2">
+          <input aria-label="Amount to withdraw" className={`${input} flex-1 text-ink`} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="$ amount" />
+          <Primary disabled={busy}
+            onClick={() => { try { setProblem(null); onWithdraw(toUnits(amount)); } catch (e) { setProblem(e instanceof Error ? e.message : String(e)); } }}>
+            Withdraw
+          </Primary>
+        </div>
+        <button type="button" disabled={busy} onClick={onWithdrawAll} className="cursor-pointer self-start rounded-[10px] border border-[#FCA5A5] bg-transparent px-3.5 py-2 text-[13px] font-semibold text-[#FCA5A5]">
+          Withdraw all and freeze
+        </button>
+        <ErrorText error={problem} />
+      </div>
     </section>
   );
 }
