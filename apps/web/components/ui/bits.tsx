@@ -7,7 +7,7 @@ import { DEMO_VAULT, DemoProvider } from "@/lib/demo";
 import { useMyVault } from "@/lib/vault";
 import { ConnectModal } from "@/components/ConnectModal";
 import { BlockChainArt } from "./BlockChainArt";
-import { Button } from "./button";
+import { ThreeDButton } from "./evilbuttons-3d-button";
 
 /** The page title panel: title, subtitle and actions on the left, the animated block chain on the right (hidden on small screens). */
 export function PageHeader({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
@@ -42,19 +42,13 @@ export function ErrorText({ error }: { error: string | null | undefined }) {
   return error ? <span className="text-[13px] text-red">{error}</span> : null;
 }
 
-/** Big teal action button from the mockups. */
-export function Primary(props: React.ComponentProps<typeof Button>) {
-  return <Button {...props} className={`h-auto cursor-pointer rounded-[10px] bg-teal px-4 py-[11px] text-sm font-semibold text-white hover:bg-teal-dark ${props.className ?? ""}`} />;
+/** Big teal 3D action button with spring press & sheen. */
+export function Primary({ className = "", ...props }: React.ComponentProps<typeof ThreeDButton>) {
+  return <ThreeDButton tone="primary" className={`rounded-[12px] ${className}`} faceClassName="rounded-[12px] px-4 py-2.5" deckClassName="rounded-[12px]" {...props} />;
 }
 
-export function Secondary(props: React.ComponentProps<typeof Button>) {
-  return (
-    <Button
-      variant="outline"
-      {...props}
-      className={`h-auto cursor-pointer rounded-[10px] border-line-2 bg-white px-4 py-2.5 text-sm font-semibold text-ink ${props.className ?? ""}`}
-    />
-  );
+export function Secondary({ className = "", ...props }: React.ComponentProps<typeof ThreeDButton>) {
+  return <ThreeDButton tone="secondary" className={`rounded-[12px] ${className}`} faceClassName="rounded-[12px] px-4 py-2.5" deckClassName="rounded-[12px]" {...props} />;
 }
 
 export function ConnectButton() {

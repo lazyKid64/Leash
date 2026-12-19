@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatEther, type Address } from "viem";
 import { useBalance, useConnection, useDisconnect } from "wagmi";
 import { ConnectModal } from "@/components/ConnectModal";
+import { ThreeDButton } from "@/components/ui/evilbuttons-3d-button";
 import { addressLink, short } from "@/lib/chain";
 import { fmt } from "@/lib/money";
 import { useMyVault, useTotalReserved, useVaultBalance } from "@/lib/vault";
@@ -91,13 +92,14 @@ function ConnectWallet() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
+      <ThreeDButton
+        tone="primary"
         onClick={() => setOpen(true)}
-        className="cursor-pointer rounded-full bg-teal-mid px-4 py-2 text-[13px] font-semibold text-ink hover:bg-teal-light"
+        faceClassName="bg-teal-mid text-ink px-4 py-1.5 text-[13px] shadow-[inset_0_0_0_1px_#14B8A6,inset_0_2px_0_rgba(255,255,255,0.45),inset_0_-2px_0_rgba(0,0,0,0.15)]"
+        deckClassName="bg-[#0B6E64]"
       >
         Connect wallet
-      </button>
+      </ThreeDButton>
       <ConnectModal open={open} onClose={() => setOpen(false)} />
     </>
   );
