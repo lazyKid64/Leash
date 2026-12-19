@@ -40,6 +40,7 @@ interface PendingChange {
 interface PendingSellerProposal {
   vault: Hex;
   proposalId: string;
+  origin: string;
 }
 interface PendingAlerts {
   approvals: { id: Hex; vault: Hex; taskId: string; seller: Hex; amount: string; reasons: string[]; expiresAt: string }[];
@@ -91,14 +92,14 @@ async function send(
   label: string,
   vault: Hex,
   functionName: "settle" | "release" | "reclaim" | "executeChange" | "executeAddTaskSeller",
-  arg: Hex | bigint,
+  ...args: unknown[]
 ) {
   try {
     const { request } = await publicClient.simulateContract({
       address: vault,
       abi: leashVaultAbi,
       functionName,
-      args: [arg] as never,
+      args: args as never,
       account,
     });
     const hash = await walletClient.writeContract(request);
@@ -201,6 +202,7 @@ async function tick() {
       sp.vault,
       "executeAddTaskSeller",
       BigInt(sp.proposalId),
+      sp.origin,
     );
   }
 }

@@ -19,6 +19,7 @@ export interface FetchArgs {
   method?: string;
   headers?: Record<string, string>;
   body?: string;
+  intent?: string;
   taskId?: number;
   waitForApproval?: boolean;
   waitTimeoutSeconds?: number;
@@ -108,6 +109,7 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
     originHash: keccak256(toBytes(url.origin)),
     resourceHash,
     validBefore,
+    intent: args.intent,
     terms,
   });
 

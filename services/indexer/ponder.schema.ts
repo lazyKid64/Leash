@@ -11,6 +11,7 @@ export const vault = onchainTable("vault", (t) => ({
   defaultMaxPerMinute: t.bigint().notNull(),
   blockedSellers: t.jsonb().$type<`0x${string}`[]>().notNull(),
   agents: t.jsonb().$type<Record<string, `0x${string}`>>().notNull(),
+  agentLabels: t.jsonb().$type<Record<string, string>>().notNull(),
   /** Pay-on-delivery operator per seller (lowercase seller address to operator). */
   captureOperators: t.jsonb().$type<Record<string, `0x${string}`>>().notNull(),
   deposited: t.bigint().notNull(),
@@ -71,6 +72,7 @@ export const payment = onchainTable("payment", (t) => ({
   captureDeadline: t.bigint(),
   returned: t.bigint(),
   disputed: t.boolean().notNull(),
+  intent: t.text(),
   txHash: t.hex().notNull(),
   timestamp: t.bigint().notNull(),
 }), (t) => ({
@@ -90,6 +92,7 @@ export const approval = onchainTable("approval", (t) => ({
   reasons: t.jsonb().$type<string[]>().notNull(),
   expiresAt: t.bigint().notNull(),
   status: t.text().$type<"Pending" | "Granted" | "Used" | "Rejected">().notNull(),
+  intent: t.text(),
   txHash: t.hex().notNull(),
   timestamp: t.bigint().notNull(),
 }), (t) => ({ vaultIdx: index().on(t.vault, t.status) }));

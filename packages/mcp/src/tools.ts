@@ -13,6 +13,7 @@ export const tools = {
       method: z.string().optional().describe("HTTP method, default GET"),
       headers: z.record(z.string(), z.string()).optional().describe("Extra request headers"),
       body: z.string().optional().describe("Request body"),
+      intent: z.string().optional().describe("Short human-readable reason why the agent is making this payment"),
       taskId: z.number().int().positive().optional().describe("Optional task id, defaults to LEASH_TASK"),
       waitForApproval: z
         .boolean()
@@ -35,6 +36,7 @@ export const tools = {
       method: z.string().optional().describe("HTTP method, default GET"),
       headers: z.record(z.string(), z.string()).optional().describe("Extra request headers"),
       body: z.string().optional().describe("Request body"),
+      intent: z.string().optional().describe("Short human-readable reason why the agent is making this payment"),
       taskId: z.number().int().positive().optional().describe("Optional task id, defaults to LEASH_TASK"),
     },
   },

@@ -17,6 +17,7 @@ export interface VaultRow {
   /** Pay-on-delivery operator per seller (lowercase seller address to operator). */
   captureOperators: Record<string, Address>;
   agents: Record<string, Address>;
+  agentLabels?: Record<string, string>;
   maxConfirmedDisputes?: string;
 }
 export interface TaskSellerRow {
@@ -61,6 +62,7 @@ export interface LedgerRow {
   captureDeadline: string | null;
   returned: string | null;
   disputed: boolean;
+  intent?: string | null;
   txHash: Hex;
   timestamp: string;
 }
@@ -74,6 +76,7 @@ export interface ApprovalRow {
   reasons: string[];
   expiresAt: string;
   status: "Pending" | "Granted" | "Used" | "Rejected";
+  intent?: string | null;
 }
 export interface ChangeRow {
   id: string;

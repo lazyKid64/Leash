@@ -122,6 +122,33 @@ app.get("/kyt/seller", async (c) => {
   });
 });
 
+// Human-readable agent identity & trust summary.
+app.get("/agents/profile", async (c) => {
+  const v = addr(c.req.query("vault"));
+  const agentId = c.req.query("agentId");
+  if (!v || !agentId || !/^\d+$/.test(agentId)) return c.text("vault and numeric agentId required", 400);
+  const [vRow] = await db.select().from(vault).where(eq(vault.id, v));
+  if (!vRow) return c.text("vault not found", 404);
+  const tasks = await db.select().from(task).where(and(eq(task.vault, v), eq(task.agentId, BigInt(agentId))));
+  const taskIds = new Set(tasks.map((t) => t.taskId));
+  const payments = (await db.select().from(payment).where(eq(payment.vault, v))).filter((p) => taskIds.has(p.taskId));
+  const authorizedCount = payments.filter((p) => p.outcome === "Authorized").length;
+  const blockedCount = payments.filter((p) => p.outcome === "Blocked").length;
+  const disputedCount = payments.filter((p) => p.disputed).length;
+  const totalSpent = tasks.reduce((sum, t) => sum + t.spent, 0n);
+  return json({
+    agentId,
+    key: vRow.agents[agentId] ?? null,
+    label: vRow.agentLabels?.[agentId] ?? null,
+    taskCount: tasks.length,
+    totalPayments: payments.length,
+    authorizedCount,
+    blockedCount,
+    disputedCount,
+    totalSpent,
+  });
+});
+
 app.get("/approvals/:requestId", async (c) => {
   const [row] = await db.select().from(approval).where(eq(approval.id, c.req.param("requestId") as Hex));
   return row ? json(row) : c.text("not found", 404);

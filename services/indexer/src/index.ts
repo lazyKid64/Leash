@@ -26,6 +26,7 @@ ponder.on("LeashVaultFactory:VaultCreated", async ({ event, context }) => {
     defaultMaxPerMinute: cfg[2],
     blockedSellers: [],
     agents: { "1": firstAgent },
+    agentLabels: {},
     captureOperators: {},
     deposited: 0n,
     withdrawn: 0n,
@@ -361,6 +362,24 @@ ponder.on("LeashVault:AgentRotated", async ({ event, context }) => {
   await context.db
     .update(vault, { id: event.log.address })
     .set((row) => ({ agents: { ...row.agents, [agentId.toString()]: newKey } }));
+});
+
+ponder.on("LeashVault:AgentLabeled", async ({ event, context }) => {
+  const { agentId, label } = event.args;
+  await context.db
+    .update(vault, { id: event.log.address })
+    .set((row) => ({ agentLabels: { ...row.agentLabels, [agentId.toString()]: label } }));
+});
+
+ponder.on("LeashVault:PaymentIntent", async ({ event, context }) => {
+  const { id, intent } = event.args;
+  const p = await context.db.find(payment, { id });
+  if (p) {
+    await context.db.update(payment, { id }).set({ intent });
+    return;
+  }
+  const a = await context.db.find(approval, { id });
+  if (a) await context.db.update(approval, { id }).set({ intent });
 });
 
 ponder.on("LeashVault:Deposited", async ({ event, context }) => {

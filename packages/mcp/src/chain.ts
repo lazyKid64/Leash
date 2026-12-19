@@ -118,11 +118,7 @@ export function createChain(config: Config) {
   }
 
   async function eip712Domain() {
-    const [, name, version, chainId, verifyingContract] = await publicClient.readContract({
-      ...vault,
-      functionName: "eip712Domain",
-    });
-    return { name, version, chainId: Number(chainId), verifyingContract };
+    return { name: "LeashVault", version: "2", chainId: baseSepolia.id, verifyingContract: config.vault };
   }
 
   async function postRelay(path: string, body: unknown): Promise<{ txHash: Hex; events: { eventName: string; args: Record<string, unknown> }[] }> {
@@ -169,6 +165,7 @@ export function createChain(config: Config) {
     originHash: Hex;
     resourceHash: Hex;
     validBefore: bigint;
+    intent?: string;
     terms?: EscrowTerms;
   }): Promise<AuthorizeResult & { txHash: Hex; expiresAt?: bigint }> {
     const taskId = args.taskId ?? config.taskId;
@@ -261,6 +258,14 @@ export function createChain(config: Config) {
           ...vault,
           functionName: "authorizeEscrow",
           args: [...params, args.terms],
+          account,
+        });
+        txHash = await walletClient.writeContract(request);
+      } else if (args.intent) {
+        const { request } = await publicClient.simulateContract({
+          ...vault,
+          functionName: "authorizeWithIntent",
+          args: [...params, args.intent],
           account,
         });
         txHash = await walletClient.writeContract(request);

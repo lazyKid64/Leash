@@ -117,6 +117,12 @@ function Request({ requestId }: { requestId: Hex }) {
           <span className="font-semibold text-ink">Why it needs you: </span>
           {row.data.reasons.join(" · ")}
         </div>
+        {row.data.intent && (
+          <div className="rounded-xl border border-line bg-white p-3.5 text-sm leading-normal text-ink-2">
+            <span className="font-semibold text-ink">Agent intent: </span>
+            {row.data.intent}
+          </div>
+        )}
       </div>
 
       {state === "pending" && (
