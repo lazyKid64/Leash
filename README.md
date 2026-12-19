@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="#how-a-payment-flows">How it works</a> ·
-  <a href="#new--advanced-features">Features</a> ·
+  <a href="#features">Features</a> ·
   <a href="#what-the-vault-guarantees">Guarantees</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#use-leashsdk-in-typescript">SDK</a> ·
@@ -46,7 +46,7 @@ These hold no matter what the agent does. They are fuzzed as invariants in `cont
 - An approval is used at most once, and never after it expires.
 - USDC leaves the vault only through a payment it approved, or a withdrawal to you.
 
-## New & Advanced Features
+## Features
 
 | Feature | What it does |
 |---|---|
@@ -288,3 +288,7 @@ cd contracts && forge test          # unit, invariant, attack and (with BASE_SEP
 pnpm -r typecheck
 node scripts/e2e/run.ts             # end-to-end on Base Sepolia; you approve two payments on your phone
 ```
+
+## License
+
+[MIT](LICENSE)
