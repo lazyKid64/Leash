@@ -7,16 +7,17 @@
 <p align="center">
   <b>Spending limits for AI agents, enforced onchain.</b><br>
   Give your agent a budget, not your wallet.<br>
-  Plug it into Claude Desktop, Cursor or your own agent as an <a href="#use-leash-as-an-mcp-server">MCP server</a>.
+  Plug in via <a href="#use-leash-as-an-mcp-server">MCP</a> (Claude Desktop, Cursor) or <a href="#use-leashsdk-in-typescript"><code>@leash/sdk</code></a> (Vercel AI, OpenAI).
 </p>
 
 <p align="center">
   <a href="#how-a-payment-flows">How it works</a> ·
+  <a href="#new--advanced-features">Features</a> ·
   <a href="#what-the-vault-guarantees">Guarantees</a> ·
   <a href="#architecture">Architecture</a> ·
-  <a href="#setup">Setup</a> ·
-  <a href="#run">Run</a> ·
-  <a href="#use-leash-as-an-mcp-server">Use it as an MCP server</a>
+  <a href="#use-leashsdk-in-typescript">SDK</a> ·
+  <a href="#use-leash-as-an-mcp-server">MCP server</a> ·
+  <a href="#setup">Setup</a>
 </p>
 
 ## How a payment flows
@@ -45,20 +46,36 @@ These hold no matter what the agent does. They are fuzzed as invariants in `cont
 - An approval is used at most once, and never after it expires.
 - USDC leaves the vault only through a payment it approved, or a withdrawal to you.
 
+## New & Advanced Features
+
+| Feature | What it does |
+|---|---|
+| **Zero-ETH Gasless Agents (`*BySig`)** | Agents sign EIP-712 `Authorize`, `AuthorizeEscrow`, and `FlagDispute` messages offchain while the keeper relays them onchain—**no ETH needed on agent keys**. Includes instant `bumpAgentNonce` cancellation. |
+| **Sub-Second `LeashSession` Vouchers** | Open a capped session once and stream monotonic cumulative EIP-712 `SessionVoucher` signatures offchain in milliseconds, settling onchain on close or expiry. |
+| **AP2 Intent Binding (`intentHash`)** | Every payment can bind a hashed user intent (`intentHash`) onchain and tag human-readable **agent profiles/labels** across the ledger and live view. |
+| **Drop-In `@leash/sdk`** | TypeScript SDK (`packages/sdk`) with one-line adapters for **Vercel AI SDK** (`createVercelAiTools`), **OpenAI function calling** (`createOpenAiTools`), `intent` binding, and `LeashSession` vouchers. |
+| **Dry-Run Policy Simulator (`leash_simulate`)** | Probes 402 quotes, checks global KYT risk, and runs `eth_call` against the vault so agents can plan budgets without spending gas or tripping the circuit breaker. |
+| **Anti-Smurfing & Task Isolation** | Rolling 1-hour spend cap (`setHourlyApprovalCap`) catches split payments below `approvalThreshold`, while `setPerTaskSellerIsolation` scopes first-payment seller escalation per task. |
+| **Cross-Vault KYT Risk Score** | Indexer aggregates confirmed disputes, auto-blocks, and vault blocks across all vaults (`/kyt/seller`) and blocks `high`-risk sellers before USDC moves. |
+| **Proof-Gated Receipts & SSRF Guard** | `leash_fetch` and `/api/probe` block 3xx redirects and private/metadata IPs, bind `POST` bodies into `resourceHash`, verify HTTP 2xx + JSON delivery, and auto-flag bad responses. |
+| **Attack vs Defend Playground (`/app/playground`)** | Interactive exploit lab inside the web app where owners and judges can trigger simulated attacks (prompt injection, overspend, smurfing, price inflation) and watch the vault block them live. |
+| **Hardware Passkey I-HITL & Alerts** | Escalated payments wait for a mobile passkey signature on `/approve/[requestId]` with instant keeper webhook / Telegram notifications. |
+
 ## About
 
 The owner creates a vault and gives each job a task with a budget, an expiry, a list of sellers and an expected price per seller. The agent pays x402 sellers through the Leash MCP server, but every payment goes through `LeashVault.authorize`, which checks the task's rules onchain. Small payments to listed sellers go through. Anything that breaks a rule is blocked, with the reason logged. Payments over the approval amount, first payments to a seller, and bursts wait for the owner to approve them from their phone. Runs on Base Sepolia with test USDC.
 
 ## Architecture
 
-- **`contracts/`**: Foundry project. `LeashVault` holds the owner's USDC and is an ERC-1271 signer: it only approves an EIP-3009 `transferWithAuthorization` digest that it built itself in `authorize`, after checking the budget, daily cap, seller list, price guard, approvals and rate limits. `LeashVaultFactory` deploys one EIP-1167 clone per owner. Tests, invariants and attack tests are in `test/`; results are in `docs/SECURITY_RESULTS.md`.
-- **`packages/shared/`**: the deployed addresses (`deployments/base-sepolia.json`), the ABIs generated from `contracts/out` (`pnpm --filter shared gen`), TypeScript types, and the plain-English text for block codes and approval reasons.
-- **`packages/mcp/`**: `leash-mcp`, the stdio MCP server the agent uses. Five tools: `leash_fetch`, `leash_budget`, `leash_status`, `leash_flag_dispute`, `leash_history`. See `packages/mcp/README.md`.
+- **`contracts/`**: Foundry project. `LeashVault` holds the owner's USDC and is an ERC-1271 signer: it only approves an EIP-3009 `transferWithAuthorization` digest that it built itself in `authorize` (or `authorizeBySig`), after checking the budget, daily cap, hourly smurfing cap, seller list, price guard, approvals, and rate limits. `LeashSession` supports sub-second offchain cumulative `SessionVoucher` micro-payments. `LeashVaultFactory` deploys EIP-1167 clones. Tests, invariants and attack tests are in `test/`; results are in `docs/SECURITY_RESULTS.md`.
+- **`packages/shared/`**: deployed addresses (`deployments/base-sepolia.json`), ABIs generated from `contracts/out` (`pnpm --filter shared gen`), TypeScript types, and plain-English text for block codes and approval reasons.
+- **`packages/sdk/`**: `@leash/sdk`, the TypeScript SDK with `createLeashClient`, Vercel AI (`createVercelAiTools`), OpenAI (`createOpenAiTools`), `intent` binding, `LeashSession` voucher signing, and KYT helpers.
+- **`packages/mcp/`**: `leash-mcp`, the stdio MCP server the agent uses. Six tools: `leash_fetch`, `leash_simulate`, `leash_budget`, `leash_status`, `leash_flag_dispute`, `leash_history`. See `packages/mcp/README.md`.
 - **`apps/sellers/`**: three test x402 v2 sellers (ClimaAPI, StayData, SkyFare) on one Next.js app, settled through the public x402 facilitator.
-- **`services/indexer/`**: Ponder indexer. Finds vaults through the factory, stores every event, and serves a small read API plus a server-sent-events ledger stream for the app.
-- **`services/facilitator/`**: a self-hosted x402 facilitator for pay on delivery (`auth-capture`), which the public facilitator does not offer. Its key is the escrow operator: it holds a payment in the commerce-payments escrow and captures it once the seller has delivered (see `docs/AUTH_CAPTURE.md`).
-- **`services/keeper/`**: every 30 seconds, settles payments the seller has collected, releases expired ones, reclaims pay-on-delivery escrow after its capture deadline, and executes due rule changes. Anyone can make these calls; the keeper just saves you the clicks.
-- **`apps/web/`**: the owner app (Next.js, Tailwind, shadcn/ui, wagmi with Base Account): onboarding, live view, ledger, new task, rules, connect agent, security, and the mobile approval page.
+- **`services/indexer/`**: Ponder indexer. Finds vaults through the factory, stores events, serves the read API, SSE ledger stream, and global cross-vault `/kyt/seller` risk scores.
+- **`services/facilitator/`**: self-hosted x402 facilitator for pay on delivery (`auth-capture`), holding escrow in `commerce-payments` until delivery is verified (see `docs/AUTH_CAPTURE.md`).
+- **`services/keeper/`**: settles collected payments, releases expired ones, reclaims uncaptured escrow, executes due rule changes, relays gasless `*BySig` agent calls (with rate-limiting & optional `RELAYER_API_KEY`), and pushes approval alerts.
+- **`apps/web/`**: the owner app (Next.js, Tailwind, shadcn/ui, wagmi with Base Account): interactive command hero, **Attack vs Defend Playground** (`/app/playground`), live view, ledger (with `intentHash` & agent labels), new task, rules, connect agent (MCP + `@leash/sdk`), security, docs, and mobile passkey approval (`/approve/[requestId]`).
 
 ## Setup
 
@@ -114,13 +131,41 @@ pnpm --filter web dev          # owner app on http://localhost:3000
 
 In the app: connect your Base Account (or MetaMask, for testing: a plain key instead of a passkey, and one prompt per transaction), create a vault with your agent's public address, deposit test USDC, and create a task. Add sellers by URL (for example `http://localhost:4021/api/clima/forecast`); the app reads each seller's price and address from its 402 response. `http://localhost:4021/api/clima/history` is paid on delivery: before an agent can use it, set the facilitator's address as that seller's operator under **Rules → Pay on delivery**.
 
+## Use `@leash/sdk` in TypeScript
+
+Use `@leash/sdk` to embed Leash directly inside **Vercel AI SDK**, **OpenAI function calling**, or custom TypeScript agents—with AP2 `intent` binding and sub-second `LeashSession` vouchers:
+
+```ts
+import { generateText } from "ai";
+import { openai } from "@ai-sdk/openai";
+import { createLeashClient, createVercelAiTools } from "@leash/sdk";
+
+const leash = createLeashClient({
+  vault: "0xYourVault...",
+  taskId: 1,
+  agentKey: process.env.LEASH_AGENT_KEY as `0x${string}`,
+  rpc: process.env.BASE_SEPOLIA_RPC!,
+  indexerUrl: "http://localhost:42069", // optional: KYT & fast lookup
+  sessionAddress: "0xYourSession...", // optional: sub-second vouchers
+});
+
+const { text } = await generateText({
+  model: openai("gpt-4o-mini"),
+  tools: createVercelAiTools(leash),
+  prompt: "Fetch the 5-day forecast from https://clima.example/forecast",
+});
+```
+
+For OpenAI function calling, use `createOpenAiTools(leash)` (`{ definitions, executeToolCall }`), or call `leash.fetch({ url, intent })` directly.
+
 ## Use Leash as an MCP server
 
-Leash ships as an MCP server, `leash-mcp`, so any agent that speaks the [Model Context Protocol](https://modelcontextprotocol.io) can pay for APIs through your vault: Claude Desktop, Cursor, or your own code. It runs over stdio on the machine that runs the agent, and every payment it makes still goes through `LeashVault.authorize` onchain.
+Leash ships as an MCP server, `leash-mcp`, so any agent that speaks the [Model Context Protocol](https://modelcontextprotocol.io) can pay for APIs through your vault: Claude Desktop, Cursor, or your own code. It runs over stdio on the machine that runs the agent, and every payment it makes still goes through `LeashVault.authorize` (or `authorizeBySig` via the keeper relayer) onchain.
 
 | Tool | What the agent can do |
 |---|---|
-| `leash_fetch(url, method?, headers?, body?)` | Call a paid API. On a 402, the vault checks your rules, then it pays over x402 and retries. Returns the response, a block reason, or `waiting_for_owner`. |
+| `leash_fetch(url, method?, headers?, body?, intent?)` | Call a paid API. Checks SSRF & KYT, enforces vault rules or signs a `LeashSession` voucher, pays over x402, verifies JSON delivery, and returns the response, a block reason, or `waiting_for_owner`. |
+| `leash_simulate(url, method?, body?)` | Dry-run a 402 quote and simulate `authorize` via `eth_call` + KYT without spending gas or tripping the breaker. |
 | `leash_budget()` | Read the task's budget, spent, reserved and remaining, and the daily cap and today's usage. |
 | `leash_status(requestId?)` | Read the task's state, and whether a pending approval was approved, rejected or expired. |
 | `leash_flag_dispute(paymentId, reason)` | Flag a bad response for your review. No money moves. |
