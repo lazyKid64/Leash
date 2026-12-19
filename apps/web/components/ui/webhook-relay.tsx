@@ -194,6 +194,14 @@ export default function WebhookRelay() {
     send(true);
   };
 
+  useEffect(() => {
+    if (n === 0) return;
+    const id = window.setTimeout(() => {
+      send(false);
+    }, done + 1100);
+    return () => window.clearTimeout(id);
+  }, [n, done]);
+
   const req = requestOf(n);
   const approvals = approvalsBy(n);
   const readout =
