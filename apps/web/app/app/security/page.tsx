@@ -59,6 +59,8 @@ const THREATS: [string, string, string[]][] = [
   ["SSRF & payload tampering", "leash_fetch and /api/probe block 3xx redirects and metadata/private IPs; POST bodies are bound into resourceHash", OK],
   ["Bad seller delivery", "leash_fetch verifies HTTP 2xx & JSON, records a deliveryReceipt hash, and auto-flags disputes; cross-vault KYT blocks high-risk sellers", OK],
   ["Relayer gas drain", "Keeper relayer restricts to indexed vaults, enforces per-vault rate limits, and supports RELAYER_API_KEY auth", OK],
+  ["Session voucher drain", "LeashSession enforces cumulative monotonic vouchers, seller allowlists, and owner-controlled expiry/close", OK],
+  ["Intent repurposing (AP2)", "Payments bind an explicit intentHash onchain, tying every settled USDC transfer to the user's original intent", OK],
   ["Facilitator support for vault signatures", "Checked on Base Sepolia: the public facilitator settles ERC-1271 vault payments (docs/SPIKE.md)", OK],
 ];
 
@@ -79,6 +81,7 @@ export default function SecurityPage() {
   return (
     <>
       <PageHeader title="Security" sub="Proof, not promises. Every claim here is checked by tests or onchain.">
+        <a href="/app/playground" className="rounded-[10px] border border-line-2 bg-white px-4 py-2.5 text-sm font-semibold text-ink">Attack vs Defend ↗</a>
         <a href={REPO} target="_blank" rel="noreferrer" className="rounded-[10px] border border-line-2 bg-white px-4 py-2.5 text-sm font-semibold text-ink">Source on GitHub ↗</a>
         <a href={scan(d.factory)} target="_blank" rel="noreferrer" className="rounded-[10px] bg-teal px-4 py-2.5 text-sm font-semibold text-white hover:text-white">Contracts on Basescan ↗</a>
       </PageHeader>

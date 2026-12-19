@@ -9,7 +9,8 @@ import { fmt } from "@/lib/money";
 const AGENTS = [
   { id: "claude", label: "Claude Desktop", file: "claude_desktop_config.json" },
   { id: "cursor", label: "Cursor", file: ".cursor/mcp.json" },
-  { id: "node", label: "Custom (Node)", file: "your agent (Node)" },
+  { id: "sdk", label: "@leash/sdk (TS)", file: "your agent (TypeScript)" },
+  { id: "node", label: "Custom (Node MCP)", file: "your agent (Node)" },
 ] as const;
 type AgentId = (typeof AGENTS)[number]["id"];
 
@@ -27,6 +28,25 @@ const RPC = "<your Base Sepolia RPC URL>";
 
 function config(agent: AgentId, vault: string, task: string) {
   const env = { LEASH_VAULT: vault, LEASH_TASK: task, LEASH_AGENT_KEY: AGENT_KEY, LEASH_RPC: RPC, LEASH_INDEXER_URL: indexerUrl };
+  if (agent === "sdk") {
+    return `import { generateText } from "ai";
+import { openai } from "@ai-sdk/openai";
+import { createLeashClient, createVercelAiTools } from "@leash/sdk";
+
+const leash = createLeashClient({
+  vault: "${vault}",
+  taskId: ${/^\d+$/.test(task) ? task : 1},
+  agentKey: "${AGENT_KEY}",
+  rpc: "${RPC}",
+  indexerUrl: "${indexerUrl}",
+});
+
+const { text } = await generateText({
+  model: openai("gpt-4o-mini"),
+  tools: createVercelAiTools(leash),
+  prompt: "Fetch the weather forecast and explain the spend.",
+});`;
+  }
   if (agent === "node") {
     return `import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";

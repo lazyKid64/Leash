@@ -8,6 +8,7 @@ import { LandingMotion } from "@/components/landing/LandingMotion";
 import { LiquidLogo } from "@/components/landing/LiquidLogo";
 import { ReceiptGlobe } from "@/components/landing/ReceiptGlobe";
 import { ReceiptArt, StepArt } from "@/components/landing/StepArt";
+import { SdkShowcase } from "@/components/landing/SdkShowcase";
 import { ThreeLocks } from "@/components/landing/ThreeLocks";
 import { Words, rev } from "@/components/landing/Words";
 import "./landing.css";
@@ -24,7 +25,7 @@ const steps = [
   { n: "06", t: "Storms trip the breaker", d: "Three blocked attempts within five minutes pause the task, or cut off the one seller behind them.", mark: "3 blocks · 300 s" },
 ];
 
-const heroMeta = ["Base Sepolia", "USDC", "EIP-3009", "ERC-1271", "EIP-712 Gasless", "x402", "KYT"];
+const heroMeta = ["Base Sepolia", "USDC", "EIP-3009", "ERC-1271", "LeashSession", "AP2 Intent", "x402", "KYT"];
 
 const guardrails = [
   {
@@ -33,9 +34,19 @@ const guardrails = [
     body: "Agents sign Authorize, AuthorizeEscrow, and FlagDispute offchain while the keeper relays them onchain—no ETH needed on the agent key.",
   },
   {
-    tag: "Pre-Flight Check",
-    title: "Dry-Run Policy Simulator",
-    body: "leash_simulate probes 402 quotes and runs eth_call against the vault so agents can plan budgets without spending gas or tripping the breaker.",
+    tag: "Sub-Second Speed",
+    title: "LeashSession Micro-Payments",
+    body: "Open a capped session once, then stream offchain EIP-712 cumulative vouchers in milliseconds—settled onchain in a single close.",
+  },
+  {
+    tag: "AP2 Intent Binding",
+    title: "Intent Hash & Agent Profiles",
+    body: "Every payment binds an explicit intentHash onchain and tags the agent label, so you always know why funds moved and who spent them.",
+  },
+  {
+    tag: "Pre-Flight & Live Lab",
+    title: "Simulator & Attack Playground",
+    body: "leash_simulate dry-runs eth_call quotes without tripping the breaker, while Attack vs Defend lets you test blocked exploits live.",
   },
   {
     tag: "Shared Intelligence",
@@ -89,9 +100,10 @@ export default function Landing() {
           </a>
           <nav aria-label="Main" className="flex flex-wrap items-center gap-x-8 gap-y-2">
             <a href="#how" className="text-teal-wash opacity-85 hover:text-teal-wash">How it works</a>
+            <a href="#sdk" className="text-teal-wash opacity-85 hover:text-teal-wash">SDK</a>
+            <Link href="/app/playground" className="text-teal-wash opacity-85 hover:text-teal-wash">Playground</Link>
             <Link href="/app/security" className="text-teal-wash opacity-85 hover:text-teal-wash">Security</Link>
             <Link href="/docs" className="text-teal-wash opacity-85 hover:text-teal-wash">Docs</Link>
-            <a href="#contracts" className="text-teal-wash opacity-85 hover:text-teal-wash">Contracts</a>
             <Link href="/app" className="border-b border-teal-light pb-0.5 text-teal-light hover:text-teal-light">Launch app ↗</Link>
           </nav>
         </div>
@@ -266,7 +278,7 @@ export default function Landing() {
               Read the full spec →
             </Link>
           </div>
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {guardrails.map((g) => (
               <article key={g.title} className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-6">
                 <span className="lm-label text-teal">{g.tag}</span>
@@ -277,6 +289,8 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      <SdkShowcase />
 
       <footer id="contracts" className={`relative isolate h-[460px] overflow-hidden bg-ink text-[10.5px] leading-[1.75] text-teal-wash ${caps}`}>
         <HalftoneWordmark />

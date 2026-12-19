@@ -3,6 +3,7 @@
   "pages": [
     "connect-claude-desktop",
     "connect-cursor",
+    "sdk",
     "custom-agent",
     "rotate-or-revoke-agent-key",
     "withdraw-funds",

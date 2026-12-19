@@ -1,0 +1,85 @@
+---
+title: Use @leash/sdk in TypeScript
+description: Integrate Leash spending limits, AP2 intent binding, and LeashSession vouchers into Vercel AI, OpenAI, or custom TypeScript agents.
+---
+
+`@leash/sdk` lets any TypeScript agent use a Leash vault directly—without running a separate MCP server process. It supports the **Vercel AI SDK**, **OpenAI function calling**, **AP2 intent binding (`intentHash`)**, and **sub-second `LeashSession` vouchers**.
+
+## Install
+
+In the Leash monorepo (or from the workspace package):
+
+```bash
+pnpm add @leash/sdk
+```
+
+## Create a client
+
+```ts
+import { createLeashClient } from "@leash/sdk";
+
+const leash = createLeashClient({
+  vault: "0xYourVaultAddress",
+  taskId: 1,
+  agentKey: process.env.LEASH_AGENT_KEY as `0x${string}`,
+  rpc: process.env.BASE_SEPOLIA_RPC!,
+  indexerUrl: "http://localhost:3001", // optional: enables KYT & fast seller lookup
+  relayerUrl: "http://localhost:3002", // optional: enables gasless *BySig relay
+  sessionAddress: "0xOptionalSession", // optional: enables offchain session vouchers
+});
+```
+
+## Vercel AI SDK
+
+`createVercelAiTools(leash)` returns `leash_fetch`, `leash_budget`, and `leash_flag_dispute` ready for `generateText` or `streamText`:
+
+```ts
+import { generateText } from "ai";
+import { openai } from "@ai-sdk/openai";
+import { createLeashClient, createVercelAiTools } from "@leash/sdk";
+
+const { text } = await generateText({
+  model: openai("gpt-4o-mini"),
+  tools: createVercelAiTools(leash),
+  prompt: "Fetch the 5-day forecast from https://clima.example/forecast",
+});
+```
+
+## OpenAI function calling
+
+`createOpenAiTools(leash)` returns `{ definitions, executeToolCall }`:
+
+```ts
+const { definitions, executeToolCall } = createOpenAiTools(leash);
+
+// Pass `definitions` as `tools` to OpenAI Chat Completions / Responses,
+// then dispatch each tool call:
+const output = await executeToolCall(call.name, JSON.parse(call.arguments));
+```
+
+## AP2 intent binding
+
+Pass `intent` to `leash.fetch` (or the `leash_fetch` tool). The SDK hashes the intent string and binds `intentHash` onchain alongside the payment, so your ledger and `/app/playground` show **why** every dollar moved:
+
+```ts
+const res = await leash.fetch({
+  url: "https://clima.example/forecast",
+  intent: "Check weekend rain probability for trip itinerary",
+});
+```
+
+## Sub-second `LeashSession` vouchers
+
+When `sessionAddress` is configured (or passed per call), `leash.fetch` signs an EIP-712 `SessionVoucher` (`session`, `seller`, `amount`, `validBefore`, `nonce`) offchain—allowing sub-second micro-payments against a pre-funded session cap and settling onchain when the session closes.
+
+## Client methods
+
+| Method | Purpose |
+|---|---|
+| `leash.fetch(args)` | Probe a URL, enforce vault rules / session vouchers, pay 402, verify response |
+| `leash.budget(taskId?)` | Read remaining task budget, spent, reserved, and daily cap |
+| `leash.waitForApproval(requestId)` | Poll until owner approves, rejects, or expires |
+| `leash.flagDispute(paymentId, reason)` | Record an onchain dispute flag for owner review |
+| `leash.signSessionVoucher(...)` | Sign an EIP-712 cumulative `SessionVoucher` |
+| `leash.allowedSellers(taskId?)` | List allowlisted sellers and origins for the task |
+| `leash.sellerKyt(seller)` | Query the indexer's cross-vault KYT risk score |

@@ -5,7 +5,7 @@ description: What an agent key can and cannot do, and how agents are added and r
 
 ## Agents
 
-An agent is a number (`agentId`) with one key, stored in `agentKeyOf[agentId]`. Each task points at one agent. The first agent is created with the vault. Its id is `1`.
+An agent is a number (`agentId`) with one key, stored in `agentKeyOf[agentId]`, and an optional human-readable label/profile shown in the app and ledger. Each task points at one agent. The first agent is created with the vault. Its id is `1`.
 
 ## What an agent key can do
 
@@ -13,9 +13,10 @@ An agent key can call two functions, and only for tasks that point at its agent:
 
 | Function | What it does |
 |---|---|
-| `authorize` | Asks the vault to approve one payment. |
+| `authorize` | Asks the vault to approve one payment (with optional `intentHash`). |
 | `authorizeEscrow` | The same, for a pay-on-delivery payment. |
 | `flagDispute(paymentId, evidenceHash)` | Records a dispute flag on one of its task's payments. No money moves. |
+| `bumpAgentNonce(agentId)` | Voids all unsubmitted offchain `*BySig` signatures for `agentId`. |
 
 A call from any other address reverts with `NotTaskAgent`, so strangers cannot fill your ledger or trip the breaker.
 
@@ -29,9 +30,9 @@ The MCP server has no tools for these either. See [MCP tools](/docs/reference/mc
 
 If an agent key leaks, the most anyone can spend is what its tasks allow, at your prices, and only to the sellers you approved. Payments that need approval still wait for you.
 
-## Gas
+## Gas & gasless execution
 
-The agent key sends the `authorize` transaction, so it needs a little Base Sepolia ETH. It never holds USDC.
+Agents can either send transactions directly (with a small amount of Base Sepolia ETH) or sign EIP-712 `*BySig` messages offchain and let the keeper relayer pay gas. Agents never hold USDC. For sub-second micro-payments, agents can also sign offchain `LeashSession` vouchers against a capped session.
 
 ## Adding an agent
 
