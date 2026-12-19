@@ -100,7 +100,7 @@ function Live({ vault }: { vault: Address }) {
               <Link href="/app/new-task" className="text-sm font-semibold">Create a task</Link>
             </Card>
           )}
-          {active.map((t) => <TaskBudget key={t.id} vault={vault} task={t} />)}
+          {active.map((t) => <TaskBudget key={t.id} vault={vault} task={t} agentLabel={vaultRow.data?.agentLabels?.[t.agentId]} />)}
         </section>
         <section className="relative min-w-0 lg:min-h-[240px]">
           <div className="flex flex-col gap-3 lg:absolute lg:inset-0">
@@ -119,7 +119,7 @@ function Live({ vault }: { vault: Address }) {
   );
 }
 
-function TaskBudget({ vault, task }: { vault: Address; task: TaskRow }) {
+function TaskBudget({ vault, task, agentLabel }: { vault: Address; task: TaskRow; agentLabel?: string }) {
   const onchain = useTaskOnchain(vault, BigInt(task.taskId));
   const [, budget = 0n, spent = 0n, reserved = 0n, expiry = 0n] = onchain.data ?? [];
   const remaining = budget - spent - reserved;
@@ -129,7 +129,12 @@ function TaskBudget({ vault, task }: { vault: Address; task: TaskRow }) {
   return (
     <Card className="gap-2">
       <div className="flex justify-between gap-3 text-sm">
-        <span className="font-semibold">{task.name}</span>
+        <span className="font-semibold">
+          {task.name}{" "}
+          <span className="ml-1 rounded bg-teal-wash px-1.5 py-0.5 text-[11px] font-medium text-teal-dark">
+            {agentLabel ? `${agentLabel} · ` : ""}Agent {task.agentId}
+          </span>
+        </span>
         <span className="text-sub">{task.paused ? "paused" : timeLeft}</span>
       </div>
       <div className="flex justify-between text-sm">
@@ -159,6 +164,7 @@ function Decision({ row }: { row: ViewRow }) {
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-sm font-semibold">{sellerLabel(row)}</span>
         <span className="text-[13px] text-sub">{row.why}</span>
+        {row.intent && <span className="text-[11px] text-teal-dark">Intent: {row.intent}</span>}
       </div>
       <span className="text-base font-semibold tabular-nums">{fmt(row.amount)}</span>
     </div>

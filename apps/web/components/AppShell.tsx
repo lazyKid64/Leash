@@ -12,6 +12,7 @@ import { useMyVault, useVaultBalance } from "@/lib/vault";
 const NAV = [
   { href: "/app", label: "Home" },
   { href: "/app/live", label: "Live view" },
+  { href: "/app/playground", label: "Playground" },
   { href: "/app/ledger", label: "Ledger" },
   { href: "/app/new-task", label: "New task" },
   { href: "/app/rules", label: "Rules" },

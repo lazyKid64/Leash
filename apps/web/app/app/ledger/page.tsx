@@ -4,7 +4,7 @@ import type { Address } from "viem";
 import { NeedVault, PageHeader, Pill, Secondary } from "@/components/ui/bits";
 import { short, txLink } from "@/lib/chain";
 import { useDemo } from "@/lib/demo";
-import { useLiveUpdates, useTasks } from "@/lib/indexer";
+import { useLiveUpdates, useTasks, useVaultRow } from "@/lib/indexer";
 import { fmt } from "@/lib/money";
 import { sellerLabel, useViewRows, type ViewRow } from "@/lib/rows";
 import type { Status } from "@/lib/status";
@@ -27,20 +27,26 @@ function time(ts: string) {
 function Ledger({ vault }: { vault: Address }) {
   useLiveUpdates(vault);
   const { rows, isLoading, error } = useViewRows(vault);
+  const vaultRow = useVaultRow(vault);
   const tasks = useTasks(vault);
   const demo = useDemo();
   const [filter, setFilter] = useState<Filter>("All");
   const [task, setTask] = useState("all");
   const taskName = (id: string) => tasks.data?.find((t) => t.taskId === id)?.name ?? `Task ${id}`;
+  const agentName = (id: string) => {
+    const t = tasks.data?.find((x) => x.taskId === id);
+    if (!t) return "Agent";
+    return vaultRow.data?.agentLabels?.[t.agentId] ?? `Agent ${t.agentId}`;
+  };
 
   const visible = rows.filter(
     (r) => (filter === "All" || r.view === (filter as Status)) && (task === "all" || r.taskId === task),
   );
 
   function exportCsv() {
-    const head = ["time", "seller", "task", "status", "why", "amount_usdc", "tx"];
+    const head = ["time", "seller", "task", "agent", "status", "why", "intent", "amount_usdc", "tx"];
     const lines = visible.map((r) =>
-      [new Date(Number(r.timestamp) * 1000).toISOString(), sellerLabel(r), taskName(r.taskId), r.view, r.why, fmt(r.amount).slice(1), r.txHash]
+      [new Date(Number(r.timestamp) * 1000).toISOString(), sellerLabel(r), taskName(r.taskId), agentName(r.taskId), r.view, r.why, r.intent ?? "", fmt(r.amount).slice(1), r.txHash]
         .map((v) => `"${String(v).replace(/"/g, '""')}"`)
         .join(","),
     );
@@ -94,9 +100,15 @@ function Ledger({ vault }: { vault: Address }) {
               <tr key={r.id} className="border-t border-line">
                 <td className="whitespace-nowrap px-4 py-3.5 tabular-nums text-sub">{time(r.timestamp)}</td>
                 <td className="px-4 py-3.5 font-semibold">{sellerLabel(r)}</td>
-                <td className="px-4 py-3.5 text-ink-2">{taskName(r.taskId)}</td>
+                <td className="px-4 py-3.5 text-ink-2">
+                  <div>{taskName(r.taskId)}</div>
+                  <div className="text-[11px] text-sub">{agentName(r.taskId)}</div>
+                </td>
                 <td className="px-4 py-3.5"><Pill status={r.view} /></td>
-                <td className="px-4 py-3.5 text-ink-2">{r.why}</td>
+                <td className="px-4 py-3.5 text-ink-2">
+                  <div>{r.why}</div>
+                  {r.intent && <div className="mt-0.5 text-[11px] text-sub">Intent: {r.intent}</div>}
+                </td>
                 <td className="px-4 py-3.5 text-right font-semibold tabular-nums">{fmt(r.amount)}</td>
                 <td className="px-4 py-3.5">
                   {demo ? (

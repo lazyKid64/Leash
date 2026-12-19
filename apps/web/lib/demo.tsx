@@ -41,6 +41,7 @@ export function demoVaultRow(): VaultRow {
     blockedSellers: [],
     captureOperators: {},
     agents: { "1": AGENT },
+    agentLabels: { "1": "TravelAgent" },
   };
 }
 
@@ -80,10 +81,10 @@ export function demoLedger(): LedgerRow[] {
     operator: null, captureDeadline: null, returned: null, disputed: false, txHash: hex(0xd000 + i), timestamp: String(t - ago), ...r,
   });
   return [
-    row(1, 40, { taskId: "1", outcome: "NeedsApproval", seller: SELLER.flights, origin: ORIGIN.flights, amount: usd(2.5), requestId: WAITING_ID, escalation: escalationReasons(1) }),
-    row(2, 3 * 60, { taskId: "1", outcome: "Authorized", seller: SELLER.hotels, origin: ORIGIN.hotels, amount: usd(1.5), paymentId: hex(0xb2), status: "Open" }),
+    row(1, 40, { taskId: "1", outcome: "NeedsApproval", seller: SELLER.flights, origin: ORIGIN.flights, amount: usd(2.5), requestId: WAITING_ID, escalation: escalationReasons(1), intent: "Compare round-trip Lisbon flights for Dec 22" }),
+    row(2, 3 * 60, { taskId: "1", outcome: "Authorized", seller: SELLER.hotels, origin: ORIGIN.hotels, amount: usd(1.5), paymentId: hex(0xb2), status: "Open", intent: "Check boutique hotel rates in Alfama" }),
     row(3, 6 * 60, { taskId: "1", outcome: "Blocked", seller: SELLER.unknown, origin: ORIGIN.unknown, amount: usd(0.1), code: 3, codeName: "PAYEE_NOT_ALLOWED", reason: blockReason(3) ?? null }),
-    row(4, 9 * 60, { taskId: "1", outcome: "Authorized", seller: SELLER.weather, origin: ORIGIN.weather, amount: usd(0.05), paymentId: hex(0xb4), status: "Settled" }),
+    row(4, 9 * 60, { taskId: "1", outcome: "Authorized", seller: SELLER.weather, origin: ORIGIN.weather, amount: usd(0.05), paymentId: hex(0xb4), status: "Settled", intent: "Fetch 3-day Lisbon forecast" }),
     row(5, 14 * 60, { taskId: "1", outcome: "Blocked", seller: SELLER.flights, origin: ORIGIN.flights, amount: usd(4.2), code: 4, codeName: "PRICE_ABOVE_QUOTE", reason: blockReason(4) ?? null }),
     row(6, 25 * 60, { taskId: "1", outcome: "Authorized", seller: SELLER.flights, origin: ORIGIN.flights, amount: usd(2.95), paymentId: hex(0xb6), status: "Settled" }),
     row(7, 40 * 60, { taskId: "2", outcome: "Authorized", seller: SELLER.weather, origin: ORIGIN.weather, amount: usd(0.05), paymentId: hex(0xb7), status: "Released" }),
@@ -94,7 +95,7 @@ export function demoLedger(): LedgerRow[] {
 
 export function demoApprovals(): ApprovalRow[] {
   return [
-    { id: WAITING_ID, vault: DEMO_VAULT, taskId: "1", seller: SELLER.flights, origin: ORIGIN.flights, amount: usd(2.5), reasons: escalationReasons(1), expiresAt: String(now() + 4 * 60), status: "Pending" },
+    { id: WAITING_ID, vault: DEMO_VAULT, taskId: "1", seller: SELLER.flights, origin: ORIGIN.flights, amount: usd(2.5), reasons: escalationReasons(1), expiresAt: String(now() + 4 * 60), status: "Pending", intent: "Compare round-trip Lisbon flights for Dec 22" },
   ];
 }
 
