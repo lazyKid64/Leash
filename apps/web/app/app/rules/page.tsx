@@ -78,7 +78,7 @@ function Rules({ vault }: { vault: Address }) {
           onExecute={() => call("executeChange", [BigInt(c.changeId)])} />
       ))}
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(460px,100%),1fr))] items-start gap-5">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(460px,100%),1fr))] gap-5">
         <Card>
           <h2 className="m-0 text-[17px] font-bold">Hard limits</h2>
           <LimitRow name="Daily cap" note="Across all tasks, per day" value={dailyCap !== undefined ? fmt(dailyCap) : "…"} unit="$" onSave={(v) => setLimit("cap", v)} busy={tx.pending} />
