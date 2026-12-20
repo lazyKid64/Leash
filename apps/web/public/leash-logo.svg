@@ -1,5 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Leash">
-  <path d="M32 6 L54 19 V45 L32 58 L10 45 V19 Z" fill="none" stroke="#0F766E" stroke-width="5.5" stroke-linejoin="round"/>
-  <path d="M21 32 C27 23 33 41 39 32 L45 32" fill="none" stroke="#14B8A6" stroke-width="5.5" stroke-linecap="round"/>
-  <circle cx="21" cy="32" r="5" fill="#0F766E"/>
+  <defs>
+    <linearGradient id="leashBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#13266B"/>
+      <stop offset="100%" stop-color="#06070B"/>
+    </linearGradient>
+    <radialGradient id="leashGlow" cx="50%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#2C4CFD" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#2C4CFD" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#leashBg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#leashGlow)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" fill="none" stroke="#6F8BFF" stroke-opacity="0.45" stroke-width="1.5"/>
+  <g transform="translate(32 32) scale(0.76) translate(-32 -32)">
+    <path d="M32 6 L54 19 V45 L32 58 L10 45 V19 Z" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linejoin="round"/>
+    <path d="M21 32 C27 23 33 41 39 32 L45 32" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
+    <circle cx="21" cy="32" r="5" fill="#FFFFFF"/>
+  </g>
 </svg>
