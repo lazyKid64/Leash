@@ -51,6 +51,7 @@ export interface LeashSdkConfig {
   rpc: string;
   indexerUrl?: string;
   relayerUrl?: string;
+  relayerApiKey?: string;
   sessionAddress?: Address;
 }
 
@@ -65,6 +66,42 @@ export interface LeashFetchArgs {
   waitForApproval?: boolean;
   waitTimeoutSeconds?: number;
 }
+
+const EIP712_TYPES = {
+  Authorize: [
+    { name: "taskId", type: "uint256" },
+    { name: "seller", type: "address" },
+    { name: "amount", type: "uint256" },
+    { name: "originHash", type: "bytes32" },
+    { name: "resourceHash", type: "bytes32" },
+    { name: "validBefore", type: "uint256" },
+    { name: "nonce", type: "uint256" },
+    { name: "deadline", type: "uint256" },
+  ],
+  EscrowTerms: [
+    { name: "operator", type: "address" },
+    { name: "authorizationExpiry", type: "uint48" },
+    { name: "refundExpiry", type: "uint48" },
+    { name: "receiverAuthorizer", type: "address" },
+  ],
+  AuthorizeEscrow: [
+    { name: "taskId", type: "uint256" },
+    { name: "seller", type: "address" },
+    { name: "amount", type: "uint256" },
+    { name: "originHash", type: "bytes32" },
+    { name: "resourceHash", type: "bytes32" },
+    { name: "validBefore", type: "uint256" },
+    { name: "terms", type: "EscrowTerms" },
+    { name: "nonce", type: "uint256" },
+    { name: "deadline", type: "uint256" },
+  ],
+  FlagDispute: [
+    { name: "paymentId", type: "bytes32" },
+    { name: "evidenceHash", type: "bytes32" },
+    { name: "nonce", type: "uint256" },
+    { name: "deadline", type: "uint256" },
+  ],
+} as const;
 
 const SESSION_VOUCHER_TYPES = {
   SessionVoucher: [
@@ -174,6 +211,54 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
     );
   }
 
+  function eip712Domain() {
+    return { name: "LeashVault", version: "2", chainId: baseSepolia.id, verifyingContract: rawConfig.vault };
+  }
+
+  async function postRelay(
+    path: string,
+    body: unknown,
+  ): Promise<{ txHash: Hex; events: { eventName: string; args: Record<string, unknown> }[] }> {
+    const headers: Record<string, string> = { "content-type": "application/json" };
+    if (rawConfig.relayerApiKey) headers["x-relayer-key"] = rawConfig.relayerApiKey;
+    const res = await fetch(new URL(path, rawConfig.relayerUrl), {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body, (_k, v) => (typeof v === "bigint" ? v.toString() : v)),
+    });
+    const data = (await res.json()) as {
+      txHash?: Hex;
+      events?: { eventName: string; args: Record<string, unknown> }[];
+      error?: string;
+    };
+    if (!res.ok || !data.txHash) throw new Error(data.error || `relayer ${path} returned ${res.status}`);
+    return { txHash: data.txHash, events: data.events ?? [] };
+  }
+
+  function decodeRelayEvents(
+    events: { eventName?: string; args?: Record<string, unknown> }[],
+  ): AuthorizeResult & { expiresAt?: bigint } {
+    const zero = `0x${"0".repeat(64)}` as Hex;
+    for (const e of events) {
+      if (e.eventName === "PaymentAuthorized" && e.args) {
+        return { outcome: Outcome.Authorized, code: 0, paymentId: e.args.paymentId as Hex, requestId: zero };
+      }
+      if (e.eventName === "PaymentBlocked" && e.args) {
+        return { outcome: Outcome.Blocked, code: Number(e.args.code), paymentId: zero, requestId: zero };
+      }
+      if (e.eventName === "ApprovalRequested" && e.args) {
+        return {
+          outcome: Outcome.NeedsApproval,
+          code: Number(e.args.reasonMask),
+          paymentId: zero,
+          requestId: e.args.requestId as Hex,
+          expiresAt: BigInt(String(e.args.expiresAt)),
+        };
+      }
+    }
+    throw new Error("authorize receipt had no outcome event");
+  }
+
   async function authorizeOnchain(args: {
     taskId: bigint;
     seller: Address;
@@ -185,6 +270,79 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
     terms?: EscrowTerms;
   }): Promise<AuthorizeResult & { txHash: Hex; expiresAt?: bigint }> {
     return enqueue(async () => {
+      if (rawConfig.relayerUrl) {
+        const task = await publicClient.readContract({ ...vault, functionName: "tasks", args: [args.taskId] });
+        const agentId = task[0];
+        const [nonce, block] = await Promise.all([
+          publicClient.readContract({ ...vault, functionName: "agentNonces", args: [agentId] }),
+          publicClient.getBlock(),
+        ]);
+        const domain = eip712Domain();
+        const deadline = block.timestamp + 120n;
+        if (args.terms) {
+          const signature = await account.signTypedData({
+            domain,
+            types: { EscrowTerms: EIP712_TYPES.EscrowTerms, AuthorizeEscrow: EIP712_TYPES.AuthorizeEscrow },
+            primaryType: "AuthorizeEscrow",
+            message: {
+              taskId: args.taskId,
+              seller: args.seller,
+              amount: args.amount,
+              originHash: args.originHash,
+              resourceHash: args.resourceHash,
+              validBefore: args.validBefore,
+              terms: args.terms,
+              nonce,
+              deadline,
+            },
+          });
+          const rel = await postRelay("/relay/authorize-escrow", {
+            vault: rawConfig.vault,
+            params: {
+              taskId: args.taskId,
+              seller: args.seller,
+              amount: args.amount,
+              originHash: args.originHash,
+              resourceHash: args.resourceHash,
+              validBefore: args.validBefore,
+            },
+            terms: args.terms,
+            deadline,
+            signature,
+          });
+          return { ...decodeRelayEvents(rel.events), txHash: rel.txHash };
+        }
+        const signature = await account.signTypedData({
+          domain,
+          types: { Authorize: EIP712_TYPES.Authorize },
+          primaryType: "Authorize",
+          message: {
+            taskId: args.taskId,
+            seller: args.seller,
+            amount: args.amount,
+            originHash: args.originHash,
+            resourceHash: args.resourceHash,
+            validBefore: args.validBefore,
+            nonce,
+            deadline,
+          },
+        });
+        const rel = await postRelay("/relay/authorize", {
+          vault: rawConfig.vault,
+          params: {
+            taskId: args.taskId,
+            seller: args.seller,
+            amount: args.amount,
+            originHash: args.originHash,
+            resourceHash: args.resourceHash,
+            validBefore: args.validBefore,
+          },
+          deadline,
+          signature,
+        });
+        return { ...decodeRelayEvents(rel.events), txHash: rel.txHash };
+      }
+
       const params = [
         args.taskId,
         args.seller,
@@ -314,7 +472,17 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
             signature,
           },
         });
-        const paid = await fetch(url, { ...init, headers: { ...args.headers, "PAYMENT-SIGNATURE": payment } });
+        const paid = await fetch(url, {
+          ...init,
+          headers: { ...args.headers, "PAYMENT-SIGNATURE": payment },
+          redirect: "manual",
+        });
+        if (paid.status >= 300 && paid.status < 400) {
+          return {
+            status: "seller_error",
+            reason: `Seller returned an unexpected HTTP ${paid.status} redirect after payment.`,
+          };
+        }
         const resp = await sellerResponse(paid);
         return { ...resp, scheme: "session-exact", sessionAddress: sessionAddr, intent: args.intent };
       }
@@ -336,6 +504,7 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
       if (st === "Granted") {
         const b2 = await publicClient.getBlock();
         validBefore = b2.timestamp + min(BigInt(accepted.maxTimeoutSeconds), MAX_VALIDITY);
+        if (terms) validBefore = min(validBefore, BigInt(terms.authorizationExpiry));
         result = await authorizeOnchain({
           taskId,
           seller,
@@ -404,22 +573,44 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
             signature: "0x01",
           },
     });
-    let paid = await fetch(url, { ...init, headers: { ...args.headers, "PAYMENT-SIGNATURE": payment } });
+    const paidInit = { ...init, headers: { ...args.headers, "PAYMENT-SIGNATURE": payment }, redirect: "manual" as const };
+    let paid = await fetch(url, paidInit);
     if (paid.status === 402) {
       await new Promise((r) => setTimeout(r, 3_000));
-      paid = await fetch(url, { ...init, headers: { ...args.headers, "PAYMENT-SIGNATURE": payment } });
+      paid = await fetch(url, paidInit);
+    }
+    if (paid.status >= 300 && paid.status < 400) {
+      return {
+        status: "seller_error",
+        reason: `Seller returned an unexpected HTTP ${paid.status} redirect after payment.`,
+      };
     }
     const resp = await sellerResponse(paid);
     const bodyText = typeof resp.body === "string" ? resp.body : "";
     const responseHash = keccak256(toBytes(bodyText));
+    const deliveryFailure = verifyDelivery(paid, bodyText);
+    let autoDisputed = false;
+    let disputeTx: Hex | undefined;
+    if (deliveryFailure) {
+      try {
+        disputeTx = await flagDispute(result.paymentId, deliveryFailure);
+        autoDisputed = true;
+      } catch {
+        // Dispute flagging is best-effort; still surface the verification failure.
+      }
+    }
     return {
       ...resp,
       paymentId: result.paymentId,
       scheme: accepted.scheme,
       tx: result.txHash,
       intent: args.intent,
+      deliveryVerified: !deliveryFailure,
+      deliveryFailure: deliveryFailure ?? undefined,
       responseHash,
       deliveryReceipt: keccak256(toBytes(`${result.paymentId}:${resourceHash}:${responseHash}`)),
+      autoDisputed: autoDisputed || undefined,
+      disputeTx,
       settlement: paid.headers.get("PAYMENT-RESPONSE") ? safeDecode(paid.headers.get("PAYMENT-RESPONSE")!) : undefined,
     };
   }
@@ -461,10 +652,35 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
 
   async function flagDispute(paymentId: Hex, reason: string) {
     return enqueue(async () => {
+      const evidenceHash = keccak256(toBytes(reason));
+      if (rawConfig.relayerUrl) {
+        const payment = await publicClient.readContract({ ...vault, functionName: "payments", args: [paymentId] });
+        const task = await publicClient.readContract({ ...vault, functionName: "tasks", args: [payment[0]] });
+        const agentId = task[0];
+        const [nonce, block] = await Promise.all([
+          publicClient.readContract({ ...vault, functionName: "agentNonces", args: [agentId] }),
+          publicClient.getBlock(),
+        ]);
+        const deadline = block.timestamp + 120n;
+        const signature = await account.signTypedData({
+          domain: eip712Domain(),
+          types: { FlagDispute: EIP712_TYPES.FlagDispute },
+          primaryType: "FlagDispute",
+          message: { paymentId, evidenceHash, nonce, deadline },
+        });
+        const rel = await postRelay("/relay/flag-dispute", {
+          vault: rawConfig.vault,
+          paymentId,
+          evidenceHash,
+          deadline,
+          signature,
+        });
+        return rel.txHash;
+      }
       const { request } = await publicClient.simulateContract({
         ...vault,
         functionName: "flagDispute",
-        args: [paymentId, keccak256(toBytes(reason))],
+        args: [paymentId, evidenceHash],
         account,
       });
       const txHash = await walletClient.writeContract(request);
@@ -603,12 +819,37 @@ function safeDecode(header: string) {
   }
 }
 
+function verifyDelivery(res: Response, bodyText: string): string | null {
+  if (!res.ok) return `Seller returned HTTP ${res.status} after payment`;
+  if (bodyText.trim().length === 0) return "Seller returned an empty body after payment";
+  const ct = res.headers.get("content-type") ?? "";
+  if (ct.includes("application/json")) {
+    try {
+      JSON.parse(bodyText);
+    } catch {
+      return "Seller returned malformed JSON after payment";
+    }
+  }
+  return null;
+}
+
 function isBlockedHost(hostname: string): boolean {
   const h = hostname.toLowerCase();
-  if (h === "metadata.google.internal" || h.startsWith("169.254.") || h === "[::1]" || h === "0.0.0.0") return true;
+  const bare = h.startsWith("[") && h.endsWith("]") ? h.slice(1, -1) : h;
+  if (
+    bare === "metadata.google.internal" ||
+    bare.startsWith("169.254.") ||
+    bare === "::1" ||
+    bare === "0.0.0.0" ||
+    bare.startsWith("fe80:") ||
+    bare.startsWith("::ffff:")
+  ) {
+    return true;
+  }
   if (process.env.NODE_ENV === "production") {
-    if (h === "localhost" || h === "127.0.0.1" || h.startsWith("10.") || h.startsWith("192.168.")) return true;
-    if (/^172\.(1[6-9]|2\d|3[01])\./.test(h)) return true;
+    if (bare === "localhost" || bare.startsWith("127.") || bare.startsWith("10.") || bare.startsWith("192.168.")) return true;
+    if (/^172\.(1[6-9]|2\d|3[01])\./.test(bare)) return true;
+    if (bare.startsWith("fc") || bare.startsWith("fd")) return true;
   }
   return false;
 }

@@ -208,7 +208,7 @@ export function PlatformSection() {
 
   const features = [
     { num: "01", title: "Zero-ETH *BySig", desc: "Agents sign EIP-712 Authorize & FlagDispute offchain while the keeper relays them—zero ETH needed on agent keys." },
-    { num: "02", title: "LeashSession vouchers", desc: "Open a capped session once and stream sub-second cumulative EIP-712 vouchers offchain, settling onchain on close." },
+    { num: "02", title: "LeashSession vouchers", desc: "Open a capped sub-vault clone once and sign sub-second offchain ERC-1271 micro-vouchers; unused USDC sweeps back on close." },
     { num: "03", title: "AP2 intent binding", desc: "Bind every payment to an explicit intentHash onchain and tag human-readable agent labels across the ledger." },
     { num: "04", title: "Cross-Vault KYT", desc: "Global seller risk scoring aggregates confirmed disputes and auto-blocks across vaults before USDC moves." },
   ];
@@ -912,7 +912,7 @@ const { text } = await generateText({
     {
       num: "02",
       title: "LeashSession Micro-Payments",
-      desc: "Stream sub-second EIP-712 cumulative vouchers against a session cap.",
+      desc: "Sign sub-second offchain ERC-1271 micro-vouchers from a capped sub-vault clone.",
       highlight: [3, 9],
       code: `import { createLeashClient } from "@leash/sdk";
 
@@ -924,7 +924,7 @@ const leash = createLeashClient({
   sessionAddress: "0xSession...9f1a",
 });
 
-// Zero onchain gas per tick; settles in one close
+// Signs an offchain ERC-1271 voucher from a capped sub-vault clone
 await leash.fetch({
   url: "https://clima.example/tick",
   intent: "Stream live weather feed under $0.50 cap",
@@ -1091,7 +1091,7 @@ export function ProofSection() {
       metric: "< 50ms",
       label: "voucher signing",
       sub: "Zero gas per API call",
-      quote: "“LeashSession signs monotonic cumulative EIP-712 vouchers offchain for high-frequency data feeds, enforcing your session cap and settling the exact total in one transaction.”",
+      quote: "“LeashSession signs offchain ERC-1271 micro-vouchers from an isolated capped sub-vault clone for high-frequency data feeds, sweeping any unused USDC back on close.”",
       by: "Offchain Session Vouchers",
       role: "Verified onchain · Session Suite",
     },
@@ -1354,7 +1354,7 @@ export function FaqSection() {
     {
       topic: "Sessions" as const,
       q: "How do sub-second LeashSession micro-payments stay safe?",
-      a: "LeashSession enforces monotonic cumulative EIP-712 SessionVoucher amounts against a pre-funded cap, allowlisted sellers, and an explicit expiry. Funds settle onchain in a single close.",
+      a: "LeashSession isolates a pre-funded USDC cap inside a dedicated sub-vault clone and validates per-payment offchain ERC-1271 SessionVoucher signatures against your allowlist, price guard, and expiry. Unused funds sweep back to the parent vault on close.",
     },
     {
       topic: "Security" as const,

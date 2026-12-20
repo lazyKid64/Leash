@@ -207,10 +207,49 @@ async function tick() {
   }
 }
 
+const MAX_BODY_BYTES = 65_536;
+
+class HttpError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+function isUintString(v: unknown): v is string | number {
+  if (typeof v === "number") return Number.isInteger(v) && v >= 0;
+  return typeof v === "string" && /^\d+$/.test(v);
+}
+
+function isBytes32(v: unknown): v is Hex {
+  return typeof v === "string" && isHex(v) && v.length === 66;
+}
+
+function isSig(v: unknown): v is Hex {
+  return typeof v === "string" && isHex(v) && v.length >= 130;
+}
+
 async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
-  return JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
+  let total = 0;
+  for await (const chunk of req) {
+    const buf = chunk as Buffer;
+    total += buf.length;
+    if (total > MAX_BODY_BYTES) throw new HttpError(413, "payload too large");
+    chunks.push(buf);
+  }
+  try {
+    const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new HttpError(400, "JSON body must be an object");
+    }
+    return parsed as Record<string, unknown>;
+  } catch (err) {
+    if (err instanceof HttpError) throw err;
+    throw new HttpError(400, "invalid JSON body");
+  }
 }
 
 function sendJson(res: ServerResponse, status: number, data: unknown) {
@@ -253,32 +292,70 @@ createServer(async (req, res) => {
       if (!(await isKnownVault(b.vault))) return sendJson(res, 403, { error: "unknown vault (not indexed)" });
 
       if (req.url === "/relay/authorize") {
-        const p = b.params as Record<string, unknown>;
+        const p = b.params as Record<string, unknown> | undefined;
+        if (
+          !p ||
+          typeof p !== "object" ||
+          !isUintString(p.taskId) ||
+          typeof p.seller !== "string" ||
+          !isAddress(p.seller) ||
+          !isUintString(p.amount) ||
+          !isBytes32(p.originHash) ||
+          !isBytes32(p.resourceHash) ||
+          !isUintString(p.validBefore) ||
+          !isUintString(b.deadline) ||
+          !isSig(b.signature)
+        ) {
+          return sendJson(res, 400, { error: "invalid authorize relay payload" });
+        }
         const result = await relayCall(b.vault, "authorizeBySig", [
           {
             taskId: BigInt(String(p.taskId)),
             seller: p.seller as Address,
             amount: BigInt(String(p.amount)),
-            originHash: p.originHash as Hex,
-            resourceHash: p.resourceHash as Hex,
+            originHash: p.originHash,
+            resourceHash: p.resourceHash,
             validBefore: BigInt(String(p.validBefore)),
           },
           BigInt(String(b.deadline)),
-          b.signature as Hex,
+          b.signature,
         ]);
         log(`relayed authorizeBySig vault=${b.vault} tx=${result.txHash}`);
         return sendJson(res, 200, result);
       }
       if (req.url === "/relay/authorize-escrow") {
-        const p = b.params as Record<string, unknown>;
-        const t = b.terms as Record<string, unknown>;
+        const p = b.params as Record<string, unknown> | undefined;
+        const t = b.terms as Record<string, unknown> | undefined;
+        if (
+          !p ||
+          typeof p !== "object" ||
+          !t ||
+          typeof t !== "object" ||
+          !isUintString(p.taskId) ||
+          typeof p.seller !== "string" ||
+          !isAddress(p.seller) ||
+          !isUintString(p.amount) ||
+          !isBytes32(p.originHash) ||
+          !isBytes32(p.resourceHash) ||
+          !isUintString(p.validBefore) ||
+          typeof t.operator !== "string" ||
+          !isAddress(t.operator) ||
+          !isUintString(t.authorizationExpiry) ||
+          !isUintString(t.refundExpiry) ||
+          typeof t.receiverAuthorizer !== "string" ||
+          !isAddress(t.receiverAuthorizer) ||
+          !isUintString(b.deadline) ||
+          !isSig(b.signature)
+        ) {
+          return sendJson(res, 400, { error: "invalid authorize-escrow relay payload" });
+        }
         const result = await relayCall(b.vault, "authorizeEscrowBySig", [
           {
             taskId: BigInt(String(p.taskId)),
             seller: p.seller as Address,
             amount: BigInt(String(p.amount)),
-            originHash: p.originHash as Hex,
-            resourceHash: p.resourceHash as Hex,
+            originHash: p.originHash,
+            resourceHash: p.resourceHash,
             validBefore: BigInt(String(p.validBefore)),
           },
           {
@@ -288,17 +365,25 @@ createServer(async (req, res) => {
             receiverAuthorizer: t.receiverAuthorizer as Address,
           },
           BigInt(String(b.deadline)),
-          b.signature as Hex,
+          b.signature,
         ]);
         log(`relayed authorizeEscrowBySig vault=${b.vault} tx=${result.txHash}`);
         return sendJson(res, 200, result);
       }
       if (req.url === "/relay/flag-dispute") {
+        if (
+          !isBytes32(b.paymentId) ||
+          !isBytes32(b.evidenceHash) ||
+          !isUintString(b.deadline) ||
+          !isSig(b.signature)
+        ) {
+          return sendJson(res, 400, { error: "invalid flag-dispute relay payload" });
+        }
         const result = await relayCall(b.vault, "flagDisputeBySig", [
-          b.paymentId as Hex,
-          b.evidenceHash as Hex,
+          b.paymentId,
+          b.evidenceHash,
           BigInt(String(b.deadline)),
-          b.signature as Hex,
+          b.signature,
         ]);
         log(`relayed flagDisputeBySig vault=${b.vault} tx=${result.txHash}`);
         return sendJson(res, 200, result);
@@ -306,11 +391,19 @@ createServer(async (req, res) => {
     }
     sendJson(res, 404, { error: "not found" });
   } catch (err) {
+    if (err instanceof HttpError) {
+      return sendJson(res, err.status, { error: err.message });
+    }
     const msg = err instanceof Error ? err.message.split("\n")[0] : String(err);
     log(`relay error: ${msg}`);
     sendJson(res, 500, { error: msg });
   }
-}).listen(relayerPort, () => log(`keeper relayer listening on http://localhost:${relayerPort}`));
+}).listen(relayerPort, () => {
+  log(`keeper relayer listening on http://localhost:${relayerPort}`);
+  if (!relayerApiKey) {
+    log("WARNING: RELAYER_API_KEY is unset; set it before exposing the relayer publicly");
+  }
+});
 
 log(`keeper started as ${account.address}, indexer ${indexer}`);
 for (;;) {

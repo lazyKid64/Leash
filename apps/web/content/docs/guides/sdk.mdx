@@ -80,6 +80,6 @@ When `sessionAddress` is configured (or passed per call), `leash.fetch` signs an
 | `leash.budget(taskId?)` | Read remaining task budget, spent, reserved, and daily cap |
 | `leash.waitForApproval(requestId)` | Poll until owner approves, rejects, or expires |
 | `leash.flagDispute(paymentId, reason)` | Record an onchain dispute flag for owner review |
-| `leash.signSessionVoucher(...)` | Sign an EIP-712 cumulative `SessionVoucher` |
+| `leash.signSessionVoucher(...)` | Sign an offchain ERC-1271 `SessionVoucher` |
 | `leash.allowedSellers(taskId?)` | List allowlisted sellers and origins for the task |
 | `leash.sellerKyt(seller)` | Query the indexer's cross-vault KYT risk score |

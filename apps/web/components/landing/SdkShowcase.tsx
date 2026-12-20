@@ -60,7 +60,7 @@ const leash = createLeashClient({
   sessionAddress: "0xYourLeashSession...",
 });
 
-// Signs an EIP-712 cumulative voucher — zero onchain gas per call
+// Signs an offchain ERC-1271 voucher from a capped sub-vault clone
 const res = await leash.fetch({
   url: "https://clima.example/tick",
   intent: "Stream live weather ticks under $0.50 session cap",

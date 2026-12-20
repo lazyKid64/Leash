@@ -125,8 +125,9 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
         seller,
         amount,
         originHash: keccak256(toBytes(url.origin)),
-        resourceHash: keccak256(toBytes(`${method} ${url.href}`)),
+        resourceHash,
         validBefore,
+        intent: args.intent,
         terms,
       });
     } else if (status === "Rejected" || status === "Expired") {
@@ -228,12 +229,18 @@ export async function leashSimulate(chain: Chain, args: FetchArgs): Promise<Reco
   }
   const method = (args.method ?? "GET").toUpperCase();
   const taskId = args.taskId !== undefined ? BigInt(args.taskId) : undefined;
+  if (isBlockedHost(url.hostname)) {
+    return { status: "refused", reason: `Host ${url.hostname} is blocked by SSRF policy.` };
+  }
   const allowed = (await chain.allowedSellers(taskId)).filter((s) => s.origin === url.origin);
   if (allowed.length === 0) {
     return { status: "would_refuse", reason: `${url.origin} is not on this task's seller list.` };
   }
 
-  const first = await fetch(url, { method, headers: args.headers, body: args.body });
+  const first = await fetch(url, { method, headers: args.headers, body: args.body, redirect: "manual" });
+  if (first.status >= 300 && first.status < 400) {
+    return { status: "would_refuse", reason: `Seller attempted an HTTP ${first.status} redirect, which is blocked.` };
+  }
   if (first.status !== 402) {
     return { status: "no_payment_required", httpStatus: first.status };
   }
@@ -266,12 +273,13 @@ export async function leashSimulate(chain: Chain, args: FetchArgs): Promise<Reco
   const kyt = await chain.sellerKyt(seller);
   let validBefore = block.timestamp + min(BigInt(accepted.maxTimeoutSeconds), MAX_VALIDITY);
   if (terms) validBefore = min(validBefore, BigInt(terms.authorizationExpiry));
+  const resourceHash = keccak256(toBytes(args.body ? `${method} ${url.href} ${args.body}` : `${method} ${url.href}`));
   const sim = await chain.simulateAuthorize({
     taskId,
     seller,
     amount,
     originHash: keccak256(toBytes(url.origin)),
-    resourceHash: keccak256(toBytes(`${method} ${url.href}`)),
+    resourceHash,
     validBefore,
     terms,
   });
@@ -397,10 +405,21 @@ function safeDecode(header: string): unknown {
 
 function isBlockedHost(hostname: string): boolean {
   const h = hostname.toLowerCase();
-  if (h === "metadata.google.internal" || h.startsWith("169.254.") || h === "[::1]" || h === "0.0.0.0") return true;
+  const bare = h.startsWith("[") && h.endsWith("]") ? h.slice(1, -1) : h;
+  if (
+    bare === "metadata.google.internal" ||
+    bare.startsWith("169.254.") ||
+    bare === "::1" ||
+    bare === "0.0.0.0" ||
+    bare.startsWith("fe80:") ||
+    bare.startsWith("::ffff:")
+  ) {
+    return true;
+  }
   if (process.env.NODE_ENV === "production") {
-    if (h === "localhost" || h === "127.0.0.1" || h.startsWith("10.") || h.startsWith("192.168.")) return true;
-    if (/^172\.(1[6-9]|2\d|3[01])\./.test(h)) return true;
+    if (bare === "localhost" || bare.startsWith("127.") || bare.startsWith("10.") || bare.startsWith("192.168.")) return true;
+    if (/^172\.(1[6-9]|2\d|3[01])\./.test(bare)) return true;
+    if (bare.startsWith("fc") || bare.startsWith("fd")) return true;
   }
   return false;
 }

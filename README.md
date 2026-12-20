@@ -51,7 +51,7 @@ These hold no matter what the agent does. They are fuzzed as invariants in `cont
 | Feature | What it does |
 |---|---|
 | **Zero-ETH Gasless Agents (`*BySig`)** | Agents sign EIP-712 `Authorize`, `AuthorizeEscrow`, and `FlagDispute` messages offchain while the keeper relays them onchain—**no ETH needed on agent keys**. Includes instant `bumpAgentNonce` cancellation. |
-| **Sub-Second `LeashSession` Vouchers** | Open a capped session once and stream monotonic cumulative EIP-712 `SessionVoucher` signatures offchain in milliseconds, settling onchain on close or expiry. |
+| **Sub-Second `LeashSession` Vouchers** | Open a capped sub-vault clone once and sign offchain ERC-1271 `SessionVoucher` micro-payments in milliseconds; unused USDC sweeps back to the parent vault on close. |
 | **AP2 Intent Binding (`intentHash`)** | Every payment can bind a hashed user intent (`intentHash`) onchain and tag human-readable **agent profiles/labels** across the ledger and live view. |
 | **Drop-In `@leash/sdk`** | TypeScript SDK (`packages/sdk`) with one-line adapters for **Vercel AI SDK** (`createVercelAiTools`), **OpenAI function calling** (`createOpenAiTools`), `intent` binding, and `LeashSession` vouchers. |
 | **Dry-Run Policy Simulator (`leash_simulate`)** | Probes 402 quotes, checks global KYT risk, and runs `eth_call` against the vault so agents can plan budgets without spending gas or tripping the circuit breaker. |
@@ -67,7 +67,7 @@ The owner creates a vault and gives each job a task with a budget, an expiry, a 
 
 ## Architecture
 
-- **`contracts/`**: Foundry project. `LeashVault` holds the owner's USDC and is an ERC-1271 signer: it only approves an EIP-3009 `transferWithAuthorization` digest that it built itself in `authorize` (or `authorizeBySig`), after checking the budget, daily cap, hourly smurfing cap, seller list, price guard, approvals, and rate limits. `LeashSession` supports sub-second offchain cumulative `SessionVoucher` micro-payments. `LeashVaultFactory` deploys EIP-1167 clones. Tests, invariants and attack tests are in `test/`; results are in `docs/SECURITY_RESULTS.md`.
+- **`contracts/`**: Foundry project. `LeashVault` holds the owner's USDC and is an ERC-1271 signer: it only approves an EIP-3009 `transferWithAuthorization` digest that it built itself in `authorize` (or `authorizeBySig`), after checking the budget, daily cap, hourly smurfing cap, seller list, price guard, approvals, and rate limits. `LeashSession` supports sub-second offchain ERC-1271 `SessionVoucher` micro-payments from a capped sub-vault clone (swept back on close). `LeashVaultFactory` deploys EIP-1167 clones. Tests, invariants and attack tests are in `test/`; results are in `docs/SECURITY_RESULTS.md`.
 - **`packages/shared/`**: deployed addresses (`deployments/base-sepolia.json`), ABIs generated from `contracts/out` (`pnpm --filter shared gen`), TypeScript types, and plain-English text for block codes and approval reasons.
 - **`packages/sdk/`**: `@leash/sdk`, the TypeScript SDK with `createLeashClient`, Vercel AI (`createVercelAiTools`), OpenAI (`createOpenAiTools`), `intent` binding, `LeashSession` voucher signing, and KYT helpers.
 - **`packages/mcp/`**: `leash-mcp`, the stdio MCP server the agent uses. Six tools: `leash_fetch`, `leash_simulate`, `leash_budget`, `leash_status`, `leash_flag_dispute`, `leash_history`. See `packages/mcp/README.md`.

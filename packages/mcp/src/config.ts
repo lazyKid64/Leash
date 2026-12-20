@@ -7,6 +7,7 @@ export interface Config {
   rpc: string;
   indexerUrl?: string;
   relayerUrl?: string;
+  relayerApiKey?: string;
 }
 
 /** Reads the server's environment. Exits with a clear message if a required value is missing or malformed. */
@@ -27,6 +28,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     rpc: env.LEASH_RPC!,
     indexerUrl: env.LEASH_INDEXER_URL || undefined,
     relayerUrl: env.LEASH_RELAYER_URL || undefined,
+    relayerApiKey: env.LEASH_RELAYER_API_KEY || env.RELAYER_API_KEY || undefined,
   };
 }
 

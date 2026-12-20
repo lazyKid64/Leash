@@ -42,10 +42,31 @@ const facilitator = new x402Facilitator().register("eip155:84532", scheme);
 
 const log = (msg: string) => console.log(`${new Date().toISOString()} ${msg}`);
 
+const MAX_BODY_BYTES = 65_536;
+
+class HttpError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 async function body(req: IncomingMessage): Promise<{ paymentPayload: never; paymentRequirements: never }> {
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  let total = 0;
+  for await (const chunk of req) {
+    const buf = chunk as Buffer;
+    total += buf.length;
+    if (total > MAX_BODY_BYTES) throw new HttpError(413, "payload too large");
+    chunks.push(buf);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    throw new HttpError(400, "invalid JSON body");
+  }
 }
 
 function send(res: ServerResponse, status: number, data: unknown) {
@@ -70,6 +91,9 @@ createServer(async (req, res) => {
     }
     send(res, 404, { error: "not found" });
   } catch (err) {
+    if (err instanceof HttpError) {
+      return send(res, err.status, { error: err.message });
+    }
     log(`${req.method} ${req.url} failed: ${err instanceof Error ? err.message : String(err)}`);
     send(res, 500, { error: "facilitator error" });
   }

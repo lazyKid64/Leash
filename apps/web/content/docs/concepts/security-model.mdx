@@ -64,7 +64,7 @@ CI runs the build, the tests and Slither on every push, and fails on any high-se
 
 ## Additional protections
 
-- **Sub-second `LeashSession` vouchers.** Offchain micro-payments use monotonic cumulative EIP-712 `SessionVoucher` signatures scoped to a single session cap, allowlisted sellers, and an expiry timestamp. Only the owner (or expired close) settles the channel.
+- **Sub-second `LeashSession` vouchers.** Offchain micro-payments use EIP-712 `SessionVoucher` ERC-1271 signatures validated by an isolated, pre-funded sub-vault clone scoped to allowlisted sellers, the price guard, and an expiry timestamp. Unused USDC sweeps back to the parent vault on close.
 - **AP2 intent binding (`intentHash`).** Every payment can carry an explicit `intentHash` derived from the user's stated goal, linking each settled USDC transfer to its original intent in the ledger.
 - **Smurfing & cross-task isolation.** A rolling 1-hour approval cap (`setHourlyApprovalCap`) escalates split-payment attempts, and `setPerTaskSellerIsolation` keeps first-payment seller escalation scoped per task.
 - **Cross-vault KYT & SSRF guards.** `leash_fetch` and `/api/probe` block 3xx redirects and private/metadata IPs, bind POST bodies into `resourceHash`, verify HTTP/JSON delivery, and check cross-vault seller risk scores.

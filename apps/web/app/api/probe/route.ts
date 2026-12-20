@@ -15,13 +15,22 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Give a full http(s) URL." }, { status: 400 });
   }
   const h = url.hostname.toLowerCase();
+  const bare = h.startsWith("[") && h.endsWith("]") ? h.slice(1, -1) : h;
   const isPrivate =
-    h === "metadata.google.internal" ||
-    h.startsWith("169.254.") ||
-    h === "[::1]" ||
-    h === "0.0.0.0" ||
+    bare === "metadata.google.internal" ||
+    bare.startsWith("169.254.") ||
+    bare === "::1" ||
+    bare === "0.0.0.0" ||
+    bare.startsWith("fe80:") ||
+    bare.startsWith("::ffff:") ||
     (process.env.NODE_ENV === "production" &&
-      (h === "localhost" || h === "127.0.0.1" || h.startsWith("10.") || h.startsWith("192.168.") || /^172\.(1[6-9]|2\d|3[01])\./.test(h)));
+      (bare === "localhost" ||
+        bare.startsWith("127.") ||
+        bare.startsWith("10.") ||
+        bare.startsWith("192.168.") ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(bare) ||
+        bare.startsWith("fc") ||
+        bare.startsWith("fd")));
   if (isPrivate) {
     return NextResponse.json({ error: "Host is blocked by SSRF policy." }, { status: 403 });
   }

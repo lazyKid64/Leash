@@ -122,9 +122,11 @@ export function createChain(config: Config) {
   }
 
   async function postRelay(path: string, body: unknown): Promise<{ txHash: Hex; events: { eventName: string; args: Record<string, unknown> }[] }> {
+    const headers: Record<string, string> = { "content-type": "application/json" };
+    if (config.relayerApiKey) headers["x-relayer-key"] = config.relayerApiKey;
     const res = await fetch(new URL(path, config.relayerUrl), {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers,
       body: JSON.stringify(body, (_k, v) => (typeof v === "bigint" ? v.toString() : v)),
     });
     const data = (await res.json()) as { txHash?: Hex; events?: { eventName: string; args: Record<string, unknown> }[]; error?: string };

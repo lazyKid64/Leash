@@ -59,7 +59,7 @@ const THREATS: [string, string, string[]][] = [
   ["SSRF & payload tampering", "leash_fetch and /api/probe block 3xx redirects and metadata/private IPs; POST bodies are bound into resourceHash", OK],
   ["Bad seller delivery", "leash_fetch verifies HTTP 2xx & JSON, records a deliveryReceipt hash, and auto-flags disputes; cross-vault KYT blocks high-risk sellers", OK],
   ["Relayer gas drain", "Keeper relayer restricts to indexed vaults, enforces per-vault rate limits, and supports RELAYER_API_KEY auth", OK],
-  ["Session voucher drain", "LeashSession enforces cumulative monotonic vouchers, seller allowlists, and owner-controlled expiry/close", OK],
+  ["Session voucher drain", "LeashSession isolates a pre-funded cap in a sub-vault clone, validating per-payment ERC-1271 vouchers against allowlists, price guard, and expiry", OK],
   ["Intent repurposing (AP2)", "Payments bind an explicit intentHash onchain, tying every settled USDC transfer to the user's original intent", OK],
   ["Facilitator support for vault signatures", "Checked on Base Sepolia: the public facilitator settles ERC-1271 vault payments (docs/SPIKE.md)", OK],
 ];
