@@ -5,8 +5,8 @@
 <h1 align="center">Leash</h1>
 
 <p align="center">
-  <b>Spending limits for AI agents, enforced onchain.</b><br>
-  Give your agent a budget, not your wallet.<br>
+  <b>An onchain USDC wallet for AI agents to pay for APIs, data, and services per request.</b><br>
+  Give your agent a budget, not your wallet — spending limits, seller allowlists, threshold passkey approvals, and a live payment ledger enforced onchain.<br>
   Plug in via <a href="#use-leash-as-an-mcp-server">MCP</a> (Claude Desktop, Cursor) or <a href="#use-leashsdk-in-typescript"><code>@leash/sdk</code></a> (Vercel AI, OpenAI).
 </p>
 

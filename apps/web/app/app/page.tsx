@@ -92,11 +92,11 @@ function WelcomeHero({ onNavigate }: { onNavigate: (href: string) => void }) {
             </span>
           </h1>
 
-          <p className="mt-4 max-w-[490px] text-[15px] leading-relaxed text-[#B8C4DC]">
-            Onchain USDC caps, seller allowlists, and passkey escalation—powered by gasless{" "}
-            <code className="font-mono text-xs text-[#9FC7FF]">*BySig</code>, sub-second{" "}
-            <code className="font-mono text-xs text-[#9FC7FF]">LeashSession</code> vouchers, and AP2{" "}
-            <code className="font-mono text-xs text-[#9FC7FF]">intentHash</code>.
+          <p className="mt-4 max-w-[500px] text-[15px] leading-relaxed text-[#B8C4DC]">
+            Give your agent an onchain USDC wallet to pay for APIs and services per request over x402—with spending caps,
+            seller allowlists, threshold passkey approvals, and a live payment log powered by{" "}
+            <code className="font-mono text-xs text-[#9FC7FF]">*BySig</code> and{" "}
+            <code className="font-mono text-xs text-[#9FC7FF]">LeashSession</code>.
           </p>
 
           {/* Dark cobalt Onchain Policy Engine box */}

@@ -88,7 +88,7 @@ export default function LeashLanding() {
                   className="mt-4 max-w-[600px] text-[16px] leading-[1.45] text-[#9fc7ff]"
                   style={{ textShadow: "0 2px 4px rgba(0,0,0,0.5)" }}
                 >
-                  Leash enforces USDC budgets, seller allowlists, and passkey approvals onchain — securing agent payments with zero-ETH *BySig, sub-second LeashSession vouchers, and AP2 intentHash.
+                  Give AI agents their own Base Sepolia USDC wallet to pay for APIs, data, and services per request over x402 — with onchain spending limits, seller allowlists, passkey approvals above a threshold, and a full payment ledger.
                 </p>
 
                 <div className="mt-7 flex flex-wrap items-center gap-3">
