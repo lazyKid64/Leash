@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getAddress, isAddress, keccak256, toBytes, type Address } from "viem";
 import { leashVaultAbi } from "shared";
-import { ErrorText, NeedVault, PageHeader, Primary } from "@/components/ui/bits";
+import { ErrorText, NeedVault, PageHeader, Primary, Secondary } from "@/components/ui/bits";
 import { useVaultRow, type KytRow } from "@/lib/indexer";
 import { fmt, toUnits } from "@/lib/money";
 import { useTx } from "@/lib/tx";
@@ -212,11 +212,13 @@ function NewTask({ vault }: { vault: Address }) {
           )}
         </Step>
 
-        <div className="flex flex-wrap gap-3 border-t border-line pt-6">
-          <Primary onClick={submit} disabled={tx.pending} className="rounded-xl px-[22px] py-3.5 text-[15px]">
+        <div className="flex flex-wrap items-center gap-3 border-t border-white/10 pt-6">
+          <Primary onClick={submit} disabled={tx.pending} faceClassName="rounded-[8px] px-5 py-2.5 text-[14.5px]">
             {tx.pending ? "Confirming…" : "Confirm with passkey"}
           </Primary>
-          <Link href="/app/live" className="rounded-lg border border-white/15 bg-[#121521] px-[18px] py-3 text-[14px] font-medium !text-white transition-colors hover:border-white/30">Cancel</Link>
+          <Secondary onClick={() => router.push("/app/live")} faceClassName="rounded-[8px] px-5 py-2.5 text-[14.5px]">
+            Cancel
+          </Secondary>
         </div>
         <ErrorText error={problem ?? tx.error} />
       </section>
