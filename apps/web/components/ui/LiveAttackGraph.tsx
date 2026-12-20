@@ -22,6 +22,7 @@ interface LiveAttackGraphProps {
   counts: AttackGraphCounts;
   paused: boolean;
   blocks: number;
+  autoBlockedSellers?: string[];
 }
 
 type ActiveRow = 1 | 2 | 3 | null;
@@ -66,6 +67,14 @@ function resolveActive(latest?: AttackGraphLatest): {
       pillClass: "border-[#00D294]/40 bg-[#00D294]/12 text-[#00D294]",
     };
   }
+  if (latest.code === "OWNER_APPROVED") {
+    return {
+      row: 3,
+      tone: "emerald",
+      pillText: "AUTHORIZED · PASSKEY",
+      pillClass: "border-[#00D294]/40 bg-[#00D294]/12 text-[#00D294]",
+    };
+  }
   if (latest.code.startsWith("PRICE_ABOVE_QUOTE")) {
     return {
       row: 1,
@@ -77,6 +86,7 @@ function resolveActive(latest?: AttackGraphLatest): {
   if (
     latest.code.startsWith("PAYEE_NOT_ALLOWED") ||
     latest.code.startsWith("FROZEN") ||
+    latest.code.startsWith("SELLER_AUTO_BLOCKED") ||
     latest.code.startsWith("OVER_BUDGET")
   ) {
     return {
@@ -138,7 +148,13 @@ function toneFill(tone: RowTone): string {
   }
 }
 
-export function LiveAttackGraph({ latest, counts, paused, blocks }: LiveAttackGraphProps) {
+export function LiveAttackGraph({
+  latest,
+  counts,
+  paused,
+  blocks,
+  autoBlockedSellers = [],
+}: LiveAttackGraphProps) {
   const active = resolveActive(latest);
   const idle = active.row === null;
 
@@ -179,7 +195,12 @@ export function LiveAttackGraph({ latest, counts, paused, blocks }: LiveAttackGr
       y: 48,
       label: "Quote Check",
       badge: counts.priceBlocks + counts.paid,
-      badgeColor: r1Active && active.tone === "emerald" ? "#00D294" : counts.priceBlocks > 0 ? "#EF4444" : "#4C6BFF",
+      badgeColor:
+        r1Active && active.tone === "emerald"
+          ? "#00D294"
+          : r1Active && active.tone === "red"
+            ? "#EF4444"
+            : "#4C6BFF",
       stroke: r1Stroke(false),
       fill: r1Active ? toneFill(active.tone) : "rgba(44, 76, 253, 0.08)",
       textColor: r1Active ? "#FFFFFF" : "#D6E0F5",
@@ -278,7 +299,7 @@ export function LiveAttackGraph({ latest, counts, paused, blocks }: LiveAttackGr
     },
   ];
 
-  const vaultPaid = r1Active && active.tone === "emerald";
+  const vaultPaid = (r1Active || r3Active) && active.tone === "emerald";
   const vaultBlocked =
     (r1Active && active.tone === "red") || r2Active || (r3Active && active.tone === "red");
 
@@ -322,6 +343,7 @@ export function LiveAttackGraph({ latest, counts, paused, blocks }: LiveAttackGr
         <div className="flex flex-wrap items-center gap-2.5">
           <h2 className="m-0 text-[17px] font-semibold text-white">Live Attack Graph</h2>
           <span
+            aria-live="polite"
             className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] font-medium uppercase tracking-wider ${active.pillClass}`}
           >
             {active.pillText}
@@ -495,17 +517,31 @@ export function LiveAttackGraph({ latest, counts, paused, blocks }: LiveAttackGr
             />
             <FlowEdge
               d="M 616 214 L 684 214"
-              color={r3Active && active.tone === "red" ? "rgba(239, 68, 68, 0.35)" : r3Color}
+              color={
+                r3Active && active.tone === "red"
+                  ? "rgba(239, 68, 68, 0.35)"
+                  : r3Active && active.tone === "amber"
+                    ? r3Color
+                    : "rgba(245, 158, 11, 0.32)"
+              }
               active={r3Active && active.tone === "amber"}
               dashed={r3Active && active.tone === "red"}
-              baseOpacity={0.42}
+              baseOpacity={0.38}
             />
-            <path
+            <FlowEdge
               d="M 616 214 C 650 214, 650 152, 684 152"
-              fill="none"
-              stroke="rgba(245, 158, 11, 0.25)"
-              strokeWidth={1.2}
+              color={r3Active && active.tone === "emerald" ? "#00D294" : "rgba(245, 158, 11, 0.25)"}
+              active={r3Active && active.tone === "emerald"}
+              baseOpacity={0.25}
             />
+            {r3Active && active.tone === "emerald" && (
+              <FlowEdge
+                d="M 760 164 L 760 192"
+                color="#00D294"
+                active
+                baseOpacity={0.9}
+              />
+            )}
             {r3Active && active.tone === "red" && <ShieldStop x={650} y={214} />}
           </g>
 
@@ -541,8 +577,20 @@ export function LiveAttackGraph({ latest, counts, paused, blocks }: LiveAttackGr
           <span className="h-2 w-2 rounded-full bg-[#00D294]" />
           0 of {counts.totalBlocked} blocked attack paths reached Vault USDC
         </span>
-        <span className={paused ? "font-semibold text-[#FF6B57]" : "text-[#7E8CA8]"}>
-          {paused ? "Circuit breaker: PAUSED" : `Circuit breaker: Armed (${blocks}/3)`}
+        <span
+          className={
+            paused
+              ? "font-semibold text-[#FF6B57]"
+              : autoBlockedSellers.length > 0
+                ? "font-medium text-[#FBBF24]"
+                : "text-[#7E8CA8]"
+          }
+        >
+          {paused
+            ? "Circuit breaker: PAUSED"
+            : autoBlockedSellers.length > 0
+              ? `Seller auto-blocked: ${autoBlockedSellers.join(", ")}`
+              : `Circuit breaker: Armed (${blocks}/3)`}
         </span>
       </div>
     </section>
