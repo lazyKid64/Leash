@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -141,6 +141,58 @@ export function LeashNav() {
   );
 }
 
+function AnimatedNumber({ value, duration = 1100 }: { value: number; duration?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const currentRef = useRef(0);
+  const [seen, setSeen] = useState(false);
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setSeen(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.2 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!seen) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      currentRef.current = value;
+      setDisplay(value);
+      return;
+    }
+    const from = currentRef.current;
+    if (from === value) return;
+    const start = performance.now();
+    let raf = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 4);
+      const next = t >= 1 ? value : Math.round(from + (value - from) * eased);
+      currentRef.current = next;
+      setDisplay(next);
+      if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [seen, value, duration]);
+
+  return (
+    <span ref={ref} className="tabular-nums">
+      {display.toLocaleString("en-US")}
+    </span>
+  );
+}
+
 /** Platform Section: 2-column split + 4 numbered features. */
 export function PlatformSection() {
   const [waffleRange, setWaffleRange] = useState<"Week" | "Month" | "Year">("Month");
@@ -175,9 +227,8 @@ export function PlatformSection() {
     }));
   }, [waffleRange]);
 
-  const waffleTotal = useMemo(() => {
-    const raw = waffleRange === "Week" ? 16_420 : waffleRange === "Month" ? 63_872 : 128_000;
-    return raw.toLocaleString("en-US");
+  const waffleTarget = useMemo(() => {
+    return waffleRange === "Week" ? 16_420 : waffleRange === "Month" ? 63_872 : 128_000;
   }, [waffleRange]);
 
   const activeDatum = waffleCols[hoveredCol] ?? waffleCols[21];
@@ -201,10 +252,10 @@ export function PlatformSection() {
 
   const barTotals =
     barRange === "Week"
-      ? { blocked: "244", hitl: "147", insight: "Mid-week spike in prompt-injected overquotes, contained automatically by Price Guard." }
+      ? { blocked: 244, hitl: 147, insight: "Mid-week spike in prompt-injected overquotes, contained automatically by Price Guard." }
       : barRange === "Month"
-        ? { blocked: "1,082", hitl: "518", insight: "Hourly smurfing cap caught 19 split-payment bursts before exceeding daily limits." }
-        : { blocked: "12,840", hitl: "4,920", insight: "Zero funds drained across 128,000 fuzzed calls; 12/12 invariants holding continuously." };
+        ? { blocked: 1_082, hitl: 518, insight: "Hourly smurfing cap caught 19 split-payment bursts before exceeding daily limits." }
+        : { blocked: 12_840, hitl: 4_920, insight: "Zero funds drained across 128,000 fuzzed calls; 12/12 invariants holding continuously." };
 
   const features = [
     { num: "01", title: "Zero-ETH *BySig", desc: "Agents sign EIP-712 Authorize & FlagDispute offchain while the keeper relays them—zero ETH needed on agent keys." },
@@ -251,7 +302,7 @@ export function PlatformSection() {
                 <h3 className="text-[19px] font-medium tracking-[-0.015em] text-white">Vault activity</h3>
                 <div className="mt-3 text-[12px] text-white/50">Checks &amp; blocks</div>
                 <div className="mt-0.5 text-[34px] font-medium leading-none tracking-[-0.03em] text-white tabular-nums">
-                  {waffleTotal}
+                  <AnimatedNumber value={waffleTarget} duration={1200} />
                 </div>
               </div>
               <div className="flex rounded-lg border border-white/10 bg-[#050608] p-0.5 text-[12px]">
@@ -356,13 +407,17 @@ export function PlatformSection() {
                     <span className="flex items-center gap-1.5">
                       <span className="size-2 rounded-[2px] border border-white/40 bg-[#2d3039]" /> Paid
                     </span>
-                    <span className="font-mono text-white tabular-nums">{activeDatum.clearedVal.toLocaleString()}</span>
+                    <span className="font-mono text-white tabular-nums">
+                      <AnimatedNumber value={activeDatum.clearedVal} duration={320} />
+                    </span>
                   </div>
                   <div className="flex items-center justify-between py-0.5 text-white/65">
                     <span className="flex items-center gap-1.5">
                       <span className="size-2 rounded-[2px] bg-[#2c4cfd]" /> Blocked
                     </span>
-                    <span className="font-mono text-white tabular-nums">{activeDatum.blockedVal.toLocaleString()}</span>
+                    <span className="font-mono text-white tabular-nums">
+                      <AnimatedNumber value={activeDatum.blockedVal} duration={320} />
+                    </span>
                   </div>
                 </div>
 
@@ -421,7 +476,7 @@ export function PlatformSection() {
                   <span className="h-1 w-2.5 rounded-full bg-[#2c4cfd]" /> Onchain blocked
                 </div>
                 <div className="mt-1 text-[28px] font-medium leading-none tracking-[-0.02em] text-white tabular-nums">
-                  {barTotals.blocked}
+                  <AnimatedNumber value={barTotals.blocked} duration={1100} />
                 </div>
               </div>
               <div>
@@ -429,7 +484,7 @@ export function PlatformSection() {
                   <span className="h-1 w-2.5 rounded-full bg-[#c95b38]" /> Escalated HITL
                 </div>
                 <div className="mt-1 text-[28px] font-medium leading-none tracking-[-0.02em] text-white tabular-nums">
-                  {barTotals.hitl}
+                  <AnimatedNumber value={barTotals.hitl} duration={1100} />
                 </div>
               </div>
             </div>
