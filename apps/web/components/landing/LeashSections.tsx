@@ -35,6 +35,7 @@ import {
   Zap,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { deployments } from "shared";
 import { LeashButton } from "./LeashCanvas";
 
 const NAV_LINKS = [
@@ -299,7 +300,12 @@ export function PlatformSection() {
           <div className="w-full max-w-[600px] rounded-xl border border-white/10 bg-[#0b0c10] p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <h3 className="text-[19px] font-medium tracking-[-0.015em] text-white">Vault activity</h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-[19px] font-medium tracking-[-0.015em] text-white">Vault activity</h3>
+                  <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-white/55">
+                    Preview telemetry
+                  </span>
+                </div>
                 <div className="mt-3 text-[12px] text-white/50">Checks &amp; blocks</div>
                 <div className="mt-0.5 text-[34px] font-medium leading-none tracking-[-0.03em] text-white tabular-nums">
                   <AnimatedNumber value={waffleTarget} duration={1200} />
@@ -451,7 +457,12 @@ export function PlatformSection() {
 
           {/* Chart Card */}
           <div className="w-full max-w-[600px] rounded-xl border border-white/10 bg-[#0b0c10] p-6">
-            <h3 className="text-[19px] font-medium tracking-[-0.015em] text-white">Incidents</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-[19px] font-medium tracking-[-0.015em] text-white">Incidents</h3>
+              <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-white/55">
+                Preview telemetry
+              </span>
+            </div>
 
             {/* Full-width segmented switcher */}
             <div className="mt-3 grid grid-cols-3 rounded-lg border border-white/10 bg-[#050608] p-0.5 text-[12px]">
@@ -561,10 +572,17 @@ export function AttackSurfaceSection() {
           {/* LEFT SIDEBAR */}
           <aside className="hidden flex-col justify-between border-r border-white/10 bg-[#0b0c11] p-3.5 lg:flex">
             <div>
-              <div className="mb-3 flex items-center gap-2 px-2 py-1 text-sm font-medium text-white">
+              <a
+                href={`https://sepolia.basescan.org/address/${deployments.baseSepolia.implementation}`}
+                target="_blank"
+                rel="noreferrer"
+                className="mb-3 flex items-center gap-2 px-2 py-1 text-sm font-medium text-white transition-colors hover:text-[#9fc7ff]"
+              >
                 <Logo light size={18} />
-                <span>Vault 0xE447…ad5E</span>
-              </div>
+                <span>
+                  Vault {deployments.baseSepolia.implementation.slice(0, 6)}…{deployments.baseSepolia.implementation.slice(-4)} ↗
+                </span>
+              </a>
 
               <div className="flex flex-col gap-0.5 text-[12.5px]">
                 <div className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-white/55">
@@ -646,7 +664,7 @@ export function AttackSurfaceSection() {
             {/* Top 3 KPI cards */}
             <div className="grid gap-3.5 sm:grid-cols-3">
               {[
-                { label: "Checks passed", val: "18,915", sub: "Of all requests", pct: "99.4%", bars: [4, 7, 5, 8, 6] },
+                { label: "Automated tests", val: "200", sub: "190 Foundry + 10 MCP", pct: "100%", bars: [4, 7, 5, 8, 6] },
                 { label: "Fuzzed calls", val: "128,000", sub: "12/12 invariants", pct: "100%", bars: [6, 8, 7, 9, 9] },
                 { label: "Exploits blocked", val: "16 / 16", sub: "Attack test suite", pct: "0 lost", bars: [5, 6, 8, 7, 8] },
               ].map((kpi) => (
@@ -674,11 +692,21 @@ export function AttackSurfaceSection() {
 
             {/* Coverage Panel */}
             <div className="rounded-lg border border-white/10 bg-[#0e1017] p-4">
-              <div className="mb-4 flex items-center justify-between">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-white">Coverage</span>
-                <Link href="/app/connect" className="font-mono text-[11px] text-white/55 hover:text-white">
-                  Set up connectors ↗
-                </Link>
+                <div className="flex items-center gap-4 font-mono text-[11px]">
+                  <a
+                    href={`https://sepolia.basescan.org/address/${deployments.baseSepolia.factory}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[#6f8bff] hover:text-white"
+                  >
+                    Verified Base Sepolia ↗
+                  </a>
+                  <Link href="/app/connect" className="text-white/55 hover:text-white">
+                    Set up connectors ↗
+                  </Link>
+                </div>
               </div>
 
               <div className="grid gap-4 xl:grid-cols-[260px_1fr]">

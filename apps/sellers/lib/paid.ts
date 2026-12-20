@@ -6,8 +6,17 @@ import { ExactEvmScheme } from "@x402/evm/exact/server";
 import { AuthCaptureEvmScheme } from "@x402/evm/auth-capture/server";
 import { isAddress, zeroAddress } from "viem";
 
-const facilitatorUrl = process.env.FACILITATOR_URL;
-if (!facilitatorUrl) throw new Error("Set FACILITATOR_URL in .env");
+const DEV_PLACEHOLDER_PAYTO = "0x000000000000000000000000000000000000dEaD";
+const facilitatorUrl = process.env.FACILITATOR_URL || "https://x402.org/facilitator";
+
+function resolvePayTo(payToVar: string): `0x${string}` {
+  const payTo = process.env[payToVar];
+  if (payTo && isAddress(payTo)) return payTo;
+  if (process.env.NODE_ENV !== "production" || process.env.NEXT_PHASE === "phase-production-build") {
+    return DEV_PLACEHOLDER_PAYTO;
+  }
+  throw new Error(`Set ${payToVar} in .env to the seller's 0x address`);
+}
 
 const server = new x402ResourceServer(new HTTPFacilitatorClient({ url: facilitatorUrl })).register(
   "eip155:84532",
@@ -16,10 +25,24 @@ const server = new x402ResourceServer(new HTTPFacilitatorClient({ url: facilitat
 
 /** A GET route that costs `price` (for example "$0.10"), paid to the address in env var `payToVar`. */
 export function paid(price: string, payToVar: string, description: string, body: () => unknown) {
-  const payTo = process.env[payToVar];
-  if (!payTo || !isAddress(payTo)) throw new Error(`Set ${payToVar} in .env to the seller's 0x address`);
+  const payTo = resolvePayTo(payToVar);
   return withX402(
     async (_: NextRequest) => NextResponse.json(body()),
+    { accepts: [{ scheme: "exact", price, network: "eip155:84532", payTo }], description },
+    server,
+  );
+}
+
+/** Async variant of `paid` for wrapping upstream Web2 REST APIs behind an x402 paywall. */
+export function paidAsync(
+  price: string,
+  payToVar: string,
+  description: string,
+  handler: (req: NextRequest) => Promise<NextResponse>,
+) {
+  const payTo = resolvePayTo(payToVar);
+  return withX402(
+    handler,
     { accepts: [{ scheme: "exact", price, network: "eip155:84532", payTo }], description },
     server,
   );
@@ -34,8 +57,7 @@ const escrowServer = new x402ResourceServer(
 
 /** Like `paid`, but the payment is escrowed and captured only once the response is ready. */
 export function paidOnDelivery(price: string, payToVar: string, description: string, body: () => unknown) {
-  const payTo = process.env[payToVar];
-  if (!payTo || !isAddress(payTo)) throw new Error(`Set ${payToVar} in .env to the seller's 0x address`);
+  const payTo = resolvePayTo(payToVar);
   const extra = {
     paymentFlow: "escrow",
     captureMode: "sync",

@@ -8,6 +8,7 @@
     "rotate-or-revoke-agent-key",
     "withdraw-funds",
     "sell-to-leash-agents",
+    "wrap-web2-api",
     "run-locally"
   ]
 }
