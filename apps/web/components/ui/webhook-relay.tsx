@@ -234,7 +234,12 @@ export default function WebhookRelay() {
           r={6}
           top={
             <>
-              <text className="ik-label outbox" x={10} y={44}>
+              <text
+                className="ik-label outbox"
+                x={6}
+                y={45.5}
+                style={{ fontSize: "5px", letterSpacing: "0.06em" }}
+              >
                 LEASH VAULT
               </text>
               <circle className="ik-fill" cx={SRC.w - 8} cy={8} r={1.3} />
