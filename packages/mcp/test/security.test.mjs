@@ -1,0 +1,277 @@
+import assert from "node:assert/strict";
+import http from "node:http";
+import { describe, it } from "node:test";
+import { encodePaymentRequiredHeader } from "@x402/core/http";
+import { keccak256, toBytes } from "viem";
+import { deployments, Outcome } from "shared";
+import { isBlockedHost, leashFetch, leashSimulate, verifyDelivery } from "../dist/fetch.js";
+
+const SELLER = "0x1111111111111111111111111111111111111111";
+const VAULT = "0x2222222222222222222222222222222222222222";
+const NETWORK = "eip155:84532";
+
+function make402Header(origin, payTo = SELLER, amount = "100000") {
+  return encodePaymentRequiredHeader({
+    x402Version: 2,
+    resource: { url: `${origin}/paid`, description: "Paid test route" },
+    accepts: [
+      {
+        scheme: "exact",
+        network: NETWORK,
+        asset: deployments.baseSepolia.usdc,
+        amount,
+        payTo,
+        maxTimeoutSeconds: 300,
+      },
+    ],
+  });
+}
+
+async function startServer(handler) {
+  const server = http.createServer(handler);
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const addr = server.address();
+  const origin = `http://127.0.0.1:${addr.port}`;
+  return {
+    origin,
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
+}
+
+function mockChain(origin, overrides = {}) {
+  return {
+    vault: { address: VAULT },
+    deployment: deployments.baseSepolia,
+    publicClient: {
+      getBlock: async () => ({ timestamp: 1_700_000_000n }),
+    },
+    allowedSellers: async () => [{ origin, seller: SELLER }],
+    sellerKyt: async () => null,
+    authorize: async () => ({
+      outcome: Outcome.Authorized,
+      code: 0,
+      paymentId: `0x${"ab".repeat(32)}`,
+      requestId: `0x${"00".repeat(32)}`,
+      txHash: `0x${"cd".repeat(32)}`,
+    }),
+    simulateAuthorize: async () => ({
+      outcome: Outcome.Authorized,
+      code: 0,
+      paymentId: `0x${"00".repeat(32)}`,
+      requestId: `0x${"00".repeat(32)}`,
+    }),
+    waitForApproval: async () => "Granted",
+    flagDispute: async () => `0x${"ef".repeat(32)}`,
+    escrowNonce: async () => ({ salt: `0x${"00".repeat(32)}`, nonce: `0x${"00".repeat(32)}` }),
+    ...overrides,
+  };
+}
+
+describe("MCP offchain security guards", () => {
+  it("1. blocks IPv4 metadata & unspecified SSRF hosts while allowing public hosts", () => {
+    assert.equal(isBlockedHost("metadata.google.internal"), true);
+    assert.equal(isBlockedHost("169.254.169.254"), true);
+    assert.equal(isBlockedHost("0.0.0.0"), true);
+    assert.equal(isBlockedHost("api.example.com"), false);
+  });
+
+  it("2. blocks IPv6 loopback, link-local, and IPv4-mapped SSRF hosts", () => {
+    assert.equal(isBlockedHost("[::1]"), true);
+    assert.equal(isBlockedHost("::1"), true);
+    assert.equal(isBlockedHost("[fe80::1]"), true);
+    assert.equal(isBlockedHost("[::ffff:127.0.0.1]"), true);
+  });
+
+  it("3. blocks RFC-1918 IPv4, loopback range, and IPv6 ULA when NODE_ENV=production", () => {
+    const prev = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      for (const host of ["localhost", "127.0.0.2", "10.0.0.1", "192.168.1.5", "172.16.0.1", "[fc00::1]", "[fd12::1]"]) {
+        assert.equal(isBlockedHost(host), true, `expected ${host} to be blocked in production`);
+      }
+      assert.equal(isBlockedHost("api.example.com"), false);
+    } finally {
+      if (prev === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prev;
+    }
+  });
+
+  it("4. leashFetch refuses HTTP 302 redirects on unpaid probe without following", async () => {
+    let hitTarget = false;
+    const srv = await startServer((req, res) => {
+      if (req.url === "/redirect") {
+        res.writeHead(302, { Location: "/secret" });
+        res.end();
+        return;
+      }
+      hitTarget = true;
+      res.writeHead(200);
+      res.end("secret");
+    });
+    try {
+      const result = await leashFetch(mockChain(srv.origin), { url: `${srv.origin}/redirect` });
+      assert.equal(result.status, "refused");
+      assert.match(String(result.reason), /302 redirect/);
+      assert.equal(hitTarget, false);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it("5. leashSimulate blocks SSRF metadata host and HTTP 302 redirects", async () => {
+    const ssrfRes = await leashSimulate(mockChain("http://169.254.169.254"), {
+      url: "http://169.254.169.254/latest/meta-data",
+    });
+    assert.equal(ssrfRes.status, "refused");
+    assert.match(String(ssrfRes.reason), /SSRF/);
+
+    const srv = await startServer((_req, res) => {
+      res.writeHead(302, { Location: "http://169.254.169.254/latest/meta-data" });
+      res.end();
+    });
+    try {
+      const redirRes = await leashSimulate(mockChain(srv.origin), { url: `${srv.origin}/hop` });
+      assert.equal(redirRes.status, "would_refuse");
+      assert.match(String(redirRes.reason), /302 redirect/);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it("6. leashFetch refuses unlisted origins before making any HTTP request", async () => {
+    let called = false;
+    const srv = await startServer((_req, res) => {
+      called = true;
+      res.writeHead(200);
+      res.end("nope");
+    });
+    try {
+      const result = await leashFetch(mockChain("https://allowed.example"), { url: `${srv.origin}/data` });
+      assert.equal(result.status, "refused");
+      assert.equal(called, false);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it("7. leashFetch blocks high-risk KYT sellers without calling authorize", async () => {
+    let authorizeCalls = 0;
+    const srv = await startServer((_req, res) => {
+      res.writeHead(402, { "PAYMENT-REQUIRED": make402Header(srv.origin) });
+      res.end();
+    });
+    try {
+      const chain = mockChain(srv.origin, {
+        sellerKyt: async () => ({
+          confirmedDisputes: 2,
+          autoBlocks: 1,
+          vaultBlocks: 0,
+          riskScore: 100,
+          riskLevel: "high",
+        }),
+        authorize: async () => {
+          authorizeCalls += 1;
+          throw new Error("should not be called");
+        },
+      });
+      const result = await leashFetch(chain, { url: `${srv.origin}/paid` });
+      assert.equal(result.status, "kyt_blocked");
+      assert.equal(authorizeCalls, 0);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it("8. leashFetch preserves body-bound resourceHash and intent on post-approval retry", async () => {
+    const body = JSON.stringify({ city: "Lisbon" });
+    const intent = "Fetch 3-day Lisbon forecast";
+    const authCalls = [];
+    const srv = await startServer((req, res) => {
+      if (!req.headers["payment-signature"]) {
+        res.writeHead(402, { "PAYMENT-REQUIRED": make402Header(srv.origin) });
+        res.end();
+        return;
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true }));
+    });
+    try {
+      const url = `${srv.origin}/paid`;
+      const expectedHash = keccak256(toBytes(`POST ${url} ${body}`));
+      const chain = mockChain(srv.origin, {
+        authorize: async (args) => {
+          authCalls.push(args);
+          if (authCalls.length === 1) {
+            return {
+              outcome: Outcome.NeedsApproval,
+              code: 1,
+              paymentId: `0x${"00".repeat(32)}`,
+              requestId: `0x${"11".repeat(32)}`,
+              expiresAt: 1_700_000_600n,
+            };
+          }
+          return {
+            outcome: Outcome.Authorized,
+            code: 0,
+            paymentId: `0x${"22".repeat(32)}`,
+            requestId: `0x${"00".repeat(32)}`,
+            txHash: `0x${"33".repeat(32)}`,
+          };
+        },
+      });
+      const result = await leashFetch(chain, {
+        url,
+        method: "POST",
+        body,
+        intent,
+        waitForApproval: true,
+      });
+      assert.equal(result.status, "ok");
+      assert.equal(authCalls.length, 2);
+      assert.equal(authCalls[0].resourceHash, expectedHash);
+      assert.equal(authCalls[1].resourceHash, expectedHash);
+      assert.equal(authCalls[0].intent, intent);
+      assert.equal(authCalls[1].intent, intent);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it("9. verifyDelivery rejects HTTP 500, empty body, and malformed JSON, and accepts valid JSON", () => {
+    const jsonHdr = { "content-type": "application/json" };
+    assert.ok(verifyDelivery(new Response('{"ok":true}', { status: 500, headers: jsonHdr }), '{"ok":true}'));
+    assert.ok(verifyDelivery(new Response("   ", { status: 200, headers: jsonHdr }), "   "));
+    assert.ok(verifyDelivery(new Response("{bad json", { status: 200, headers: jsonHdr }), "{bad json"));
+    assert.equal(verifyDelivery(new Response('{"ok":true}', { status: 200, headers: jsonHdr }), '{"ok":true}'), null);
+  });
+
+  it("10. leashFetch auto-flags dispute and computes deliveryReceipt on malformed JSON after payment", async () => {
+    let disputedWith = null;
+    const srv = await startServer((req, res) => {
+      if (!req.headers["payment-signature"]) {
+        res.writeHead(402, { "PAYMENT-REQUIRED": make402Header(srv.origin) });
+        res.end();
+        return;
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end("{not-valid-json");
+    });
+    try {
+      const chain = mockChain(srv.origin, {
+        flagDispute: async (paymentId, reason) => {
+          disputedWith = { paymentId, reason };
+          return `0x${"44".repeat(32)}`;
+        },
+      });
+      const result = await leashFetch(chain, { url: `${srv.origin}/paid` });
+      assert.equal(result.deliveryVerified, false);
+      assert.equal(result.autoDisputed, true);
+      assert.equal(result.disputeTx, `0x${"44".repeat(32)}`);
+      assert.match(String(result.deliveryReceipt), /^0x[0-9a-f]{64}$/);
+      assert.equal(disputedWith?.paymentId, `0x${"ab".repeat(32)}`);
+      assert.match(String(disputedWith?.reason), /malformed JSON/i);
+    } finally {
+      await srv.close();
+    }
+  });
+});

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter shared build && pnpm --filter mcp build && pnpm --filter mcp test",
     "build": "pnpm -r build"
   },
   "devDependencies": {

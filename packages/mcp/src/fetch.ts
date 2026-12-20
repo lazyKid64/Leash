@@ -313,7 +313,7 @@ export async function leashSimulate(chain: Chain, args: FetchArgs): Promise<Reco
   };
 }
 
-function verifyDelivery(res: Response, bodyText: string): string | null {
+export function verifyDelivery(res: Response, bodyText: string): string | null {
   if (!res.ok) return `Seller returned HTTP ${res.status} after payment`;
   if (bodyText.trim().length === 0) return "Seller returned an empty body after payment";
   const ct = res.headers.get("content-type") ?? "";
@@ -403,7 +403,7 @@ function safeDecode(header: string): unknown {
   }
 }
 
-function isBlockedHost(hostname: string): boolean {
+export function isBlockedHost(hostname: string): boolean {
   const h = hostname.toLowerCase();
   const bare = h.startsWith("[") && h.endsWith("]") ? h.slice(1, -1) : h;
   if (

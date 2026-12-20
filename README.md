@@ -284,7 +284,8 @@ More detail is in [`packages/mcp/README.md`](packages/mcp/README.md).
 ## Checks
 
 ```sh
-cd contracts && forge test          # unit, invariant, attack and (with BASE_SEPOLIA_RPC) fork tests
+cd contracts && forge test          # 190 unit, invariant, attack & (with BASE_SEPOLIA_RPC) fork tests
+pnpm test                           # 10 offchain MCP security tests (SSRF, redirects, KYT, delivery receipts)
 pnpm -r typecheck
 node scripts/e2e/run.ts             # end-to-end on Base Sepolia; you approve two payments on your phone
 ```

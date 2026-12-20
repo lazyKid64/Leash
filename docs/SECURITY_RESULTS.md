@@ -4,13 +4,14 @@ Real numbers from runs on 2026-12-05 (Foundry 1.10.1, solc 0.8.28, Slither 0.11.
 
 ## Tests
 
-`forge test --no-match-path "test/fork/*"` (local run on 2026-12-19):
+`forge test --no-match-path "test/fork/*"` (local run on 2026-12-20):
 
-- **184 tests passed, 0 failed, 0 skipped**, across 16 suites.
-- Unit: 167 tests in 14 files (tasks, authorize checks, approvals, breaker, settle and release, owner tighten, delayed changes, agents, withdrawals, disputes, factory, auth-capture, gasless & governance, session & intent). The auth-capture tests run against the real commerce-payments `AuthCaptureEscrow` and `ERC3009PaymentCollector` source.
+- **190 tests passed, 0 failed, 0 skipped**, across 16 suites.
+- Unit: 173 tests in 14 files (tasks, authorize checks, approvals, breaker, settle and release, owner tighten, delayed changes, agents, withdrawals, disputes, factory, auth-capture, gasless & governance, session & intent — including 8 `LeashSession` & intent security tests). The auth-capture tests run against the real commerce-payments `AuthCaptureEscrow` and `ERC3009PaymentCollector` source.
 - Attacks: 16 of 16 passed, including a redirected escrow receiver, a wrong operator, fee injection and an over-long hold.
 - Fork (`test/fork/Settlement.t.sol`, Base Sepolia): 2 passed in the prior run with `BASE_SEPOLIA_RPC` set (not re-run locally without RPC).
 - Invariants: 1 suite (Forge reports the 12 `invariant_` functions as one test in the total).
+- Offchain MCP security (`pnpm test` → `packages/mcp/test/security.test.mjs`): **10 passed, 0 failed** (IPv4/IPv6/production SSRF blocking, `302` redirect blocking, `leash_simulate` SSRF guards, unlisted origin refusal, KYT `high`-risk block, `POST` body `resourceHash` + `intent` preservation on retry, `verifyDelivery`, and auto-dispute + `deliveryReceipt` on malformed JSON).
 
 ## Invariants
 

@@ -68,7 +68,7 @@ export default function LeashLanding() {
                     NEW
                   </span>
                   <span className="px-2.5 py-0.5 text-[13.5px] leading-snug">
-                    12/12 fuzzed invariants &amp; 184 Foundry tests verified on Base Sepolia
+                    12/12 fuzzed invariants, 190 Foundry &amp; 10 MCP security tests verified
                   </span>
                   <span className="flex items-center border-l border-[#0b43a2]/15 px-2 text-[#0b43a2]">
                     →
