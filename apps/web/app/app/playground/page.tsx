@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { PageHeader, Pill, Primary, Secondary } from "@/components/ui/bits";
+import { LiveAttackGraph, type AttackGraphCounts } from "@/components/ui/LiveAttackGraph";
 import type { Status } from "@/lib/status";
 
 interface SimLog {
@@ -178,6 +179,24 @@ export default function PlaygroundPage() {
     }
   }
 
+  const counts: AttackGraphCounts = logs.reduce<AttackGraphCounts>(
+    (acc, l) => {
+      if (l.code.startsWith("PRICE_ABOVE_QUOTE")) acc.priceBlocks += 1;
+      if (
+        l.code.startsWith("PAYEE_NOT_ALLOWED") ||
+        l.code.startsWith("FROZEN") ||
+        l.code.startsWith("OVER_BUDGET")
+      ) {
+        acc.allowlistOrBreakerBlocks += 1;
+      }
+      if (l.code === "NEEDS_APPROVAL" || l.code === "REJECTED") acc.escalations += 1;
+      if (l.code === "AUTHORIZED") acc.paid += 1;
+      if (l.status === "Blocked") acc.totalBlocked += 1;
+      return acc;
+    },
+    { priceBlocks: 0, allowlistOrBreakerBlocks: 0, escalations: 0, paid: 0, totalBlocked: 0 },
+  );
+
   return (
     <>
       <PageHeader
@@ -201,6 +220,8 @@ export default function PlaygroundPage() {
         />
         <Stat label="Decisions logged" value={String(logs.length)} note="authorized, waiting & blocked" />
       </div>
+
+      <LiveAttackGraph latest={logs[0]} counts={counts} paused={paused} blocks={blocks} />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <section className="flex flex-col gap-3 rounded-xl border border-white/10 bg-[#0B0C10] p-5">
