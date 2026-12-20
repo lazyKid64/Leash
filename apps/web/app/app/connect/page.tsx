@@ -98,7 +98,7 @@ function Connect({ vault }: { vault: Address }) {
             <div className="flex flex-wrap gap-2">
               {AGENTS.map((a) => (
                 <button key={a.id} type="button" onClick={() => { setAgent(a.id); setCopied(false); }}
-                  className={`cursor-pointer rounded-full border px-4 py-2.5 text-sm font-semibold ${a.id === agent ? "border-teal bg-teal text-white" : "border-line-2 bg-white text-ink-2"}`}>
+                  className={`cursor-pointer rounded-md border px-4 py-2 font-mono text-[12px] font-medium transition-colors ${a.id === agent ? "border-[#2C4CFD] bg-[#2C4CFD] text-white" : "border-white/10 bg-[#06070B] text-white/65 hover:border-white/25 hover:text-white"}`}>
                   {a.label}
                 </button>
               ))}
@@ -107,7 +107,7 @@ function Connect({ vault }: { vault: Address }) {
           <Card>
             <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal">2 · Pick the task it works on</span>
             <select aria-label="Task" value={task?.taskId ?? ""} onChange={(e) => { setTaskId(e.target.value); setCopied(false); }}
-              className="max-w-[520px] rounded-[10px] border border-line-2 bg-white px-3 py-[11px] text-sm">
+              className="max-w-[520px] rounded-lg border border-white/15 bg-[#06070B] px-3 py-[11px] text-sm text-white">
               {open.length === 0 && <option value="">No open tasks yet</option>}
               {open.map((t) => (
                 <option key={t.id} value={t.taskId}>{t.name} · {fmt(t.budget)} budget</option>
@@ -118,16 +118,16 @@ function Connect({ vault }: { vault: Address }) {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal">3 · Paste this into {file}</span>
               <button type="button" onClick={() => { void navigator.clipboard.writeText(text); setCopied(true); }}
-                className="cursor-pointer rounded-[10px] border-0 bg-teal px-3.5 py-[9px] text-[13px] font-semibold text-white">
+                className="cursor-pointer rounded-lg border border-[#2C4CFD]/60 bg-[#2C4CFD] px-3.5 py-2 text-[12.5px] font-medium text-white hover:bg-[#3d5dfe]">
                 {copied ? "Copied ✓" : "Copy"}
               </button>
             </div>
-            <pre className="m-0 overflow-x-auto whitespace-pre rounded-xl bg-ink p-[18px] text-[13px] leading-relaxed text-teal-wash">{text}</pre>
-            <span className="text-xs text-sub">
+            <pre className="m-0 overflow-x-auto whitespace-pre rounded-xl border border-white/10 bg-[#06070B] p-[18px] font-mono text-[12.5px] leading-relaxed text-[#D7E3FF]">{text}</pre>
+            <span className="text-xs text-[#7E8CA8]">
               Replace {AGENT_KEY} with the agent&apos;s private key on the machine that runs the agent. Leash never sees or stores it.
             </span>
-            <div className="flex items-start gap-2.5 rounded-[10px] bg-teal-wash px-3.5 py-3">
-              <span className="text-[13px] leading-normal text-teal-dark">
+            <div className="flex items-start gap-2.5 rounded-lg border border-[#2C4CFD]/35 bg-[#0B43A2]/22 px-3.5 py-3">
+              <span className="text-[13px] leading-normal text-[#D7E5FF]">
                 This key can only ask the vault to approve a payment. If it leaks, the most anyone can spend is this task&apos;s budget, at your prices, and only to the sellers you approved.
               </span>
             </div>
@@ -149,10 +149,10 @@ function Connect({ vault }: { vault: Address }) {
               </div>
             ))}
           </Card>
-          <section className="flex flex-col gap-2.5 rounded-[14px] bg-ink px-5 py-[18px] text-teal-wash">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal-light">Not included, by design</span>
+          <section className="flex flex-col gap-2.5 rounded-xl border border-white/10 bg-[#07080D] px-5 py-[18px] text-white">
+            <span className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#6F8BFF]">Not included, by design</span>
             {LOCKED.map((l) => (
-              <span key={l} className="flex items-center gap-2 text-[13px]"><span className="text-[#FCA5A5]">✕</span>{l}</span>
+              <span key={l} className="flex items-center gap-2 text-[13px] text-[#B8C4DC]"><span className="text-[#FF8A65]">✕</span>{l}</span>
             ))}
           </section>
         </section>

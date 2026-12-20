@@ -1,320 +1,381 @@
-import { Anton, Martian_Mono } from "next/font/google";
+import { Geist_Mono, Inter_Tight } from "next/font/google";
 import Link from "next/link";
 import { deployments } from "shared";
-import { HalftoneWordmark } from "@/components/HalftoneWordmark";
 import { Logo } from "@/components/Logo";
-import { RibbonBackground } from "@/components/RibbonBackground";
-import { LandingMotion } from "@/components/landing/LandingMotion";
-import { LiquidLogo } from "@/components/landing/LiquidLogo";
-import { ReceiptGlobe } from "@/components/landing/ReceiptGlobe";
-import { ReceiptArt, StepArt } from "@/components/landing/StepArt";
-import { SdkShowcase } from "@/components/landing/SdkShowcase";
-import { ThreeLocks } from "@/components/landing/ThreeLocks";
-import { Words, rev } from "@/components/landing/Words";
-import "./landing.css";
+import { AboutWireframeGlobe, HeroParticleMountain, LeashButton } from "@/components/landing/LeashCanvas";
+import {
+  AttackSurfaceSection,
+  DeployTiersSection,
+  FaqSection,
+  GuardrailsSection,
+  IntegrationsSection,
+  PlatformSection,
+  ProofSection,
+  LeashNav,
+} from "@/components/landing/LeashSections";
+
+const interTight = Inter_Tight({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-inter-tight" });
+const geistMono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-geist-mono" });
 
 const REPO = "https://github.com/lazyKid64/Leash";
 const factory = deployments.baseSepolia.factory;
 
-const steps = [
-  { n: "01", t: "Set a task budget", d: "Tell Leash what the agent may spend on this task, which sellers it can pay, and when the budget expires.", mark: "Budget · sellers · expiry" },
-  { n: "02", t: "The agent asks the vault", d: "Before every paid request the agent calls the vault with the seller, the amount and the site it came from.", mark: "authorize()" },
-  { n: "03", t: "Six checks, in order", d: "Frozen, task inactive, seller not allowed, price above quote, over budget, over the daily cap. Any failure blocks it, with the reason logged.", mark: "6 checks onchain" },
-  { n: "04", t: "You approve the big ones", d: "Payments over your threshold, to a new seller, or too fast wait for a fingerprint on your phone. Ignore it and it expires: no money moves.", mark: "Expires in 300 s" },
-  { n: "05", t: "The seller is paid once", d: "The vault approves one exact USDC authorisation for that seller and amount. It works once and stops working within ten minutes.", mark: "EIP-3009 · ERC-1271" },
-  { n: "06", t: "Storms trip the breaker", d: "Three blocked attempts within five minutes pause the task, or cut off the one seller behind them.", mark: "3 blocks · 300 s" },
-];
-
-const heroMeta = ["Base Sepolia", "USDC", "EIP-3009", "ERC-1271", "LeashSession", "AP2 Intent", "x402", "KYT"];
-
-const guardrails = [
-  {
-    tag: "Zero-ETH Agents",
-    title: "Gasless EIP-712 Execution",
-    body: "Agents sign Authorize, AuthorizeEscrow, and FlagDispute offchain while the keeper relays them onchain—no ETH needed on the agent key.",
-  },
-  {
-    tag: "Sub-Second Speed",
-    title: "LeashSession Micro-Payments",
-    body: "Open a capped session once, then stream offchain EIP-712 cumulative vouchers in milliseconds—settled onchain in a single close.",
-  },
-  {
-    tag: "AP2 Intent Binding",
-    title: "Intent Hash & Agent Profiles",
-    body: "Every payment binds an explicit intentHash onchain and tags the agent label, so you always know why funds moved and who spent them.",
-  },
-  {
-    tag: "Pre-Flight & Live Lab",
-    title: "Simulator & Attack Playground",
-    body: "leash_simulate dry-runs eth_call quotes without tripping the breaker, while Attack vs Defend lets you test blocked exploits live.",
-  },
-  {
-    tag: "Shared Intelligence",
-    title: "Cross-Vault KYT Risk Score",
-    body: "Every confirmed dispute and auto-block feeds a global seller risk score, blocking high-risk sellers before a single USDC leaves your vault.",
-  },
-  {
-    tag: "Verified Delivery",
-    title: "Proof-Gated Receipts & Alerts",
-    body: "leash_fetch verifies HTTP/JSON delivery, logs cryptographic receipts, auto-flags bad responses, and pushes passkey approval links to your phone.",
-  },
-];
-
-const cols = [
-  {
-    title: "Product",
-    links: [
-      { label: "How it works", href: "#how" },
-      { label: "Launch app", href: "/app" },
-      { label: "Ledger", href: "/app/ledger" },
-    ],
-  },
-  {
-    title: "Security",
-    links: [
-      { label: "Base Sepolia testnet", href: "#contracts" },
-      { label: `${factory.slice(0, 6)}…${factory.slice(-4)}`, href: `https://sepolia.basescan.org/address/${factory}` },
-      { label: "GitHub", href: REPO },
-    ],
-  },
-];
-
-// Landing type: Anton for display, Martian Mono for every label. Body text keeps the app font (font-mono).
-const anton = Anton({ subsets: ["latin"], weight: "400", variable: "--font-anton" });
-const martian = Martian_Mono({ subsets: ["latin"], weight: "400", variable: "--font-martian" });
-
-const caps = "lm-mono";
-
-export default function Landing() {
+function DottedDivider() {
   return (
-    <div className={`w-full overflow-x-clip bg-bg text-ink ${anton.variable} ${martian.variable}`}>
-      <LandingMotion />
-      <header className={`bg-ink text-[10.5px] leading-[1.75] text-teal-wash ${caps}`}>
-        <div className="flex flex-wrap items-center justify-between gap-6 border-b-[0.5px] border-[rgba(230,244,241,0.16)] px-5 pb-4 pt-[22px] sm:px-11">
-          <a href="#top" className="flex items-center gap-3 text-teal-wash hover:text-teal-wash">
-            <Logo size={30} light />
-            <span className="flex flex-col">
-              <strong className="font-medium">Leash</strong>
-              <span className="opacity-60">Spending limits for AI agents</span>
-            </span>
-          </a>
-          <nav aria-label="Main" className="flex flex-wrap items-center gap-x-8 gap-y-2">
-            <a href="#how" className="text-teal-wash opacity-85 hover:text-teal-wash">How it works</a>
-            <a href="#sdk" className="text-teal-wash opacity-85 hover:text-teal-wash">SDK</a>
-            <Link href="/app/playground" className="text-teal-wash opacity-85 hover:text-teal-wash">Playground</Link>
-            <Link href="/app/security" className="text-teal-wash opacity-85 hover:text-teal-wash">Security</Link>
-            <Link href="/docs" className="text-teal-wash opacity-85 hover:text-teal-wash">Docs</Link>
-            <Link href="/app" className="border-b border-teal-light pb-0.5 text-teal-light hover:text-teal-light">Launch app ↗</Link>
-          </nav>
-        </div>
-      </header>
+    <div
+      aria-hidden="true"
+      className="h-11 border-t border-white/10"
+      style={{
+        backgroundImage: "radial-gradient(rgba(255,255,255,0.13) 1px, transparent 1px)",
+        backgroundSize: "10px 10px",
+      }}
+    />
+  );
+}
 
-      <section id="top" data-stage="hero" className="lm-stage lm-hero border-b border-line bg-bg">
-        <div className="lm-pin">
-          <RibbonBackground className="z-0" />
-          <div className="relative mx-auto box-border flex h-full max-w-[1240px] items-center px-5 sm:px-8">
-            <div className="lm-hero-type mx-auto flex w-full flex-col items-center gap-6 text-center">
-              <span {...rev(0)} className={`self-center rounded-full bg-[#CCFBF1] px-3 py-1.5 text-[10.5px] text-teal-dark ${caps}`}>
-                Spending limits for AI agents, enforced onchain
-              </span>
-              <h1 className="lm-display m-0 flex w-full flex-col items-center text-ink" style={{ textShadow: "0 0 10px #F6FAF9, 0 0 24px #F6FAF9" }}>
-                <span className="lm-poster lm-poster-top">
-                  <Words text="Give your AI agent a budget," />
-                </span>
-                <span className="lm-poster lm-poster-main text-teal">
-                  <Words start={6} text="not your wallet." />
-                </span>
-              </h1>
-              <p
-                className="m-0 max-w-[56ch] font-mono text-[14px] italic leading-[1.75] text-ink-2 [text-wrap:pretty] sm:text-base"
-                style={{ textShadow: "0 0 10px #F6FAF9, 0 0 20px #F6FAF9" }}
-              >
-                <Words
-                  start={9}
-                  text="Set a budget for each task. Approve the big payments from your phone. Every payment is checked by the wallet itself, so even a hacked agent cannot overspend."
-                />
-              </p>
-              <div className="flex flex-wrap justify-center gap-3">
-                <Link {...rev(6, 80)} href="/app" className={`lm-chip-btn flex items-center gap-2.5 rounded-xl px-5 py-3.5 text-[11px] ${caps}`}>
-                  <span aria-hidden="true" className="lm-chip-dot" />
-                  Get started
+export default function LeashLanding() {
+  return (
+    <div
+      id="top"
+      className={`min-h-screen bg-[#010101] text-white antialiased ${interTight.variable} ${geistMono.variable}`}
+      style={{ fontFamily: "var(--font-inter-tight), Inter, sans-serif" }}
+    >
+      <LeashNav />
+
+      {/* Outer 48px vertical rail columns flanking the inner bordered architectural grid */}
+      <div className="mx-auto max-w-[1710px] px-3 lg:px-12">
+        <div className="border-x border-white/10">
+          <main>
+            {/* 1. HERO */}
+            <section className="relative flex min-h-[100svh] items-end overflow-hidden bg-[#000000] pt-16">
+              <HeroParticleMountain />
+              {/* Cobalt-blue bottom glow overlay */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background: "linear-gradient(180deg, rgba(11,67,162,0) 56%, rgba(11,67,162,0.72) 84%, #0b43a2 100%)",
+                }}
+              />
+
+              <div className="relative z-10 w-full max-w-[820px] px-5 pb-12 lg:px-10 lg:pb-14">
+                {/* Exact announcement pill with separated arrow segment */}
+                <Link
+                  href="/app/security"
+                  className="inline-flex items-stretch overflow-hidden rounded-[5px] bg-white p-[2px] text-[13px] font-medium text-[#0b43a2] shadow-[0_8px_28px_rgba(0,0,0,0.45)] transition-transform hover:-translate-y-0.5 hover:text-[#0b43a2]"
+                >
+                  <span className="flex items-center rounded-[3px] bg-[#0b43a2] px-2 py-0.5 font-mono text-[11px] font-medium uppercase text-white">
+                    NEW
+                  </span>
+                  <span className="px-2.5 py-0.5 text-[13.5px] leading-snug">
+                    12/12 fuzzed invariants &amp; 184 Foundry tests verified on Base Sepolia
+                  </span>
+                  <span className="flex items-center border-l border-[#0b43a2]/15 px-2 text-[#0b43a2]">
+                    →
+                  </span>
                 </Link>
-                <Link {...rev(7, 80)} href="/docs" className={`lm-chip-btn flex items-center gap-2.5 rounded-xl px-5 py-3.5 text-[11px] ${caps}`}>
-                  <span aria-hidden="true" className="lm-chip-dot" />
-                  Read the docs
-                </Link>
-              </div>
-            </div>
-          </div>
-          <ul className="lm-hero-meta lm-label absolute inset-x-0 bottom-0 m-0 flex list-none flex-wrap justify-center gap-x-8 gap-y-2 border-t border-line px-5 py-4 text-sub sm:justify-between sm:px-11">
-            {heroMeta.map((m, i) => (
-              <li key={m} {...rev(i, 70)}>{m}</li>
-            ))}
-          </ul>
-        </div>
-      </section>
 
-      <section data-stage="manifesto" className="lm-stage lm-manifesto bg-bg">
-        <div className="lm-pin flex items-center">
-          <div className="box-border w-full px-5 sm:px-8">
-            <span {...rev(0)} className="lm-label mb-8 block text-teal">The rule</span>
-            <div className="flex items-center">
-              <p className="lm-manifesto-line lm-display m-0 w-max shrink-0 whitespace-nowrap tracking-[-0.02em]">
-                <span className="lm-manifesto-base block"><span className="block">Your <span className="lm-agent">agent</span> can only</span><span className="block">ask. The wallet</span><span className="block">decides, every time.</span></span>
-                <span aria-hidden="true" className="lm-manifesto-fill block"><span className="block">Your <span className="lm-agent">agent</span> can only</span><span className="block">ask. The wallet</span><span className="block">decides, every time.</span></span>
-              </p>
-              <div className="lm-liquid-slot hidden flex-1 justify-center md:flex">
-                <LiquidLogo className="lm-liquid" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+                <h1
+                  className="mt-5 font-normal text-white"
+                  style={{ fontSize: "clamp(2.75rem, 4.75vw, 4.25rem)", lineHeight: 1.07, letterSpacing: "-0.025em" }}
+                >
+                  Onchain Guardrails
+                  <br />
+                  For Autonomous Agents
+                </h1>
 
-      <section id="how" data-stage="rail" className="lm-stage lm-rail bg-bg">
-        <div className="lm-pin flex flex-col justify-center gap-8">
-          <div className="mx-auto box-border flex w-full max-w-[1240px] flex-wrap items-end justify-between gap-4 px-5 sm:px-8">
-            <h2 className="lm-display m-0 text-[clamp(44px,5vw,64px)] tracking-[-0.02em] text-ink">
-              <Words text="How it works" />
-            </h2>
-            <span {...rev(1)} className="lm-label text-sub">Scroll to walk the path of one payment →</span>
-          </div>
-          <div className="px-5 sm:px-8">
-            <div data-rail-track className="lm-rail-track">
-              {steps.map((s, i) => (
-                <article key={s.n} {...rev(i, 90)} className="lm-card flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
-                  <div className="lm-glass h-[clamp(110px,24svh,200px)] overflow-hidden rounded-xl">
-                    <StepArt step={i} />
-                  </div>
-                  <span {...rev(i + 1, 90)} className="lm-label text-teal">{s.n}</span>
-                  <h3 {...rev(i + 2, 90)} className="lm-display m-0 text-[28px] tracking-[-0.02em]">{s.t}</h3>
-                  <p {...rev(i + 3, 90)} className="m-0 font-mono text-[14px] leading-[1.6] text-ink-2">{s.d}</p>
-                  <span {...rev(i + 4, 90)} className="lm-label mt-auto border-t border-line pt-3 text-teal">{s.mark}</span>
-                </article>
-              ))}
-            </div>
-          </div>
-          <div className="mx-auto box-border w-full max-w-[1240px] px-5 sm:px-8">
-            <div className="lm-meter"><span /></div>
-          </div>
-        </div>
-      </section>
+                <p
+                  className="mt-4 max-w-[600px] text-[16px] leading-[1.45] text-[#9fc7ff]"
+                  style={{ textShadow: "0 2px 4px rgba(0,0,0,0.5)" }}
+                >
+                  Leash enforces USDC budgets, seller allowlists, and passkey approvals onchain — securing agent payments with zero-ETH *BySig, sub-second LeashSession vouchers, and AP2 intentHash.
+                </p>
 
-      <section data-stage="receipt" className="lm-stage lm-receipt bg-ink text-teal-wash">
-        <div className="lm-pin">
-          <ReceiptGlobe />
-          <div className="relative mx-auto box-border grid h-full max-w-[1240px] grid-cols-1 content-center items-center gap-6 px-5 md:gap-10 sm:px-8 md:grid-cols-2">
-            <div className="lm-receipt-copy flex flex-col gap-6">
-              <span {...rev(0)} className="lm-label text-teal-light">One payment, start to finish</span>
-              <h2 className="lm-display m-0 text-[clamp(38px,5.6vw,80px)] tracking-[-0.02em]">
-                <Words text="Every payment leaves a receipt." />
-              </h2>
-              <p className="m-0 hidden max-w-[46ch] font-mono text-[15px] leading-[1.75] opacity-75 md:block">
-                <Words start={5} text="The vault logs each request, check, signature and settlement onchain, so the ledger you read is the one the contract keeps." />
-              </p>
-              <ol className="m-0 flex list-none flex-wrap gap-2 p-0">
-                {["Asked", "Checked", "Signed", "Collected", "Settled"].map((c, i) => (
-                  <li key={c} data-cue={i} {...rev(i, 70)} className={`lm-cue lm-label flex items-center gap-2 rounded-md px-3 py-2`}>
-                    <span className="lm-dot inline-block rounded-full" />
-                    {c}
-                  </li>
-                ))}
-              </ol>
-              <div className="flex flex-col gap-2">
-                <div className="lm-meter"><span /></div>
-                <span data-status aria-live="polite" className="lm-label text-teal-light">Agent calls authorize(task 1, ClimaAPI, 0.10 USDC)</span>
-              </div>
-            </div>
-            <div className="flex justify-center">
-              <div className="lm-paper relative aspect-[3/4] w-full max-w-[min(360px,40svh)] md:max-w-[360px] rounded-2xl border-[1.5px] border-ink bg-white/90 text-ink backdrop-blur-xl">
-                <div className="flex h-full flex-col overflow-hidden rounded-2xl">
-                  <div className="border-b border-line px-5 pb-4 pt-5">
-                    <span className="lm-label block text-sub">Leash · payment receipt</span>
-                    <strong className="lm-display mt-2 block text-[48px] tracking-[-0.02em]">ClimaAPI</strong>
-                    <span className="lm-label mt-2 block text-teal">0.10 USDC · GET /forecast</span>
-                  </div>
-                  <div className="relative min-h-0 flex-1 border-b border-line">
-                    <div className="lm-glass absolute inset-3 overflow-hidden rounded-xl">
-                      <ReceiptArt />
-                    </div>
-                    <span aria-hidden="true" className="lm-perf" />
-                  </div>
-                  <dl className="lm-paper-tail lm-label m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 px-5 pb-8 pt-4">
-                    <dt className="text-sub">Checks</dt>
-                    <dd data-val="checks" data-pending="" className="lm-val m-0 text-right text-teal">pending</dd>
-                    <dt className="text-sub">Signature</dt>
-                    <dd data-val="sig" data-pending="" className="lm-val m-0 text-right text-teal">pending</dd>
-                    <dt className="text-sub">Status</dt>
-                    <dd data-val="status" data-pending="" className="lm-val m-0 text-right text-teal">pending</dd>
-                  </dl>
+                <div className="mt-7 flex flex-wrap items-center gap-3">
+                  <LeashButton href="/app/playground" variant="primary">
+                    Try Attack Playground
+                  </LeashButton>
+                  <LeashButton href="/app/live" variant="secondary">
+                    Explore Live View
+                  </LeashButton>
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
+            </section>
 
-      <section data-stage="band" className="lm-stage lm-band bg-bg">
-        <div className="lm-pin flex items-center">
-          <div className="lm-band-bg">
-            <RibbonBackground className="z-0" />
-          </div>
-          <div className="relative w-full">
-            <ThreeLocks />
-          </div>
-        </div>
-      </section>
+            {/* 2. ABOUT */}
+            <section
+              id="about"
+              className="relative overflow-hidden border-t border-white/10 px-5 py-20 lg:px-10"
+              style={{
+                background:
+                  "linear-gradient(to bottom, #0b43a2 0%, rgba(11,67,162,0.55) 22%, rgba(11,67,162,0.16) 48%, rgba(1,1,1,0) 76%)",
+              }}
+            >
+              <div className="grid items-center gap-12 lg:grid-cols-[0.95fr_1.05fr]">
+                <div>
+                  <span className="inline-block rounded bg-[#0b43a2] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-white">
+                    About Leash
+                  </span>
+                  <h2
+                    className="mt-5 text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl"
+                    style={{ lineHeight: 1.07 }}
+                  >
+                    Security that moves as fast as the agents it guards
+                  </h2>
+                  <p className="mt-5 max-w-[48ch] text-[15px] leading-relaxed text-[#9fc7ff]">
+                    An agent that can pay needs a key that can pay. With a plain wallet key, a single prompt injection or leaked secret drains every dollar instantly.
+                  </p>
+                  <p className="mt-3.5 max-w-[48ch] text-[15px] leading-relaxed text-white/75">
+                    Leash puts your USDC inside an owner-controlled ERC-1271 vault. The agent key can only ask; the contract runs six ordered checks and builds every EIP-3009 transfer itself.
+                  </p>
 
-      <section className="border-t border-line bg-bg px-5 py-20 sm:px-8">
-        <div className="mx-auto max-w-[1240px]">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span className="lm-label block text-teal">Beyond basic limits</span>
-              <h2 className="lm-display m-0 mt-2 text-[clamp(36px,4.5vw,56px)] tracking-[-0.02em] text-ink">
-                Built for autonomous agents
+                  {/* 3-column hairline box with 3-line descriptions */}
+                  <div className="mt-8 grid max-w-[540px] divide-y divide-white/15 border border-white/15 bg-[#010101]/55 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                    <div className="p-4">
+                      <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-white">Check</div>
+                      <p className="mt-2 text-[12px] leading-[1.55] text-white/60">
+                        Verify task budget, daily cap, seller allowlist, and quote price onchain before signing.
+                      </p>
+                    </div>
+                    <div className="p-4">
+                      <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-white">Escalate</div>
+                      <p className="mt-2 text-[12px] leading-[1.55] text-white/60">
+                        Route over-threshold payments, new sellers, and bursts to your phone passkey.
+                      </p>
+                    </div>
+                    <div className="p-4">
+                      <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#6f8bff]">Contain</div>
+                      <p className="mt-2 text-[12px] leading-[1.55] text-white/60">
+                        Auto-pause tasks after 3 blocked attempts in 5 min so an exploit never lands twice.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Wireframe Globe + Overlapping Vertical-Timeline Stepper & Timestamped Event Stream */}
+                <div className="relative flex min-h-[500px] items-center justify-center">
+                  <AboutWireframeGlobe />
+
+                  {/* Vertical-timeline stepper card */}
+                  <div className="absolute left-0 top-4 w-[285px] rounded-xl border border-white/15 bg-[#0c0e14]/92 p-4 shadow-2xl backdrop-blur-md sm:left-4">
+                    <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                      <span className="flex items-center gap-2 text-[12.5px] font-medium text-white">
+                        <span className="size-2 rounded-full bg-[#3b6bff] shadow-[0_0_8px_#3b6bff]" />
+                        Live vault
+                      </span>
+                      <span className="font-mono text-[10.5px] text-white/45">VAULT-7F4F</span>
+                    </div>
+
+                    <div className="mt-3.5 flex flex-col">
+                      {[
+                        { title: "Intent hashed", sub: "clima.example · ap2-intent", active: true, badge: "running" },
+                        { title: "Policy checked", sub: "6 rules · score 0.98", active: false },
+                        { title: "ERC-1271 signed", sub: "EIP-3009 single-use", active: false },
+                        { title: "x402 settled", sub: "38 ms · $0.10 USDC", active: false },
+                      ].map((step, i, arr) => (
+                        <div key={step.title} className="relative flex gap-3 pb-3.5 last:pb-0">
+                          {i < arr.length - 1 && (
+                            <span aria-hidden="true" className="absolute left-[5px] top-3.5 bottom-0 w-px bg-white/15" />
+                          )}
+                          <span
+                            className={`relative z-10 mt-1 size-[11px] shrink-0 rounded-full border ${
+                              step.active
+                                ? "border-[#6f8bff] bg-[#2c4cfd] shadow-[0_0_10px_rgba(44,76,253,0.9)]"
+                                : "border-white/25 bg-[#0c0e14]"
+                            }`}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={`text-[12px] ${step.active ? "font-medium text-white" : "text-white/55"}`}>
+                                {step.title}
+                              </span>
+                              {step.badge && (
+                                <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9.5px] text-white/80">
+                                  {step.badge}
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-0.5 font-mono text-[10.5px] text-white/40">{step.sub}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Timestamped Event Stream Card */}
+                  <div className="absolute bottom-6 right-0 w-[330px] rounded-xl border border-white/15 bg-[#0c0e14]/92 p-4 shadow-2xl backdrop-blur-md sm:right-2">
+                    <div className="flex items-center justify-between border-b border-white/10 pb-2 text-[12px]">
+                      <span className="font-medium text-white">Event stream</span>
+                      <span className="font-mono text-[10.5px] text-white/45">Base Sepolia</span>
+                    </div>
+                    <div className="mt-2.5 flex flex-col gap-1.5 font-mono text-[10.5px] leading-snug">
+                      <div className="flex gap-2">
+                        <span className="text-white/40">05:04:41</span>
+                        <span className="text-white/85">token exfil blocked · evil.api</span>
+                      </div>
+                      <div className="flex gap-2">
+                        <span className="text-white/40">05:04:39</span>
+                        <span className="text-[#9fc7ff]">ClimaAPI paid → $0.10 USDC</span>
+                      </div>
+                      <div className="flex gap-2">
+                        <span className="text-white/40">05:04:38</span>
+                        <span className="text-white/65">passkey HITL queued · StayData</span>
+                      </div>
+                      <div className="flex gap-2">
+                        <span className="text-white/40">05:04:36</span>
+                        <span className="text-white/55">prompt-injection blocked · code 3</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <DottedDivider />
+            <PlatformSection />
+            <DottedDivider />
+            <AttackSurfaceSection />
+            <DottedDivider />
+            <IntegrationsSection />
+            <DottedDivider />
+            <GuardrailsSection />
+            <DottedDivider />
+            <ProofSection />
+            <DottedDivider />
+            <DeployTiersSection />
+            <DottedDivider />
+            <FaqSection />
+
+            {/* FULL-BLEED COBALT CTA */}
+            <section
+              id="cta"
+              className="flex min-h-[680px] flex-col items-center justify-center px-5 py-24 text-center"
+              style={{
+                background: "linear-gradient(to bottom, rgb(11, 67, 162) 0%, rgba(11, 67, 162, 0.38) 100%)",
+              }}
+            >
+              <span className="inline-block rounded bg-[#2c4cfd] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-white">
+                Get Started
+              </span>
+              <h2
+                className="mt-5 max-w-3xl text-4xl font-normal tracking-[-0.025em] text-white sm:text-6xl"
+                style={{ lineHeight: 1.04 }}
+              >
+                Put a leash on your
+                <br />
+                autonomous agents.
               </h2>
-            </div>
-            <Link href="/docs/how-it-works" className="lm-label text-teal hover:underline">
-              Read the full spec →
-            </Link>
-          </div>
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {guardrails.map((g) => (
-              <article key={g.title} className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-6">
-                <span className="lm-label text-teal">{g.tag}</span>
-                <h3 className="lm-display m-0 text-[26px] tracking-[-0.01em] text-ink" style={{ lineHeight: 1.08 }}>{g.title}</h3>
-                <p className="m-0 font-mono text-[13.5px] leading-[1.65] text-ink-2">{g.body}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+              <p className="mt-4 max-w-[48ch] text-[15px] text-[#d7e5ff]">
+                Deploy your own ERC-1271 vault on Base Sepolia or test live exploits in under 60 seconds.
+              </p>
+              <div className="mt-8 flex flex-wrap justify-center gap-3">
+                <LeashButton href="/app" variant="primary">
+                  Launch Owner App
+                </LeashButton>
+                <LeashButton href="/app/playground" variant="secondary">
+                  Attack vs Defend
+                </LeashButton>
+              </div>
+            </section>
+          </main>
 
-      <SdkShowcase />
+          {/* FOOTER — 5 link columns + emerald normal pill + giant edge-to-edge cropped watermark */}
+          <footer
+            className="relative overflow-hidden border-t border-white/10 px-5 pt-16 lg:px-10"
+            style={{
+              background: "linear-gradient(to bottom, rgba(11, 67, 162, 0.34) 0%, rgba(1, 1, 1, 0) 48%), #010101",
+            }}
+          >
+            <div className="grid gap-10 pb-14 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_1fr_1fr]">
+              <div>
+                <Link href="/" className="inline-flex items-center gap-2 text-white hover:text-white">
+                  <Logo light size={28} />
+                </Link>
+              </div>
 
-      <footer id="contracts" className={`relative isolate h-[460px] overflow-hidden bg-ink text-[10.5px] leading-[1.75] text-teal-wash ${caps}`}>
-        <HalftoneWordmark />
-        <span className="sr-only">leash</span>
-        <div className="relative z-[1] grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-6 px-5 pt-10 sm:px-11">
-          <div className="flex flex-col">
-            <strong className="font-medium">Leash</strong>
-            <span className="opacity-60">©2026</span>
-          </div>
-          {cols.map((col) => (
-            <nav key={col.title} aria-label={col.title} className="flex flex-col">
-              <h3 className="m-0 font-medium opacity-60">{col.title}</h3>
-              {col.links.map((l) => (
-                <a key={l.label} href={l.href} className="text-teal-wash opacity-85 hover:text-teal-wash">
-                  {l.label}
+              <div className="flex flex-col gap-2 text-[12.5px] text-white/65">
+                <span className="mb-1 text-white">Platform</span>
+                <Link href="/app" className="!text-white/60 hover:!text-white">Owner App</Link>
+                <Link href="/app/live" className="!text-white/60 hover:!text-white">Live view</Link>
+                <Link href="/app/playground" className="!text-white/60 hover:!text-white">Attack surface</Link>
+                <Link href="/app/ledger" className="!text-white/60 hover:!text-white">Ledger</Link>
+                <Link href="/app/rules" className="!text-white/60 hover:!text-white">Policy rules</Link>
+                <Link href="/app/security" className="!text-white/60 hover:!text-white">Security &amp; proofs</Link>
+              </div>
+
+              <div className="flex flex-col gap-2 text-[12.5px] text-white/65">
+                <span className="mb-1 text-white">Guardrails</span>
+                <a href="#guardrails" className="!text-white/60 hover:!text-white">Zero-ETH *BySig</a>
+                <a href="#guardrails" className="!text-white/60 hover:!text-white">LeashSession</a>
+                <a href="#guardrails" className="!text-white/60 hover:!text-white">AP2 intentHash</a>
+                <a href="#guardrails" className="!text-white/60 hover:!text-white">Hourly smurfing cap</a>
+                <a href="#guardrails" className="!text-white/60 hover:!text-white">Cross-Vault KYT</a>
+              </div>
+
+              <div className="flex flex-col gap-2 text-[12.5px] text-white/65">
+                <span className="mb-1 text-white">Integrations</span>
+                <Link href="/docs/guides/sdk" className="!text-white/60 hover:!text-white">Vercel AI SDK</Link>
+                <Link href="/docs/guides/sdk" className="!text-white/60 hover:!text-white">OpenAI tools</Link>
+                <Link href="/docs/guides/connect-claude-desktop" className="!text-white/60 hover:!text-white">Claude Desktop</Link>
+                <Link href="/docs/guides/connect-cursor" className="!text-white/60 hover:!text-white">Cursor MCP</Link>
+                <Link href="/app/connect" className="!text-white/60 hover:!text-white">Connect agent</Link>
+              </div>
+
+              <div className="flex flex-col gap-2 text-[12.5px] text-white/65">
+                <span className="mb-1 text-white">Resources</span>
+                <Link href="/docs" className="!text-white/60 hover:!text-white">Documentation</Link>
+                <Link href="/docs/how-it-works" className="!text-white/60 hover:!text-white">How it works</Link>
+                <Link href="/docs/concepts/security-model" className="!text-white/60 hover:!text-white">Security model</Link>
+                <a href="#faq" className="!text-white/60 hover:!text-white">FAQ</a>
+                <span className="mt-4 mb-1 text-white">Legal</span>
+                <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer" className="!text-white/60 hover:!text-white">MIT License</a>
+              </div>
+
+              <div className="flex flex-col gap-2 text-[12.5px] text-white/65">
+                <span className="mb-1 text-white">Contracts</span>
+                <a
+                  href={`https://sepolia.basescan.org/address/${factory}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="whitespace-nowrap !text-white/60 hover:!text-white"
+                >
+                  Factory {factory.slice(0, 6)}…{factory.slice(-4)} ↗
                 </a>
-              ))}
-            </nav>
-          ))}
+                <Link href="/docs/reference/smart-contracts" className="!text-white/60 hover:!text-white">ABI reference</Link>
+                <a href={REPO} target="_blank" rel="noreferrer" className="!text-white/60 hover:!text-white">GitHub ↗</a>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 py-5 text-[12px] text-white/55">
+              <div className="flex flex-wrap items-center gap-4">
+                <span>© 2026 Leash. All rights reserved.</span>
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#0b0c10] px-3 py-1 text-[11px] text-white/85">
+                  <span className="size-1.5 rounded-full bg-[#00d294]" />
+                  All systems normal
+                </span>
+              </div>
+              <div className="flex items-center gap-5 font-mono text-[11px]">
+                <a href={REPO} target="_blank" rel="noreferrer" className="!text-white/60 hover:!text-white">GITHUB</a>
+                <a href="#top" className="!text-white/60 hover:!text-white">BACK TO TOP ↑</a>
+              </div>
+            </div>
+
+            {/* Massive cropped edge-to-edge watermark wordmark */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none -mx-6 -mb-10 select-none overflow-hidden text-center font-medium leading-[0.72] tracking-[-0.055em] lg:-mx-12"
+              style={{
+                fontSize: "clamp(10rem, 32vw, 31rem)",
+                background: "linear-gradient(to bottom, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.06) 82%, rgba(255,255,255,0) 100%)",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+              }}
+            >
+              leash
+            </div>
+          </footer>
         </div>
-        <div data-wordmark-clear className="relative z-[1] mx-5 mt-[30px] flex justify-end border-t-[0.5px] border-[rgba(230,244,241,0.16)] pt-3 sm:mx-11">
-          <a href="#top" className="text-teal-wash opacity-85 hover:text-teal-wash">Back to top ↑</a>
-        </div>
-      </footer>
+      </div>
     </div>
   );
 }

@@ -14,7 +14,7 @@ export default function RulesPage() {
   return <NeedVault>{(vault) => <Rules vault={vault} />}</NeedVault>;
 }
 
-const input = "rounded-lg border border-line-2 bg-white px-2.5 py-1.5 text-sm";
+const input = "rounded-lg border border-white/15 bg-[#06070B] px-2.5 py-1.5 text-sm text-white placeholder:text-white/35 focus:border-[#2C4CFD] focus:outline-none";
 
 function useNow() {
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
@@ -84,7 +84,7 @@ function Rules({ vault }: { vault: Address }) {
           <LimitRow name="Daily cap" note="Across all tasks, per day" value={dailyCap !== undefined ? fmt(dailyCap) : "…"} unit="$" onSave={(v) => setLimit("cap", v)} busy={tx.pending} />
           <LimitRow name="Default approval threshold" note="Tasks can set it lower, never higher" value={defThreshold !== undefined ? fmt(defThreshold) : "…"} unit="$" onSave={(v) => setLimit("threshold", v)} busy={tx.pending} />
           <LimitRow name="Speed limit" note="Payments per minute, per task; more asks you" value={defPerMinute !== undefined ? `${defPerMinute} / min` : "…"} unit="/min" onSave={(v) => setLimit("perMinute", v)} busy={tx.pending} />
-          <span className="rounded-lg bg-[#D1FAE5] px-2.5 py-2 text-xs text-[#065F46]">Tightening applies instantly. Loosening waits 10 minutes.</span>
+          <span className="rounded-lg border border-[#00D294]/30 bg-[#00D294]/12 px-2.5 py-2 text-xs text-[#00D294]">Tightening applies instantly. Loosening waits 10 minutes.</span>
         </Card>
 
         <Blocklist blocked={vaultRow.data?.blockedSellers ?? []} busy={tx.pending}
@@ -97,7 +97,7 @@ function Rules({ vault }: { vault: Address }) {
         <Card>
           <div className="flex items-center justify-between gap-2">
             <h2 className="m-0 text-[17px] font-bold">Price guard</h2>
-            <span className="rounded-md bg-[#D1FAE5] px-2 py-1 text-[11px] font-semibold text-[#065F46]">On</span>
+            <span className="rounded-md border border-[#00D294]/30 bg-[#00D294]/14 px-2 py-1 font-mono text-[11px] font-medium text-[#00D294]">On</span>
           </div>
           <span className="text-[13px] text-ink-2">A cap is not a price. Payments above a seller&apos;s expected price are blocked, even under your limits.</span>
           <div className="overflow-x-auto">
@@ -121,7 +121,7 @@ function Rules({ vault }: { vault: Address }) {
         <Card>
           <div className="flex items-center justify-between gap-2">
             <h2 className="m-0 text-[17px] font-bold">Auto-pause</h2>
-            <span className="rounded-md bg-[#D1FAE5] px-2 py-1 text-[11px] font-semibold text-[#065F46]">Armed</span>
+            <span className="rounded-md border border-[#00D294]/30 bg-[#00D294]/14 px-2 py-1 font-mono text-[11px] font-medium text-[#00D294]">Armed</span>
           </div>
           <span className="text-[15px] leading-loose">
             Pause a task after <b className="text-teal">{breakerBlocks?.toString() ?? "…"}</b> blocked attempts in{" "}
@@ -163,7 +163,7 @@ function LimitRow({ name, note, value, unit, onSave, busy }: { name: string; not
       ) : (
         <div className="flex items-center gap-2.5">
           <span className="text-[15px] font-bold">{value}</span>
-          <button type="button" onClick={() => setEditing(true)} className="cursor-pointer rounded-lg border border-line-2 bg-white px-2.5 py-1.5 text-xs font-semibold text-teal">Edit</button>
+          <button type="button" onClick={() => setEditing(true)} className="cursor-pointer rounded-lg border border-white/15 bg-[#121521] px-2.5 py-1.5 text-xs font-medium text-[#9FC7FF] hover:border-[#2C4CFD] hover:text-white">Edit</button>
         </div>
       )}
     </div>
@@ -183,15 +183,15 @@ function PendingChange({ change, now, busy, onCancel, onExecute }: { change: Cha
   };
   const at = new Date(Number(change.executeAfter) * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   return (
-    <div className="flex flex-wrap items-center gap-3.5 rounded-[14px] border border-[#FCD34D] bg-amber-bg px-[18px] py-3.5">
+    <div className="flex flex-wrap items-center gap-3.5 rounded-xl border border-[#FBBF24]/35 bg-[#FBBF24]/12 px-[18px] py-3.5">
       <div className="flex flex-[1_1_360px] flex-col gap-0.5">
-        <span className="text-sm font-semibold text-[#633806]">Pending change: {label[change.key] ?? change.key} → {value}</span>
-        <span className="text-[13px] text-amber">
+        <span className="text-sm font-medium text-[#FBBF24]">Pending change: {label[change.key] ?? change.key} → {value}</span>
+        <span className="text-[13px] text-[#FDE68A]/85">
           Loosening waits 10 minutes. {due ? "Due now." : `Applies at ${at} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left.`}
         </span>
       </div>
       {due && <Primary onClick={onExecute} disabled={busy}>Execute</Primary>}
-      <button type="button" onClick={onCancel} disabled={busy} className="cursor-pointer rounded-[10px] border border-[#FCD34D] bg-white px-3.5 py-[9px] text-[13px] font-semibold text-amber">Cancel change</button>
+      <button type="button" onClick={onCancel} disabled={busy} className="cursor-pointer rounded-lg border border-[#FBBF24]/40 bg-[#0B0C10] px-3.5 py-2 text-[13px] font-medium text-[#FBBF24]">Cancel change</button>
     </div>
   );
 }
@@ -260,7 +260,7 @@ function Agents({ agents, busy, onRotate, onAdd }: { agents: Record<string, Addr
               <button type="button" disabled={busy || !isAddress(key)} onClick={() => { onRotate(id, key as Address); setRotating(null); }} className="cursor-pointer text-xs font-semibold text-teal">Save</button>
             </span>
           ) : (
-            <button type="button" onClick={() => { setRotating(id); setKey(""); }} className="cursor-pointer rounded-lg border border-line-2 bg-white px-2.5 py-1.5 text-xs font-semibold text-teal">Rotate</button>
+            <button type="button" onClick={() => { setRotating(id); setKey(""); }} className="cursor-pointer rounded-lg border border-white/15 bg-[#121521] px-2.5 py-1.5 text-xs font-medium text-[#9FC7FF] hover:border-[#2C4CFD] hover:text-white">Rotate</button>
           )}
         </div>
       ))}
@@ -276,21 +276,26 @@ function Withdraw({ free, busy, onWithdraw, onWithdrawAll }: { free: bigint | un
   const [amount, setAmount] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   return (
-    <section className="col-span-full flex flex-col justify-between gap-4 rounded-[14px] bg-ink p-5 text-teal-wash md:flex-row md:items-center">
+    <section
+      className="col-span-full flex flex-col justify-between gap-4 rounded-xl border border-[#2C4CFD]/40 p-5 text-white md:flex-row md:items-center"
+      style={{
+        background: "linear-gradient(125deg, rgba(11, 67, 162, 0.45) 0%, #0B0C10 62%, #07080D 100%)",
+      }}
+    >
       <div className="flex flex-col gap-1">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal-light">Withdraw</span>
-        <span className="text-[15px] font-semibold">Money only goes back to your own wallet.</span>
-        <span className="text-[13px] text-[#B8C9C4]">Available (not reserved for open payments): {free !== undefined ? fmt(free) : "…"}</span>
+        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#6F8BFF]">Withdraw</span>
+        <span className="text-[15px] font-medium text-white">Money only goes back to your own wallet.</span>
+        <span className="text-[13px] text-[#9FC7FF]">Available (not reserved for open payments): {free !== undefined ? fmt(free) : "…"}</span>
       </div>
       <div className="flex flex-col gap-2 md:min-w-[360px]">
         <div className="flex gap-2">
-          <input aria-label="Amount to withdraw" className={`${input} flex-1 text-ink`} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="$ amount" />
+          <input aria-label="Amount to withdraw" className={`${input} flex-1`} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="$ amount" />
           <Primary disabled={busy}
             onClick={() => { try { setProblem(null); onWithdraw(toUnits(amount)); } catch (e) { setProblem(e instanceof Error ? e.message : String(e)); } }}>
             Withdraw
           </Primary>
         </div>
-        <button type="button" disabled={busy} onClick={onWithdrawAll} className="cursor-pointer self-start rounded-[10px] border border-[#FCA5A5] bg-transparent px-3.5 py-2 text-[13px] font-semibold text-[#FCA5A5]">
+        <button type="button" disabled={busy} onClick={onWithdrawAll} className="cursor-pointer self-start rounded-lg border border-[#EF4444]/45 bg-[#EF4444]/10 px-3.5 py-2 text-[13px] font-medium text-[#FF8A65] transition-colors hover:bg-[#EF4444]/20">
           Withdraw all and freeze
         </button>
         <ErrorText error={problem} />

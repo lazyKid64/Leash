@@ -12,7 +12,7 @@ import { fmt, toUnits } from "@/lib/money";
 import { useTx } from "@/lib/tx";
 import { useMyVault, useVaultBalance } from "@/lib/vault";
 
-const field = "rounded-[10px] border border-line-2 bg-white px-3 py-[11px] text-sm";
+const field = "rounded-lg border border-white/15 bg-[#06070B] px-3 py-[11px] text-sm text-white placeholder:text-white/35 focus:border-[#2C4CFD] focus:outline-none";
 
 export default function Onboarding() {
   const router = useRouter();
@@ -47,25 +47,25 @@ export default function Onboarding() {
   );
 }
 
-/** Open light-canvas judge & builder hero with light Onchain Policy Engine box. */
+/** Dark cobalt command hero. */
 function WelcomeHero({ onNavigate }: { onNavigate: (href: string) => void }) {
   return (
     <section className="flex flex-col gap-5 pt-1">
       {/* Top status & verification strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white/85 px-4 py-2.5 backdrop-blur-sm">
-        <div className="flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-dark">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0B0C10] px-4 py-2.5">
+        <div className="flex items-center gap-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#9FC7FF]">
           <span className="relative flex size-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal opacity-75" />
-            <span className="relative inline-flex size-2 rounded-full bg-teal" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2C4CFD] opacity-75" />
+            <span className="relative inline-flex size-2 rounded-full bg-[#2C4CFD]" />
           </span>
           <span>Base Sepolia · ERC-1271 + EIP-3009 + x402</span>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-sub">
-          <span className="rounded-md bg-teal-wash px-2 py-0.5 font-bold text-teal-dark">12 / 12 Invariants</span>
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#7E8CA8]">
+          <span className="rounded bg-[#0B43A2]/45 px-2 py-0.5 text-[#9FC7FF]">12 / 12 Invariants</span>
           <span>·</span>
           <span>100% Vault Coverage</span>
           <span>·</span>
-          <span>Slither 0 High</span>
+          <span className="text-[#00D294]">Slither 0 High</span>
         </div>
       </div>
 
@@ -73,7 +73,7 @@ function WelcomeHero({ onNavigate }: { onNavigate: (href: string) => void }) {
       <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1.08fr)]">
         <div className="flex flex-col items-start">
           <h1
-            className="m-0 font-tight font-extrabold uppercase tracking-tight text-ink"
+            className="m-0 font-tight font-extrabold uppercase tracking-tight text-white"
             style={{ fontSize: "clamp(2.4rem, 4.1vw, 3.65rem)", lineHeight: 0.94 }}
           >
             Don&apos;t give agents
@@ -82,47 +82,47 @@ function WelcomeHero({ onNavigate }: { onNavigate: (href: string) => void }) {
             <br />
             them{" "}
             <span
-              className="inline-block text-teal"
+              className="inline-block text-[#4C6BFF]"
               style={{
                 textShadow:
-                  "0 1px 0 #0B5C4E, 0 2px 0 #094D41, 0 3px 0 #073E34, 0 4px 0 #052F27, 0 8px 18px rgba(11, 34, 29, 0.22)",
+                  "0 1px 0 #1E38B8, 0 2px 0 #162B94, 0 3px 0 #102070, 0 4px 0 #0B164F, 0 10px 24px rgba(44, 76, 253, 0.45)",
               }}
             >
               a leash.
             </span>
           </h1>
 
-          <p className="mt-4 max-w-[490px] text-[15px] leading-relaxed text-ink-2">
+          <p className="mt-4 max-w-[490px] text-[15px] leading-relaxed text-[#B8C4DC]">
             Onchain USDC caps, seller allowlists, and passkey escalation—powered by gasless{" "}
-            <code className="text-xs font-semibold text-teal-dark">*BySig</code>, sub-second{" "}
-            <code className="text-xs font-semibold text-teal-dark">LeashSession</code> vouchers, and AP2{" "}
-            <code className="text-xs font-semibold text-teal-dark">intentHash</code>.
+            <code className="font-mono text-xs text-[#9FC7FF]">*BySig</code>, sub-second{" "}
+            <code className="font-mono text-xs text-[#9FC7FF]">LeashSession</code> vouchers, and AP2{" "}
+            <code className="font-mono text-xs text-[#9FC7FF]">intentHash</code>.
           </p>
 
-          {/* Light Onchain Policy Engine box */}
-          <div className="mt-5 w-full max-w-[500px] overflow-hidden rounded-xl border border-line bg-white/90 p-3.5 text-ink shadow-xs backdrop-blur-sm">
-            <div className="mb-2 flex items-center justify-between border-b border-line-3 pb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-teal-dark">
+          {/* Dark cobalt Onchain Policy Engine box */}
+          <div className="mt-5 w-full max-w-[500px] overflow-hidden rounded-xl border border-white/10 bg-[#0B0C10] p-4 text-white">
+            <div className="mb-2.5 flex items-center justify-between border-b border-white/10 pb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[#6F8BFF]">
               <span>Onchain Policy Engine</span>
-              <span className="text-sub">Enforced before USDC moves</span>
+              <span className="text-[#7E8CA8]">Enforced before USDC moves</span>
             </div>
-            <div className="grid gap-1.5 font-mono text-xs">
+            <div className="grid gap-2 font-mono text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-teal-dark">01 · BUDGET</span>
-                <span className="text-ink-2">Task cap · daily limit · hourly smurfing guard</span>
+                <span className="text-[#6F8BFF]">01 · BUDGET</span>
+                <span className="text-[#B8C4DC]">Task cap · daily limit · hourly smurfing guard</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-teal-dark">02 · AUTH</span>
-                <span className="text-ink-2">Zero-ETH *BySig · Passkey I-HITL · Sessions</span>
+                <span className="text-[#6F8BFF]">02 · AUTH</span>
+                <span className="text-[#B8C4DC]">Zero-ETH *BySig · Passkey I-HITL · Sessions</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-teal-dark">03 · DEFEND</span>
-                <span className="text-ink-2">Auto-pause · Cross-vault KYT · SSRF guard</span>
+                <span className="text-[#6F8BFF]">03 · DEFEND</span>
+                <span className="text-[#B8C4DC]">Auto-pause · Cross-vault KYT · SSRF guard</span>
               </div>
             </div>
           </div>
 
           {/* Single-row CTAs matching app-wide Primary & Secondary 3D buttons */}
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <Primary onClick={() => onNavigate("/app/playground")}>
               ⚔ Attack vs Defend
             </Primary>
@@ -133,25 +133,25 @@ function WelcomeHero({ onNavigate }: { onNavigate: (href: string) => void }) {
 
             <Link
               href="/docs/guides/sdk"
-              className="px-2 py-2 text-xs font-bold uppercase tracking-[0.12em] text-teal-dark underline-offset-4 hover:underline"
+              className="px-2 py-2 font-mono text-xs uppercase tracking-[0.12em] !text-[#9FC7FF] underline-offset-4 hover:underline hover:!text-white"
             >
               @leash/sdk ↗
             </Link>
           </div>
         </div>
 
-        {/* Interactive Vault Relay Stage with mint gradient + dot-grid background */}
+        {/* Interactive Vault Relay Stage with dark cobalt gradient + dot-grid background */}
         <div
-          className="relative mx-auto flex w-full max-w-[620px] flex-col overflow-hidden rounded-2xl border border-teal/20 bg-gradient-to-br from-[#F4FBF9] via-[#E8F6F2] to-[#DCF0EA] p-3 shadow-[0_18px_46px_-22px_rgba(11,34,29,0.28)]"
+          className="relative mx-auto flex w-full max-w-[620px] flex-col overflow-hidden rounded-2xl border border-white/10 p-3 shadow-[0_24px_60px_-24px_rgba(11,67,162,0.45)]"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 60% 52%, rgba(20, 184, 166, 0.14), transparent 62%), radial-gradient(rgba(15, 118, 110, 0.16) 1px, transparent 1px), linear-gradient(135deg, #F4FBF9 0%, #E8F6F2 55%, #DCF0EA 100%)",
+              "radial-gradient(circle at 60% 52%, rgba(44, 76, 253, 0.24), transparent 62%), radial-gradient(rgba(159, 199, 255, 0.14) 1px, transparent 1px), linear-gradient(135deg, #0E152B 0%, #090D18 55%, #05070D 100%)",
             backgroundSize: "100% 100%, 18px 18px, 100% 100%",
           }}
         >
-          <div className="mb-1 flex items-center justify-between border-b border-teal/15 px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-sub">
-            <span className="flex items-center gap-1.5 text-teal-dark">
-              <span className="inline-block size-1.5 rounded-full bg-teal" />
+          <div className="mb-1 flex items-center justify-between border-b border-white/10 px-3 pb-2 pt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[#7E8CA8]">
+            <span className="flex items-center gap-1.5 text-[#9FC7FF]">
+              <span className="inline-block size-1.5 rounded-full bg-[#2C4CFD]" />
               Live x402 Relay Simulation
             </span>
             <span>Click FETCH inside →</span>

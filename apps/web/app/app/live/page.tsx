@@ -42,7 +42,7 @@ function Live({ vault }: { vault: Address }) {
           type="button"
           onClick={() => call("freeze")}
           disabled={tx.pending || vaultRow.data?.frozen}
-          className="cursor-pointer rounded-[10px] border-0 bg-red px-[18px] py-[11px] text-sm font-semibold text-white disabled:opacity-50"
+          className="cursor-pointer rounded-lg border border-[#EF4444]/40 bg-[#DC2626] px-[18px] py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#EF4444] disabled:opacity-50"
         >
           {vaultRow.data?.frozen ? "Frozen" : "Freeze agent"}
         </button>
@@ -57,11 +57,11 @@ function Live({ vault }: { vault: Address }) {
       {(approvals.data ?? []).map((a) => (
         <Banner key={a.id} tone="amber" title={`Waiting for you: ${fmt(a.amount)} to ${sellerLabel(a)}`} text={a.reasons.join(" · ")}>
           {demo ? (
-            <button type="button" onClick={() => void tx.send([])} className="cursor-pointer rounded-[10px] border border-[#FCD34D] bg-white px-3.5 py-[9px] text-[13px] font-semibold text-amber">
+            <button type="button" onClick={() => void tx.send([])} className="cursor-pointer rounded-lg border border-[#FBBF24]/40 bg-[#0B0C10] px-3.5 py-2 text-[13px] font-medium text-[#FBBF24]">
               Open approval
             </button>
           ) : (
-            <Link href={`/approve/${a.id}`} className="rounded-[10px] border border-[#FCD34D] bg-white px-3.5 py-[9px] text-[13px] font-semibold text-amber">
+            <Link href={`/approve/${a.id}`} className="rounded-lg border border-[#FBBF24]/40 bg-[#0B0C10] px-3.5 py-2 text-[13px] font-medium !text-[#FBBF24]">
               Open approval
             </Link>
           )}
@@ -82,10 +82,10 @@ function Live({ vault }: { vault: Address }) {
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(180px,100%),1fr))] gap-3.5">
         {totals.map(({ s, count, amount }) => (
-          <div key={s} className="flex flex-col gap-1.5 rounded-[14px] border border-line bg-white px-5 py-4">
-            <span className="text-[11px] uppercase tracking-[0.18em] text-sub">{s} today</span>
-            <span className="text-[28px] font-bold" style={{ color: STATUS_STYLE[s].fg }}>{count}</span>
-            <span className="text-xs text-sub">{fmt(amount)}</span>
+          <div key={s} className="flex flex-col gap-1.5 rounded-xl border border-white/10 bg-[#0B0C10] px-5 py-4">
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#7E8CA8]">{s} today</span>
+            <span className="text-[28px] font-medium tabular-nums" style={{ color: STATUS_STYLE[s].fg }}>{count}</span>
+            <span className="font-mono text-xs text-[#7E8CA8]">{fmt(amount)}</span>
           </div>
         ))}
       </div>
@@ -141,9 +141,9 @@ function TaskBudget({ vault, task, agentLabel }: { vault: Address; task: TaskRow
         <span>{fmt(spent + reserved)} of {fmt(budget)} used</span>
         <span className="text-sub">{fmt(remaining > 0n ? remaining : 0n)} left</span>
       </div>
-      <div className="flex h-2.5 overflow-hidden rounded-full bg-teal-wash" aria-label="Budget used">
-        <div className="h-full bg-teal" style={{ width: `${pct(spent)}%` }} title={`Spent ${fmt(spent)}`} />
-        <div className="h-full bg-teal-light" style={{ width: `${pct(reserved)}%` }} title={`Reserved ${fmt(reserved)}`} />
+      <div className="flex h-2.5 overflow-hidden rounded-full bg-white/10" aria-label="Budget used">
+        <div className="h-full bg-[#2C4CFD]" style={{ width: `${pct(spent)}%` }} title={`Spent ${fmt(spent)}`} />
+        <div className="h-full bg-[#6F8BFF]" style={{ width: `${pct(reserved)}%` }} title={`Reserved ${fmt(reserved)}`} />
       </div>
       <div className="flex gap-4 text-xs text-sub">
         <span><b className="text-teal">■</b> spent {fmt(spent)}</span>
@@ -157,27 +157,30 @@ function TaskBudget({ vault, task, agentLabel }: { vault: Address; task: TaskRow
 function Decision({ row }: { row: ViewRow }) {
   const s = STATUS_STYLE[row.view];
   return (
-    <div className="flex items-center gap-3.5 rounded-xl border bg-white px-4 py-3.5" style={{ borderColor: s.border }}>
-      <span className="min-w-[82px] flex-none rounded-md px-2 py-[5px] text-center text-xs font-semibold" style={{ background: s.bg, color: s.fg }}>
+    <div className="flex items-center gap-3.5 rounded-xl border bg-[#0B0C10] px-4 py-3.5" style={{ borderColor: s.border }}>
+      <span className="min-w-[82px] flex-none rounded-md px-2 py-[5px] text-center font-mono text-[11px] font-medium" style={{ background: s.bg, color: s.fg }}>
         {row.view}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-sm font-semibold">{sellerLabel(row)}</span>
-        <span className="text-[13px] text-sub">{row.why}</span>
-        {row.intent && <span className="text-[11px] text-teal-dark">Intent: {row.intent}</span>}
+        <span className="text-sm font-medium text-white">{sellerLabel(row)}</span>
+        <span className="text-[13px] text-[#7E8CA8]">{row.why}</span>
+        {row.intent && <span className="font-mono text-[11px] text-[#9FC7FF]">Intent: {row.intent}</span>}
       </div>
-      <span className="text-base font-semibold tabular-nums">{fmt(row.amount)}</span>
+      <span className="font-mono text-base font-medium text-white tabular-nums">{fmt(row.amount)}</span>
     </div>
   );
 }
 
 function Banner({ tone, title, text, children }: { tone: "amber" | "red"; title: string; text: string; children: React.ReactNode }) {
-  const c = tone === "amber" ? { bg: "#FEF3C7", border: "#FCD34D", fg: "#92400E" } : { bg: "#FEE2E2", border: "#FCA5A5", fg: "#991B1B" };
+  const c =
+    tone === "amber"
+      ? { bg: "rgba(245,158,11,0.12)", border: "rgba(245,158,11,0.36)", fg: "#FBBF24" }
+      : { bg: "rgba(239,68,68,0.12)", border: "rgba(239,68,68,0.36)", fg: "#FF8A65" };
   return (
-    <div className="flex flex-wrap items-center gap-3.5 rounded-[14px] border px-[18px] py-3.5" style={{ background: c.bg, borderColor: c.border }}>
+    <div className="flex flex-wrap items-center gap-3.5 rounded-xl border px-[18px] py-3.5" style={{ background: c.bg, borderColor: c.border }}>
       <div className="flex flex-[1_1_360px] flex-col gap-0.5">
-        <span className="text-sm font-semibold" style={{ color: c.fg }}>{title}</span>
-        <span className="text-[13px]" style={{ color: c.fg }}>{text}</span>
+        <span className="text-sm font-medium" style={{ color: c.fg }}>{title}</span>
+        <span className="text-[13px] opacity-90" style={{ color: c.fg }}>{text}</span>
       </div>
       {children}
     </div>
@@ -185,6 +188,6 @@ function Banner({ tone, title, text, children }: { tone: "amber" | "red"; title:
 }
 
 function BannerButton(props: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" {...props} className="cursor-pointer rounded-[10px] border border-current bg-white px-3.5 py-[9px] text-[13px] font-semibold text-red disabled:opacity-50" />;
+  return <button type="button" {...props} className="cursor-pointer rounded-lg border border-current bg-[#0B0C10] px-3.5 py-2 text-[13px] font-medium text-[#FF8A65] disabled:opacity-50" />;
 }
 

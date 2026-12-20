@@ -3,7 +3,7 @@ import { use, useEffect, useState } from "react";
 import { isHex, type Hex } from "viem";
 import { useConnection, useReadContract } from "wagmi";
 import { ApprovalStatus, leashVaultAbi } from "shared";
-import { RibbonBackground } from "@/components/RibbonBackground";
+import { Logo } from "@/components/Logo";
 import { ConnectButton, ErrorText } from "@/components/ui/bits";
 import { useApprovalRow, useSellerKyt, useTasks } from "@/lib/indexer";
 import { fmt } from "@/lib/money";
@@ -11,23 +11,30 @@ import { sellerLabel } from "@/lib/rows";
 import { useTx } from "@/lib/tx";
 
 const LOOK = {
-  pending: ["Waiting for you", "#FEF3C7", "#92400E", "#FCD34D"],
-  approved: ["Approved by you", "#D1FAE5", "#065F46", "#6EE7B7"],
-  rejected: ["Rejected", "#FEE2E2", "#991B1B", "#FCA5A5"],
-  expired: ["Expired", "#EEF2F1", "#3D4D48", "#E2ECE9"],
+  pending: ["Waiting for you", "rgba(245,158,11,0.15)", "#FBBF24", "rgba(245,158,11,0.38)"],
+  approved: ["Approved by you", "rgba(0,210,148,0.14)", "#00D294", "rgba(0,210,148,0.35)"],
+  rejected: ["Rejected", "rgba(239,68,68,0.15)", "#FF8A65", "rgba(239,68,68,0.36)"],
+  expired: ["Expired", "rgba(148,163,184,0.14)", "#94A3B8", "rgba(148,163,184,0.28)"],
 } as const;
 
 export default function ApprovePage({ params }: { params: Promise<{ requestId: string }> }) {
   const { requestId } = use(params);
   const valid = isHex(requestId) && requestId.length === 66;
   return (
-    <div className="relative isolate mx-auto box-border flex min-h-screen max-w-[430px] flex-col gap-4 px-5 pb-7 pt-12 text-ink">
-      <RibbonBackground />
-      <div className="flex items-center gap-2.5">
-        <span className="text-lg font-bold">Leash</span>
-        <span className="ml-auto text-[13px] text-sub">Approval request</span>
+    <div className="min-h-screen bg-[#010101] text-white">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 h-[420px]"
+        style={{ background: "radial-gradient(ellipse 70% 55% at 50% -10%, rgba(11,67,162,0.42) 0%, rgba(1,1,1,0) 72%)" }}
+      />
+      <div className="relative isolate mx-auto box-border flex min-h-screen max-w-[430px] flex-col gap-4 px-5 pb-7 pt-12">
+        <div className="flex items-center gap-2.5">
+          <Logo light size={22} />
+          <span className="text-lg font-medium tracking-[-0.02em] text-white">leash</span>
+          <span className="ml-auto font-mono text-[12px] text-[#7E8CA8]">Approval request</span>
+        </div>
+        {valid ? <Request requestId={requestId as Hex} /> : <span className="text-sm text-[#B8C4DC]">This link is not a valid approval request.</span>}
       </div>
-      {valid ? <Request requestId={requestId as Hex} /> : <span className="text-sm">This link is not a valid approval request.</span>}
     </div>
   );
 }
@@ -71,15 +78,15 @@ function Request({ requestId }: { requestId: Hex }) {
 
   return (
     <>
-      <div className="flex flex-col gap-[18px] rounded-[20px] border bg-white p-6" style={{ borderColor: border }}>
+      <div className="flex flex-col gap-[18px] rounded-[20px] border bg-[#0B0C10] p-6 text-white" style={{ borderColor: border }}>
         <div className="flex items-center justify-between">
-          <span className="rounded-md px-2.5 py-[5px] text-xs font-semibold" style={{ background: badgeBg, color: badgeFg }}>{badge}</span>
-          <span className="text-[13px] tabular-nums text-sub">
+          <span className="rounded-md px-2.5 py-[5px] font-mono text-[11px] font-medium" style={{ background: badgeBg, color: badgeFg }}>{badge}</span>
+          <span className="font-mono text-[12px] tabular-nums text-[#7E8CA8]">
             {state === "pending" ? `Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : state === "approved" ? "Approved" : "No money moved"}
           </span>
         </div>
-        <div className="rounded-lg border border-line bg-teal-wash px-3 py-2 text-xs text-teal-dark">
-          <span className="font-semibold">Hardware-isolated approval (I-HITL):</span> Owner passkey only · agent cannot read or sign this channel.
+        <div className="rounded-lg border border-[#2C4CFD]/35 bg-[#0B43A2]/22 px-3 py-2 text-xs text-[#D7E5FF]">
+          <span className="font-medium text-white">Hardware-isolated approval (I-HITL):</span> Owner passkey only · agent cannot read or sign this channel.
         </div>
         <div className="flex flex-col gap-1.5">
           <span className="text-sm text-sub">Your agent wants to pay</span>
@@ -98,12 +105,12 @@ function Request({ requestId }: { requestId: Hex }) {
             <div className="flex justify-between gap-3">
               <span className="text-sub">Global KYT</span>
               <span
-                className={`rounded px-2 py-0.5 text-xs font-semibold ${
+                className={`rounded border px-2 py-0.5 font-mono text-[11px] font-medium ${
                   kyt.data.riskLevel === "high"
-                    ? "bg-[#FEE2E2] text-[#991B1B]"
+                    ? "border-[#EF4444]/40 bg-[#EF4444]/15 text-[#FF8A65]"
                     : kyt.data.riskLevel === "caution"
-                      ? "bg-[#FEF3C7] text-[#92400E]"
-                      : "bg-[#D1FAE5] text-[#065F46]"
+                      ? "border-[#FBBF24]/40 bg-[#FBBF24]/15 text-[#FBBF24]"
+                      : "border-[#00D294]/35 bg-[#00D294]/14 text-[#00D294]"
                 }`}
               >
                 {kyt.data.riskLevel === "clean"
@@ -113,13 +120,13 @@ function Request({ requestId }: { requestId: Hex }) {
             </div>
           )}
         </div>
-        <div className="rounded-xl bg-bg p-3.5 text-sm leading-normal text-ink-2">
-          <span className="font-semibold text-ink">Why it needs you: </span>
+        <div className="rounded-xl border border-white/10 bg-[#06070B] p-3.5 text-sm leading-normal text-[#B8C4DC]">
+          <span className="font-medium text-white">Why it needs you: </span>
           {row.data.reasons.join(" · ")}
         </div>
         {row.data.intent && (
-          <div className="rounded-xl border border-line bg-white p-3.5 text-sm leading-normal text-ink-2">
-            <span className="font-semibold text-ink">Agent intent: </span>
+          <div className="rounded-xl border border-white/10 bg-[#06070B] p-3.5 text-sm leading-normal text-[#B8C4DC]">
+            <span className="font-medium text-white">Agent intent: </span>
             {row.data.intent}
           </div>
         )}
@@ -131,10 +138,10 @@ function Request({ requestId }: { requestId: Hex }) {
             <ConnectButton />
           ) : (
             <>
-              <button type="button" disabled={tx.pending} onClick={() => call("approve")} className="flex h-14 cursor-pointer items-center justify-center gap-2.5 rounded-[14px] border-0 bg-teal text-[17px] font-semibold text-white disabled:opacity-60">
+              <button type="button" disabled={tx.pending} onClick={() => call("approve")} className="flex h-14 cursor-pointer items-center justify-center gap-2.5 rounded-[12px] border border-[#6F8BFF]/60 bg-[#2C4CFD] text-[16px] font-medium text-white shadow-[0_6px_24px_rgba(44,76,253,0.45)] disabled:opacity-60">
                 {tx.pending ? "Confirming…" : "Approve with passkey"}
               </button>
-              <button type="button" disabled={tx.pending} onClick={() => call("reject")} className="h-14 cursor-pointer rounded-[14px] border border-[#FCA5A5] bg-white text-[17px] font-semibold text-red disabled:opacity-60">
+              <button type="button" disabled={tx.pending} onClick={() => call("reject")} className="h-14 cursor-pointer rounded-[12px] border border-[#EF4444]/40 bg-[#0B0C10] text-[16px] font-medium text-[#FF8A65] disabled:opacity-60">
                 Reject
               </button>
             </>

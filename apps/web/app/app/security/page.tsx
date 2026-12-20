@@ -37,8 +37,8 @@ const INVARIANTS = [
   ["Money leaves only two ways", "An approved payment, or a withdrawal to you"],
 ];
 
-const OK = ["Covered", "#D1FAE5", "#065F46"];
-const TESTING = ["Testing only", "#FEF3C7", "#92400E"];
+const OK = ["Covered", "rgba(0, 210, 148, 0.14)", "#00D294"];
+const TESTING = ["Testing only", "rgba(245, 158, 11, 0.15)", "#FBBF24"];
 const THREATS: [string, string, string[]][] = [
   ["Prompt injection", "Rules live in the contract; the agent key can only ask for allowed payments", OK],
   ["Leaked agent key", "Damage capped at the task budget, at your prices; rotate in one tap", OK],
@@ -81,34 +81,34 @@ export default function SecurityPage() {
   return (
     <>
       <PageHeader title="Security" sub="Proof, not promises. Every claim here is checked by tests or onchain.">
-        <a href="/app/playground" className="rounded-[10px] border border-line-2 bg-white px-4 py-2.5 text-sm font-semibold text-ink">Attack vs Defend ↗</a>
-        <a href={REPO} target="_blank" rel="noreferrer" className="rounded-[10px] border border-line-2 bg-white px-4 py-2.5 text-sm font-semibold text-ink">Source on GitHub ↗</a>
-        <a href={scan(d.factory)} target="_blank" rel="noreferrer" className="rounded-[10px] bg-teal px-4 py-2.5 text-sm font-semibold text-white hover:text-white">Contracts on Basescan ↗</a>
+        <a href="/app/playground" className="rounded-lg border border-white/15 bg-[#121521] px-4 py-2.5 text-sm font-medium !text-white hover:border-[#2C4CFD]">Attack vs Defend ↗</a>
+        <a href={REPO} target="_blank" rel="noreferrer" className="rounded-lg border border-white/15 bg-[#121521] px-4 py-2.5 text-sm font-medium !text-white hover:border-[#2C4CFD]">Source on GitHub ↗</a>
+        <a href={scan(d.factory)} target="_blank" rel="noreferrer" className="rounded-lg bg-[#2C4CFD] px-4 py-2.5 text-sm font-medium !text-white hover:bg-[#3d5dfe]">Contracts on Basescan ↗</a>
       </PageHeader>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-3.5">
         {stats.map((s) => (
-          <div key={s.label} className="flex flex-col gap-1.5 rounded-[14px] border border-line bg-white px-5 py-[18px]">
-            <span className="text-[11px] uppercase tracking-[0.18em] text-sub">{s.label}</span>
-            <span className="text-[28px] font-bold">{s.value}</span>
-            <span className="text-xs text-sub">{s.note}</span>
+          <div key={s.label} className="flex flex-col gap-1.5 rounded-xl border border-white/10 bg-[#0B0C10] px-5 py-[18px]">
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#7E8CA8]">{s.label}</span>
+            <span className="text-[28px] font-medium text-white tabular-nums">{s.value}</span>
+            <span className="text-xs text-[#7E8CA8]">{s.note}</span>
           </div>
         ))}
       </div>
 
-      <section className="min-w-0 overflow-hidden rounded-[14px] border border-line bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-3 heading-band border-b border-line-2 bg-teal-wash px-5 py-4">
-          <h2 className="m-0 text-[17px] font-bold">Invariants</h2>
-          <span className="text-xs text-sub">Fuzzed: {r.runs} runs × {r.depth} random calls each</span>
+      <section className="min-w-0 overflow-hidden rounded-xl border border-white/10 bg-[#0B0C10]">
+        <div className="flex flex-wrap items-center justify-between gap-3 heading-band border-b border-white/10 px-5 py-4">
+          <h2 className="m-0 text-[17px] font-medium">Invariants</h2>
+          <span className="font-mono text-xs text-[#9FC7FF]">Fuzzed: {r.runs} runs × {r.depth} random calls each</span>
         </div>
         {INVARIANTS.map(([title, detail]) => (
-          <div key={title} className="flex items-center gap-3.5 border-t border-line-3 px-5 py-3">
-            <span className="flex size-[26px] flex-none items-center justify-center rounded-full bg-[#D1FAE5] text-[13px] font-bold text-[#065F46]">✓</span>
+          <div key={title} className="flex items-center gap-3.5 border-t border-white/8 px-5 py-3">
+            <span className="flex size-[26px] flex-none items-center justify-center rounded-full border border-[#00D294]/35 bg-[#00D294]/14 text-[13px] font-bold text-[#00D294]">✓</span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-sm font-semibold">{title}</span>
-              <span className="text-xs text-sub">{detail}</span>
+              <span className="text-sm font-medium text-white">{title}</span>
+              <span className="text-xs text-[#7E8CA8]">{detail}</span>
             </div>
-            <span className="flex-none text-[11px] font-semibold uppercase tracking-[0.12em] text-[#065F46]">
+            <span className="flex-none font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#00D294]">
               {r.invariantsPassed === "pending" ? "Pending" : "Holding"}
             </span>
           </div>
@@ -116,56 +116,61 @@ export default function SecurityPage() {
       </section>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className="app-card flex flex-col gap-3 rounded-[14px] border border-line bg-white p-5">
-          <h2 className="m-0 text-[17px] font-bold">Deployed contracts</h2>
+        <div className="app-card flex flex-col gap-3 rounded-xl border border-white/10 bg-[#0B0C10] p-5">
+          <h2 className="m-0 text-[17px] font-medium">Deployed contracts</h2>
           {contracts.map((c) => (
-            <div key={c.name} className="flex flex-col gap-1 border-t border-line-3 pt-2.5">
+            <div key={c.name} className="flex flex-col gap-1 border-t border-white/8 pt-2.5">
               <div className="flex justify-between gap-2">
-                <span className="text-sm font-semibold">{c.name}</span>
-                <span className="rounded-md bg-[#D1FAE5] px-2 py-[3px] text-[11px] font-semibold text-[#065F46]">Verified on Sourcify</span>
+                <span className="text-sm font-medium text-white">{c.name}</span>
+                <span className="rounded-md border border-[#00D294]/35 bg-[#00D294]/14 px-2 py-[3px] font-mono text-[11px] font-medium text-[#00D294]">Verified on Sourcify</span>
               </div>
-              <a href={scan(c.addr)} target="_blank" rel="noreferrer" className="break-all text-[13px]">{c.addr} ↗</a>
+              <a href={scan(c.addr)} target="_blank" rel="noreferrer" className="break-all font-mono text-[13px]">{c.addr} ↗</a>
             </div>
           ))}
-          <span className="text-xs text-sub">Network: Base Sepolia testnet · deployed at block {d.deployBlock}</span>
+          <span className="text-xs text-[#7E8CA8]">Network: Base Sepolia testnet · deployed at block {d.deployBlock}</span>
         </div>
-        <div className="flex flex-col gap-4 rounded-[14px] bg-ink px-5 py-[18px] text-teal-wash">
+        <div
+          className="flex flex-col gap-4 rounded-xl border border-[#2C4CFD]/40 px-5 py-[18px] text-white"
+          style={{
+            background: "linear-gradient(145deg, rgba(11, 67, 162, 0.36) 0%, #07080D 75%)",
+          }}
+        >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal-light">Every push runs</span>
-            <span className="text-[11px] text-[rgba(230,244,241,0.6)]">GitHub Actions · pushes and pull requests</span>
+            <span className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#6F8BFF]">Every push runs</span>
+            <span className="font-mono text-[11px] text-[#7E8CA8]">GitHub Actions · pushes and pull requests</span>
           </div>
           {CI_JOBS.map((job) => (
             <div key={job.name} className="flex flex-col gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[rgba(230,244,241,0.6)]">{job.name}</span>
+              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#9FC7FF]">{job.name}</span>
               {job.steps(r).map(([cmd, what]) => (
-                <div key={cmd} className="flex flex-col gap-0.5 border-l-2 border-teal pl-3">
-                  <span className="text-[13px]"><span className="text-teal-light">$ </span>{cmd}</span>
-                  <span className="text-xs text-[rgba(230,244,241,0.6)]">{what}</span>
+                <div key={cmd} className="flex flex-col gap-0.5 border-l-2 border-[#2C4CFD] pl-3">
+                  <span className="font-mono text-[13px] text-white"><span className="text-[#6F8BFF]">$ </span>{cmd}</span>
+                  <span className="text-xs text-[#9AA8C4]">{what}</span>
                 </div>
               ))}
             </div>
           ))}
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(230,244,241,0.16)] pt-3 text-xs">
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs text-[#B8C4DC]">
             <span>
-              Last full run: <b className="text-teal-light">{r.tests}</b> passed, <b className="text-teal-light">{r.failed}</b> failed
+              Last full run: <b className="text-[#9FC7FF]">{r.tests}</b> passed, <b className="text-[#00D294]">{r.failed}</b> failed
             </span>
-            <a href={`${REPO}/blob/main/.github/workflows/contracts.yml`} target="_blank" rel="noreferrer" className="font-semibold text-teal-light hover:text-teal-wash">
+            <a href={`${REPO}/blob/main/.github/workflows/contracts.yml`} target="_blank" rel="noreferrer" className="font-medium text-[#9FC7FF] hover:text-white">
               View the workflow ↗
             </a>
           </div>
         </div>
       </div>
 
-      <section className="overflow-x-auto rounded-[14px] border border-line bg-white">
-        <div className="heading-band border-b border-line-2 bg-teal-wash px-5 py-4"><h2 className="m-0 text-[17px] font-bold">Threat model</h2></div>
+      <section className="overflow-x-auto rounded-xl border border-white/10 bg-[#0B0C10]">
+        <div className="heading-band border-b border-white/10 px-5 py-4"><h2 className="m-0 text-[17px] font-medium">Threat model</h2></div>
         <table className="w-full min-w-[760px] border-collapse text-[13px]">
-          <thead><tr className="bg-bg text-left text-xs text-ink-2"><th className="px-5 py-2.5 font-semibold">Threat</th><th className="px-5 py-2.5 font-semibold">How Leash stops it</th><th className="px-5 py-2.5 font-semibold">Status</th></tr></thead>
+          <thead><tr className="bg-[#06070B] text-left font-mono text-[11px] uppercase tracking-[0.08em] text-[#7E8CA8]"><th className="px-5 py-2.5 font-medium">Threat</th><th className="px-5 py-2.5 font-medium">How Leash stops it</th><th className="px-5 py-2.5 font-medium">Status</th></tr></thead>
           <tbody>
             {THREATS.map(([threat, fix, [status, bg, fg]]) => (
-              <tr key={threat} className="border-t border-line-3">
-                <td className="whitespace-nowrap px-5 py-3 font-semibold">{threat}</td>
-                <td className="px-5 py-3 text-ink-2">{fix}</td>
-                <td className="px-5 py-3"><span className="whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold" style={{ background: bg, color: fg }}>{status}</span></td>
+              <tr key={threat} className="border-t border-white/8">
+                <td className="whitespace-nowrap px-5 py-3 font-medium text-white">{threat}</td>
+                <td className="px-5 py-3 text-[#B8C4DC]">{fix}</td>
+                <td className="px-5 py-3"><span className="whitespace-nowrap rounded-md px-2 py-1 font-mono text-[11px] font-medium" style={{ background: bg, color: fg }}>{status}</span></td>
               </tr>
             ))}
           </tbody>

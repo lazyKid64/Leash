@@ -203,7 +203,7 @@ export default function PlaygroundPage() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <section className="flex flex-col gap-3 rounded-[14px] border border-line bg-white p-5">
+        <section className="flex flex-col gap-3 rounded-xl border border-white/10 bg-[#0B0C10] p-5">
           <h2 className="m-0 text-[17px] font-bold">Fire an agent action</h2>
           <ScenarioButton
             tag="Happy path"
@@ -247,10 +247,10 @@ export default function PlaygroundPage() {
           />
         </section>
 
-        <section className="flex flex-col gap-3 rounded-[14px] border border-line bg-white p-5">
-          <h2 className="m-0 text-[17px] font-bold">Onchain vault decisions</h2>
+        <section className="flex flex-col gap-3 rounded-xl border border-white/10 bg-[#0B0C10] p-5">
+          <h2 className="m-0 text-[17px] font-medium">Onchain vault decisions</h2>
           {pendingId !== null && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FCD34D] bg-[#FEF3C7] p-3.5 text-sm text-[#92400E]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FBBF24]/35 bg-[#FBBF24]/12 p-3.5 text-sm text-[#FBBF24]">
               <span>
                 <strong>Needs your passkey:</strong> Approve this escalated payment?
               </span>
@@ -258,14 +258,14 @@ export default function PlaygroundPage() {
                 <button
                   type="button"
                   onClick={() => handleApproval(true)}
-                  className="cursor-pointer rounded-lg bg-teal px-3 py-1.5 text-xs font-semibold text-white"
+                  className="cursor-pointer rounded-lg bg-[#2C4CFD] px-3 py-1.5 text-xs font-medium text-white"
                 >
                   Approve
                 </button>
                 <button
                   type="button"
                   onClick={() => handleApproval(false)}
-                  className="cursor-pointer rounded-lg border border-[#FCA5A5] bg-white px-3 py-1.5 text-xs font-semibold text-red"
+                  className="cursor-pointer rounded-lg border border-[#EF4444]/40 bg-[#0B0C10] px-3 py-1.5 text-xs font-medium text-[#FF8A65]"
                 >
                   Reject
                 </button>
@@ -301,10 +301,10 @@ export default function PlaygroundPage() {
 
 function Stat({ label, value, note, danger }: { label: string; value: string; note: string; danger?: boolean }) {
   return (
-    <div className="flex flex-col gap-1 rounded-[14px] border border-line bg-white px-5 py-4">
-      <span className="text-[11px] uppercase tracking-[0.18em] text-sub">{label}</span>
-      <span className={`text-[26px] font-bold ${danger ? "text-red" : "text-ink"}`}>{value}</span>
-      <span className="text-xs text-sub">{note}</span>
+    <div className="flex flex-col gap-1 rounded-xl border border-white/10 bg-[#0B0C10] px-5 py-4">
+      <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#7E8CA8]">{label}</span>
+      <span className={`text-[26px] font-medium tabular-nums ${danger ? "text-[#FF6B57]" : "text-white"}`}>{value}</span>
+      <span className="text-xs text-[#7E8CA8]">{note}</span>
     </div>
   );
 }
@@ -328,11 +328,11 @@ function ScenarioButton({
     <button
       type="button"
       onClick={onClick}
-      className="flex cursor-pointer flex-col gap-1 rounded-xl border border-line-2 bg-bg/50 p-3.5 text-left transition-colors hover:border-teal hover:bg-teal-wash/40"
+      className="flex cursor-pointer flex-col gap-1 rounded-xl border border-white/10 bg-[#06070B] p-3.5 text-left transition-colors hover:border-[#2C4CFD] hover:bg-[#0B43A2]/18"
     >
       <span
-        className={`text-[10.5px] font-bold uppercase tracking-wider ${
-          danger ? "text-red" : amber ? "text-amber" : "text-teal"
+        className={`font-mono text-[10.5px] font-medium uppercase tracking-wider ${
+          danger ? "text-[#FF8A65]" : amber ? "text-[#FBBF24]" : "text-[#6F8BFF]"
         }`}
       >
         {tag}

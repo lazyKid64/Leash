@@ -70,15 +70,17 @@ function Ledger({ vault }: { vault: Address }) {
             key={f}
             type="button"
             onClick={() => setFilter(f)}
-            className={`cursor-pointer rounded-full border px-3.5 py-2 text-[13px] font-semibold ${
-              f === filter ? "border-teal bg-teal text-white" : "border-line-2 bg-white text-ink-2"
+            className={`cursor-pointer rounded-md border px-3.5 py-2 font-mono text-[12px] font-medium transition-colors ${
+              f === filter
+                ? "border-[#2C4CFD] bg-[#2C4CFD] text-white"
+                : "border-white/10 bg-[#0B0C10] text-white/65 hover:border-white/25 hover:text-white"
             }`}
           >
             {f}
           </button>
         ))}
-        <label htmlFor="taskf" className="ml-auto text-[13px] text-sub">Task</label>
-        <select id="taskf" value={task} onChange={(e) => setTask(e.target.value)} className="rounded-lg border border-line-2 bg-white px-2.5 py-2 text-sm">
+        <label htmlFor="taskf" className="ml-auto text-[13px] text-[#7E8CA8]">Task</label>
+        <select id="taskf" value={task} onChange={(e) => setTask(e.target.value)} className="rounded-lg border border-white/15 bg-[#06070B] px-2.5 py-2 text-sm text-white">
           <option value="all">All tasks</option>
           {(tasks.data ?? []).map((t) => (
             <option key={t.id} value={t.taskId}>{t.name}</option>
@@ -86,13 +88,13 @@ function Ledger({ vault }: { vault: Address }) {
         </select>
       </div>
 
-      <div className="overflow-x-auto rounded-[14px] border border-line bg-white">
+      <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#0B0C10]">
         <table className="w-full min-w-[860px] border-collapse text-sm">
           <thead>
-            <tr className="bg-bg text-left text-xs text-ink-2">
-              {["Time", "Seller", "Task", "Status", "Why"].map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}
-              <th className="px-4 py-3 text-right font-semibold">Amount</th>
-              <th className="px-4 py-3 font-semibold">Onchain</th>
+            <tr className="bg-[#06070B] text-left font-mono text-[11px] uppercase tracking-[0.08em] text-[#7E8CA8]">
+              {["Time", "Seller", "Task", "Status", "Why"].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}
+              <th className="px-4 py-3 text-right font-medium">Amount</th>
+              <th className="px-4 py-3 font-medium">Onchain</th>
             </tr>
           </thead>
           <tbody>

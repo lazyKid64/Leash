@@ -3,15 +3,15 @@ import type { LedgerRow, ApprovalRow } from "./indexer";
 export type Status = "Paid" | "Pending" | "In escrow" | "Returned" | "Waiting" | "Approved" | "Expired" | "Rejected" | "Blocked";
 
 export const STATUS_STYLE: Record<Status, { bg: string; fg: string; border: string }> = {
-  Paid: { bg: "#D1FAE5", fg: "#065F46", border: "#E2ECE9" },
-  Pending: { bg: "#E6F4F1", fg: "#115E59", border: "#E2ECE9" },
-  "In escrow": { bg: "#CCFBF1", fg: "#0F766E", border: "#99F6E4" },
-  Returned: { bg: "#DBEAFE", fg: "#1E40AF", border: "#E2ECE9" },
-  Waiting: { bg: "#FEF3C7", fg: "#92400E", border: "#FCD34D" },
-  Approved: { bg: "#D1FAE5", fg: "#065F46", border: "#E2ECE9" },
-  Expired: { bg: "#EEF2F1", fg: "#3D4D48", border: "#E2ECE9" },
-  Rejected: { bg: "#FEE2E2", fg: "#991B1B", border: "#E2ECE9" },
-  Blocked: { bg: "#FEE2E2", fg: "#991B1B", border: "#FCA5A5" },
+  Paid: { bg: "rgba(0, 210, 148, 0.14)", fg: "#00D294", border: "rgba(0, 210, 148, 0.35)" },
+  Pending: { bg: "rgba(44, 76, 253, 0.18)", fg: "#9FC7FF", border: "rgba(44, 76, 253, 0.40)" },
+  "In escrow": { bg: "rgba(111, 139, 255, 0.16)", fg: "#A5B4FC", border: "rgba(111, 139, 255, 0.38)" },
+  Returned: { bg: "rgba(159, 199, 255, 0.14)", fg: "#9FC7FF", border: "rgba(159, 199, 255, 0.32)" },
+  Waiting: { bg: "rgba(245, 158, 11, 0.15)", fg: "#FBBF24", border: "rgba(245, 158, 11, 0.38)" },
+  Approved: { bg: "rgba(0, 210, 148, 0.14)", fg: "#00D294", border: "rgba(0, 210, 148, 0.35)" },
+  Expired: { bg: "rgba(148, 163, 184, 0.14)", fg: "#94A3B8", border: "rgba(148, 163, 184, 0.28)" },
+  Rejected: { bg: "rgba(239, 68, 68, 0.15)", fg: "#FF8A65", border: "rgba(239, 68, 68, 0.36)" },
+  Blocked: { bg: "rgba(239, 68, 68, 0.18)", fg: "#FF6B57", border: "rgba(239, 68, 68, 0.42)" },
 };
 
 /** The one place that turns an indexer ledger row into the status and reason the owner sees. */

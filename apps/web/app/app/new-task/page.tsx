@@ -21,7 +21,7 @@ interface SellerDraft {
 
 const TEMPLATE = { name: "Trip research", budget: "5.00", hours: "2", threshold: "2.00", perMinute: "10", tolerance: "10" };
 const blank = { name: "", budget: "", hours: "", threshold: "", perMinute: "", tolerance: "10" };
-const field = "w-full rounded-[10px] border border-line-2 bg-white px-3 py-2.5 text-sm";
+const field = "w-full rounded-lg border border-white/15 bg-[#06070B] px-3 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-[#2C4CFD] focus:outline-none";
 
 export default function NewTaskPage() {
   return <NeedVault>{(vault) => <NewTask vault={vault} />}</NeedVault>;
@@ -118,13 +118,13 @@ function NewTask({ vault }: { vault: Address }) {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="New task" sub="Give your agent a budget for one job. When the job ends, the rest is locked again.">
-        <button type="button" onClick={() => setF(TEMPLATE)} className="cursor-pointer rounded-full border border-line-2 bg-white px-3.5 py-2 text-[13px] font-semibold text-teal">
+        <button type="button" onClick={() => setF(TEMPLATE)} className="cursor-pointer rounded-md border border-white/15 bg-[#0B0C10] px-3.5 py-2 font-mono text-[12px] font-medium text-[#9FC7FF] transition-colors hover:border-[#2C4CFD] hover:text-white">
           Template: Trip research
         </button>
       </PageHeader>
-      <section className="flex min-w-0 flex-col gap-6 rounded-2xl border border-line bg-white p-8">
+      <section className="flex min-w-0 flex-col gap-6 rounded-xl border border-white/10 bg-[#0B0C10] p-8 text-white">
         {/* The task in one sentence, filled in as the fields below change. */}
-        <p className="m-0 rounded-xl bg-teal-wash px-4 py-3 text-[15px] leading-relaxed text-teal-dark">
+        <p className="m-0 rounded-xl border border-[#2C4CFD]/35 bg-[#0B43A2]/22 px-4 py-3 text-[15px] leading-relaxed text-[#D7E5FF]">
           Let my agent spend up to <Fill value={f.budget && `$${f.budget}`} /> on <Fill value={f.name} />, ask me above{" "}
           <Fill value={f.threshold && `$${f.threshold}`} />, for <Fill value={f.hours && `${f.hours} hours`} />, at most{" "}
           <Fill value={f.perMinute && `${f.perMinute} payments a minute`} />.
@@ -171,32 +171,32 @@ function NewTask({ vault }: { vault: Address }) {
               placeholder="https://seller.example/api/paid-route"
               className={`${field} min-w-0 flex-1`}
             />
-            <button type="button" onClick={addSeller} disabled={!url} className="cursor-pointer rounded-full border border-line-2 bg-white px-3.5 py-2.5 text-sm font-medium text-ink-2 disabled:opacity-50">
+            <button type="button" onClick={addSeller} disabled={!url} className="cursor-pointer rounded-lg border border-white/15 bg-[#121521] px-3.5 py-2.5 text-sm font-medium text-white transition-colors hover:border-[#2C4CFD] disabled:opacity-50">
               + Add seller
             </button>
           </div>
           {sellers.length > 0 && (
             <div className="flex flex-col gap-2.5">
               <span className="text-sm font-semibold">
-                Expected price per call <span className="font-normal text-sub">(price guard, tolerance </span>
-                <input aria-label="Tolerance percent" value={f.tolerance} onChange={set("tolerance")} className="w-12 rounded-md border border-line-2 px-1.5 text-center text-sm" />
-                <span className="font-normal text-sub">%)</span>
+                Expected price per call <span className="font-normal text-[#7E8CA8]">(price guard, tolerance </span>
+                <input aria-label="Tolerance percent" value={f.tolerance} onChange={set("tolerance")} className="w-12 rounded-md border border-white/15 bg-[#06070B] px-1.5 text-center text-sm text-white" />
+                <span className="font-normal text-[#7E8CA8]">%)</span>
               </span>
               {sellers.map((s, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-3 text-sm">
                   <span className="w-[200px] truncate font-semibold" title={s.origin}>{s.probing ? "Probing…" : s.origin || "?"}</span>
-                  <input aria-label="Seller address" value={s.payTo} onChange={(e) => editSeller(i, { payTo: e.target.value.trim() })} placeholder="0x seller address" className="w-[200px] rounded-lg border border-line-2 px-2.5 py-2" />
+                  <input aria-label="Seller address" value={s.payTo} onChange={(e) => editSeller(i, { payTo: e.target.value.trim() })} placeholder="0x seller address" className="w-[200px] rounded-lg border border-white/15 bg-[#06070B] px-2.5 py-2 text-white" />
                   <span>$</span>
-                  <input aria-label="Expected price" value={s.price} onChange={(e) => editSeller(i, { price: e.target.value })} className="w-[90px] rounded-lg border border-line-2 px-2.5 py-2" />
-                  <span className="text-xs text-sub">blocked above {priceCap(s.price, f.tolerance)}</span>
+                  <input aria-label="Expected price" value={s.price} onChange={(e) => editSeller(i, { price: e.target.value })} className="w-[90px] rounded-lg border border-white/15 bg-[#06070B] px-2.5 py-2 text-white" />
+                  <span className="text-xs text-[#7E8CA8]">blocked above {priceCap(s.price, f.tolerance)}</span>
                   {s.kyt && (
                     <span
-                      className={`rounded px-2 py-0.5 text-xs font-semibold ${
+                      className={`rounded border px-2 py-0.5 font-mono text-[11px] font-medium ${
                         s.kyt.riskLevel === "high"
-                          ? "bg-[#FEE2E2] text-[#991B1B]"
+                          ? "border-[#EF4444]/40 bg-[#EF4444]/15 text-[#FF8A65]"
                           : s.kyt.riskLevel === "caution"
-                            ? "bg-[#FEF3C7] text-[#92400E]"
-                            : "bg-[#D1FAE5] text-[#065F46]"
+                            ? "border-[#FBBF24]/40 bg-[#FBBF24]/15 text-[#FBBF24]"
+                            : "border-[#00D294]/35 bg-[#00D294]/14 text-[#00D294]"
                       }`}
                     >
                       {s.kyt.riskLevel === "clean"
@@ -216,26 +216,31 @@ function NewTask({ vault }: { vault: Address }) {
           <Primary onClick={submit} disabled={tx.pending} className="rounded-xl px-[22px] py-3.5 text-[15px]">
             {tx.pending ? "Confirming…" : "Confirm with passkey"}
           </Primary>
-          <Link href="/app/live" className="rounded-xl border border-line-2 px-[18px] py-3.5 text-[15px] font-semibold text-ink">Cancel</Link>
+          <Link href="/app/live" className="rounded-lg border border-white/15 bg-[#121521] px-[18px] py-3 text-[14px] font-medium !text-white transition-colors hover:border-white/30">Cancel</Link>
         </div>
         <ErrorText error={problem ?? tx.error} />
       </section>
 
       <section className="grid min-w-0 gap-3.5 lg:grid-cols-2">
-        <div className="flex flex-col gap-2 rounded-2xl bg-ink p-6 text-bg">
-          <span className="text-[13px] text-[#B8C9C4]">Most you can lose if the agent is hacked</span>
-          <span className="text-[40px] font-bold">{maxLoss}</span>
-          <span className="text-[13px] leading-normal text-[#B8C9C4]">
+        <div
+          className="flex flex-col gap-2 rounded-xl border border-[#2C4CFD]/40 p-6 text-white"
+          style={{
+            background: "linear-gradient(135deg, rgba(11, 67, 162, 0.52) 0%, #0B0C10 78%)",
+          }}
+        >
+          <span className="text-[13px] text-[#9FC7FF]">Most you can lose if the agent is hacked</span>
+          <span className="text-[40px] font-medium tabular-nums text-white">{maxLoss}</span>
+          <span className="text-[13px] leading-normal text-[#B8C4DC]">
             And only to the {sellers.length} seller{sellers.length === 1 ? "" : "s"} you picked.
             {f.threshold && ` Payments above $${f.threshold} still need your approval.`}
           </span>
         </div>
-        <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-5 text-sm">
-          <span className="font-semibold">Your hard limits still apply</span>
-          <div className="flex justify-between text-ink-2"><span>Daily maximum</span><span>{dailyCap !== undefined ? fmt(dailyCap) : "…"}</span></div>
-          <div className="flex justify-between text-ink-2"><span>Default approval</span><span>{defThreshold !== undefined ? fmt(defThreshold) : "…"}</span></div>
-          <div className="flex justify-between text-ink-2"><span>Blocked sellers</span><span>{vaultRow.data?.blockedSellers.length ?? "…"}</span></div>
-          <Link href="/app/rules" className="font-semibold">Edit rules</Link>
+        <div className="flex flex-col gap-2.5 rounded-xl border border-white/10 bg-[#0B0C10] p-5 text-sm text-white">
+          <span className="font-medium">Your hard limits still apply</span>
+          <div className="flex justify-between text-[#B8C4DC]"><span>Daily maximum</span><span>{dailyCap !== undefined ? fmt(dailyCap) : "…"}</span></div>
+          <div className="flex justify-between text-[#B8C4DC]"><span>Default approval</span><span>{defThreshold !== undefined ? fmt(defThreshold) : "…"}</span></div>
+          <div className="flex justify-between text-[#B8C4DC]"><span>Blocked sellers</span><span>{vaultRow.data?.blockedSellers.length ?? "…"}</span></div>
+          <Link href="/app/rules" className="font-medium text-[#7FA4FF]">Edit rules</Link>
         </div>
       </section>
     </div>

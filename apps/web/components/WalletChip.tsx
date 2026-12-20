@@ -32,13 +32,13 @@ export function WalletChip() {
   return (
     <div ref={root} className="group relative shrink-0">
       {open && (
-        <div role="menu" className="absolute right-0 top-full z-50 mt-2 flex w-52 flex-col rounded-xl border border-[rgba(230,244,241,0.16)] bg-ink p-1.5 text-xs text-[#B8C9C4] shadow-lg">
+        <div role="menu" className="absolute right-0 top-full z-50 mt-2 flex w-52 flex-col rounded-xl border border-white/15 bg-[#0B0C10] p-1.5 text-xs text-[#B8C4DC] shadow-2xl">
           <MenuItem onClick={copy}>{copied ? "Copied" : "Copy address"}</MenuItem>
-          <a role="menuitem" href={addressLink(address)} target="_blank" rel="noreferrer" className="rounded-lg px-2.5 py-2 text-[#B8C9C4] hover:bg-white/10 hover:text-teal-wash">
+          <a role="menuitem" href={addressLink(address)} target="_blank" rel="noreferrer" className="rounded-lg px-2.5 py-2 !text-[#B8C4DC] hover:bg-white/10 hover:!text-white">
             View on Basescan
           </a>
-          <div className="my-1 h-px bg-[rgba(230,244,241,0.16)]" />
-          <MenuItem onClick={() => disconnect()} className="text-[#FCA5A5]">Disconnect</MenuItem>
+          <div className="my-1 h-px bg-white/10" />
+          <MenuItem onClick={() => disconnect()} className="text-[#FF8A65]">Disconnect</MenuItem>
         </div>
       )}
 
@@ -47,14 +47,14 @@ export function WalletChip() {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex cursor-pointer items-center gap-2 rounded-full bg-teal-wash py-1 pl-1 pr-3 text-left text-teal-dark ring-teal-light transition-shadow hover:ring-2 focus-visible:ring-2 focus-visible:outline-none"
+        className="flex cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-[#0B0C10] py-1 pl-1 pr-3 text-left text-white ring-[#2C4CFD] transition-shadow hover:ring-2 focus-visible:ring-2 focus-visible:outline-none"
       >
         <Avatar address={address} />
         <span className="flex flex-col leading-tight">
-          <span className="text-[13px] font-semibold">{short(address)}</span>
-          <span className={`text-[10.5px] ${chain ? "text-teal" : "text-amber"}`}>● {network}</span>
+          <span className="font-mono text-[12.5px] font-medium text-white">{short(address)}</span>
+          <span className={`text-[10.5px] ${chain ? "text-[#00D294]" : "text-[#FBBF24]"}`}>● {network}</span>
         </span>
-        <span aria-hidden="true" className={`text-xs transition-transform ${open ? "rotate-180" : ""}`}>▾</span>
+        <span aria-hidden="true" className={`text-xs text-white/60 transition-transform ${open ? "rotate-180" : ""}`}>▾</span>
       </button>
 
       {!open && <Details address={address} via={connector?.name} network={network} />}
@@ -95,8 +95,9 @@ function ConnectWallet() {
       <ThreeDButton
         tone="primary"
         onClick={() => setOpen(true)}
-        faceClassName="bg-teal-mid text-ink px-4 py-1.5 text-[13px] shadow-[inset_0_0_0_1px_#14B8A6,inset_0_2px_0_rgba(255,255,255,0.45),inset_0_-2px_0_rgba(0,0,0,0.15)]"
-        deckClassName="bg-[#0B6E64]"
+        className="rounded-[6px]"
+        faceClassName="rounded-[6px] px-4 py-1.5 text-[12.5px] font-medium uppercase tracking-[-0.01em]"
+        deckClassName="rounded-[6px]"
       >
         Connect wallet
       </ThreeDButton>
@@ -115,14 +116,14 @@ function Details({ address, via, network }: { address: Address; via?: string; ne
   return (
     <div
       role="tooltip"
-      className="pointer-events-none invisible absolute right-0 top-full z-50 mt-3 w-[300px] -translate-y-1 rounded-xl border border-line-2 bg-white px-4 pb-1.5 pt-3.5 text-ink opacity-0 shadow-[0_10px_30px_rgba(15,118,110,0.14)] transition-all duration-150 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100"
+      className="pointer-events-none invisible absolute right-0 top-full z-50 mt-3 w-[300px] -translate-y-1 rounded-xl border border-white/15 bg-[#0B0C10] px-4 pb-1.5 pt-3.5 text-white opacity-0 shadow-[0_18px_48px_rgba(0,0,0,0.65)] transition-all duration-150 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100"
     >
-      <span className="absolute -top-[6px] right-8 size-2.5 rotate-45 border-l border-t border-line-2 bg-white" />
+      <span className="absolute -top-[6px] right-8 size-2.5 rotate-45 border-l border-t border-white/15 bg-[#0B0C10]" />
       <div className="flex items-center gap-2.5 pb-3">
         <Avatar address={address} size={32} />
         <div className="flex flex-col">
-          <span className="text-[13px] font-semibold">Your wallet</span>
-          <span className="text-[11px] text-teal">● Connected{via ? ` with ${via}` : ""}</span>
+          <span className="text-[13px] font-medium text-white">Your wallet</span>
+          <span className="text-[11px] text-[#00D294]">● Connected{via ? ` with ${via}` : ""}</span>
         </div>
       </div>
       <Row label="Address">
@@ -169,7 +170,7 @@ function Avatar({ address, size = 26 }: { address: Address; size?: number }) {
     <span
       aria-hidden="true"
       className="shrink-0 rounded-full"
-      style={{ width: size, height: size, background: `conic-gradient(from ${turn}deg, #5EEAD4, #0F766E, #CCFBF1, #14B8A6, #5EEAD4)` }}
+      style={{ width: size, height: size, background: `conic-gradient(from ${turn}deg, #6F8BFF, #2C4CFD, #9FC7FF, #0B43A2, #6F8BFF)` }}
     />
   );
 }
