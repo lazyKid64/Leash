@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "ponder dev",
-    "start": "ponder start --schema leash_v2",
+    "start": "ponder start --schema leash_v3",
     "codegen": "ponder codegen",
     "typecheck": "tsc --noEmit"
   },
