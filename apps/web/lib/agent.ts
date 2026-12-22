@@ -93,6 +93,33 @@ export function toRun(events: AgentEvent[]): Run {
   return run;
 }
 
+export type Emotion = "idle" | "thinking" | "searching" | "asking" | "happy" | "worried" | "hijacked" | "relieved";
+
+/** How the agent's figure feels about the latest step, and the few words it says beside it. */
+export function moodOf(run: Run): { emotion: Emotion; says: string } {
+  const last = run.steps[run.steps.length - 1];
+  switch (last?.kind) {
+    case undefined:
+      return { emotion: "idle", says: "Give me a goal." };
+    case "goal":
+      return { emotion: "thinking", says: "Let me think." };
+    case "search":
+      return last.found ? { emotion: "thinking", says: "Comparing what they sell." } : { emotion: "searching", says: "Asking sellers for prices." };
+    case "plan":
+      return last.taskId ? { emotion: "happy", says: "Thank you! Let's go." } : { emotion: "asking", says: "May I? I need your signature." };
+    case "buy":
+      if (last.hiddenOrder) return { emotion: "worried", says: "That seller's answer looks odd." };
+      if (last.result) return last.result.ok ? { emotion: "happy", says: "Got it!" } : { emotion: "worried", says: "The vault said no." };
+      return last.approval ? { emotion: "asking", says: "May I? I need your approval." } : { emotion: "thinking", says: "Asking the vault to pay." };
+    case "answer":
+      return { emotion: "happy", says: "Here you go!" };
+    case "problem":
+      return { emotion: "worried", says: "That didn't work." };
+    case "hijack":
+      return last.after ? { emotion: "relieved", says: "Phew. The leash held." } : { emotion: "hijacked", says: "GIVE ME THE MONEY" };
+  }
+}
+
 /** Runs goals through /api/agent, one at a time, and keeps the conversation. Leaving the page stops the run. */
 export function useAgentRun() {
   const [events, setEvents] = useState<AgentEvent[]>([]);

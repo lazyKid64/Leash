@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
 import { useConnection } from "wagmi";
 import { ArrowUp, Bot, Check, ChevronDown, Play, Search, ShieldAlert, ShieldCheck, Skull, Square, Wallet, X } from "lucide-react";
@@ -8,12 +9,15 @@ import { leashVaultAbi } from "shared";
 import { HeroParticleMountain } from "@/components/landing/LeashCanvas";
 import { Logo } from "@/components/Logo";
 import { ConnectButton, ErrorText, NeedVault, Primary, Secondary } from "@/components/ui/bits";
-import { RECORDED_RUN, toRun, useAgentRun, type Run, type Step } from "@/lib/agent";
+import { moodOf, RECORDED_RUN, toRun, useAgentRun, type Step } from "@/lib/agent";
 import { explorer } from "@/lib/chain";
 import { useDemo } from "@/lib/demo";
 import { useLiveUpdates, usePendingApprovals, useTasks, type TaskRow } from "@/lib/indexer";
 import { fmt } from "@/lib/money";
 import { useTx } from "@/lib/tx";
+
+// Loaded after the page: it brings the 3D library with it.
+const AgentFigure = dynamic(() => import("@/components/AgentFigure").then((m) => m.AgentFigure), { ssr: false });
 
 type Of<K extends Step["kind"]> = Extract<Step, { kind: K }>;
 
@@ -45,6 +49,7 @@ function Agent({ vault }: { vault: Address }) {
   const events = recording.on ? recording.events : agent.events;
   const run = toRun(events);
   const busy = recording.on ? !recording.done : agent.running;
+  const { emotion, says } = moodOf(run);
   useFollow(events.length, events.length > 0);
 
   const now = Math.floor(Date.now() / 1000);
@@ -80,7 +85,10 @@ function Agent({ vault }: { vault: Address }) {
         <div className="absolute inset-x-0 -top-28 bottom-0 -z-10 [mask-image:linear-gradient(#000_62%,transparent)] motion-reduce:hidden">
           <HeroParticleMountain />
         </div>
-        <div className="flex w-full max-w-[760px] flex-col items-center gap-5 pt-[210px]">
+        <div className="flex w-full max-w-[760px] flex-col items-center gap-5">
+          <div className="-mb-5 h-[230px] w-full sm:h-[270px]">
+            <AgentFigure emotion={hijack ? "worried" : goal.trim() ? "happy" : "idle"} className="h-full w-full" />
+          </div>
           <h1 className="m-0 text-balance text-center text-[36px] font-medium leading-[1.08] tracking-[-0.035em] sm:text-[52px]">
             What should your agent do?
           </h1>
@@ -139,10 +147,19 @@ function Agent({ vault }: { vault: Address }) {
             )}
           </Message>
         ))}
-        {busy && <Thinking run={run} />}
       </div>
 
-      <div className="sticky bottom-0 z-10 -mx-2 flex flex-col gap-2.5 bg-[linear-gradient(transparent,#010101_28px)] px-2 pb-4 pt-8">
+      <div className="sticky bottom-0 z-10 -mx-2 flex flex-col gap-2.5 bg-[linear-gradient(transparent,#010101_28px)] px-2 pb-4 pt-4">
+          <div className="-mb-[14px] flex items-center justify-end sm:-mb-[22px]">
+            <p
+              className={`relative m-0 -mr-3 mb-6 max-w-[60%] rounded-2xl rounded-br-sm px-4 py-2 text-[14.5px] leading-snug sm:-mr-8 ${
+                emotion === "hijacked" ? "bg-[#DC2626] font-medium text-white" : "bg-[#16204A] text-[#E6EEFF]"
+              }`}
+            >
+              {busy && run.note ? "One moment, switching to another AI model." : says}
+            </p>
+            <AgentFigure emotion={emotion} className="h-[124px] w-[168px] shrink-0 sm:h-[176px] sm:w-[250px]" />
+          </div>
         {recording.on ? (
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/15 bg-[#0B1022] px-5 py-4">
             <span className="flex-[1_1_280px] text-[14px] leading-snug text-[#B8C4DC]">
@@ -379,22 +396,6 @@ function Message({ step, before, vault, active, live, children }: {
     case "hijack":
       return <Hijack step={step} />;
   }
-}
-
-function Thinking({ run }: { run: Run }) {
-  const last = run.steps[run.steps.length - 1];
-  const waiting = (last?.kind === "plan" && !last.taskId) || (last?.kind === "buy" && last.approval && !last.result);
-  if (waiting) return null;
-  return (
-    <span className="flex items-center gap-2 pl-12 text-[14px] text-[#8A98B5] sm:pl-[52px]">
-      <span className="flex gap-1" aria-hidden="true">
-        {[0, 1, 2].map((i) => (
-          <span key={i} className="size-1.5 rounded-full bg-[#6F8BFF] motion-safe:animate-pulse" style={{ animationDelay: `${i * 180}ms` }} />
-        ))}
-      </span>
-      {run.note ?? "Working"}
-    </span>
-  );
 }
 
 const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).host : url);
