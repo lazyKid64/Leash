@@ -4,6 +4,7 @@ import { db } from "ponder:api";
 import schema, { approval, change, dispute, payment, task, taskSeller, taskSellerProposal, vault } from "ponder:schema";
 import { and, client, desc, eq, gt, inArray, lte } from "ponder";
 import { getAddress, isAddress, type Hex } from "viem";
+import { sellerRisk } from "shared";
 
 const app = new Hono();
 
@@ -67,13 +68,15 @@ app.get("/approvals/pending", async (c) => {
   );
 });
 
-// For keeper alerts: all unexpired Pending approvals, and auto-paused/frozen states across vaults.
-app.get("/alerts/pending", async () => {
+// For keeper alerts: one vault's unexpired Pending approvals, auto-paused tasks and frozen state.
+app.get("/alerts/pending", async (c) => {
+  const v = addr(c.req.query("vault"));
+  if (!v) return c.text("vault must be an address", 400);
   const now = BigInt(Math.floor(Date.now() / 1000));
   const [approvals, autoPausedTasks, frozenVaults] = await Promise.all([
-    db.select().from(approval).where(and(eq(approval.status, "Pending"), gt(approval.expiresAt, now))),
-    db.select().from(task).where(eq(task.autoPaused, true)),
-    db.select().from(vault).where(eq(vault.frozen, true)),
+    db.select().from(approval).where(and(eq(approval.vault, v), eq(approval.status, "Pending"), gt(approval.expiresAt, now))),
+    db.select().from(task).where(and(eq(task.vault, v), eq(task.autoPaused, true))),
+    db.select().from(vault).where(and(eq(vault.id, v), eq(vault.frozen, true))),
   ]);
   return json({ approvals, autoPausedTasks, frozenVaults });
 });
@@ -97,29 +100,24 @@ app.get("/disputes/seller", async (c) => {
   return json({ seller: getAddress(raw), confirmedCount });
 });
 
-// Global cross-vault KYT (Know Your Transaction) seller risk score.
+// Seller risk. Signals from `vault` (the caller's own) can reach "high"; those from other vaults only warn.
 app.get("/kyt/seller", async (c) => {
   const raw = c.req.query("seller");
   if (!raw || !isAddress(raw)) return c.text("seller must be an address", 400);
   const target = raw.toLowerCase();
+  const own = addr(c.req.query("vault"));
   const [disputes, taskSellers, vaults] = await Promise.all([
     db.select().from(dispute).where(eq(dispute.confirmed, true)),
     db.select().from(taskSeller).where(eq(taskSeller.autoBlocked, true)),
     db.select().from(vault),
   ]);
-  const confirmedDisputes = disputes.filter((d) => d.seller?.toLowerCase() === target).length;
-  const autoBlocks = taskSellers.filter((ts) => ts.seller.toLowerCase() === target).length;
-  const vaultBlocks = vaults.filter((v) => v.blockedSellers.some((s) => s.toLowerCase() === target)).length;
-  const riskScore = Math.min(100, confirmedDisputes * 40 + autoBlocks * 20 + vaultBlocks * 25);
-  const riskLevel = riskScore >= 60 ? "high" : riskScore >= 20 ? "caution" : "clean";
-  return json({
-    seller: getAddress(raw),
-    confirmedDisputes,
-    autoBlocks,
-    vaultBlocks,
-    riskScore,
-    riskLevel,
+  const signals = (inScope: (v: string) => boolean) => ({
+    confirmedDisputes: disputes.filter((d) => inScope(d.vault) && d.seller?.toLowerCase() === target).length,
+    autoBlocks: taskSellers.filter((ts) => inScope(ts.vault) && ts.seller.toLowerCase() === target).length,
+    vaultBlocks: vaults.filter((v) => inScope(v.id) && v.blockedSellers.some((s) => s.toLowerCase() === target)).length,
   });
+  const all = signals(() => true);
+  return json({ seller: getAddress(raw), ...all, ...sellerRisk(signals((v) => v.toLowerCase() === own), all) });
 });
 
 // Human-readable agent identity & trust summary.

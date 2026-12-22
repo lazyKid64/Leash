@@ -30,6 +30,8 @@ ponder.on("LeashVaultFactory:VaultCreated", async ({ event, context }) => {
     captureOperators: {},
     deposited: 0n,
     withdrawn: 0n,
+    hourlyApprovalCap: 0n,
+    perTaskSellerIsolation: false,
     maxConfirmedDisputes: 0n,
   });
 });
@@ -245,6 +247,17 @@ ponder.on("LeashVault:PaymentSettled", async ({ event, context }) => {
   await context.db.update(payment, { id: event.args.paymentId }).set({ status: "Settled" });
 });
 
+// The seller sent money back: the task budget grows by the same amount.
+ponder.on("LeashVault:PaymentRefunded", async ({ event, context }) => {
+  const p = await context.db.update(payment, { id: event.args.paymentId }).set((row) => {
+    const returned = (row.returned ?? 0n) + event.args.amount;
+    return { returned, status: returned === row.amount ? "Returned" : "Settled" };
+  });
+  await context.db
+    .update(task, { id: taskKey(event.log.address, p.taskId) })
+    .set((row) => ({ spent: row.spent - event.args.amount }));
+});
+
 // Auth-capture (SPEC 11): terms right after PaymentAuthorized, Escrowed once collected, Returned on reclaim.
 ponder.on("LeashVault:PaymentEscrowTerms", async ({ event, context }) => {
   await context.db
@@ -300,6 +313,9 @@ function applyRule(key: number, value: bigint) {
   if (key === ChangeKey.DAILY_CAP) return { dailyCap: value };
   if (key === ChangeKey.DEFAULT_THRESHOLD) return { defaultApprovalThreshold: value };
   if (key === ChangeKey.DEFAULT_MAX_PER_MINUTE) return { defaultMaxPerMinute: value };
+  if (key === ChangeKey.HOURLY_APPROVAL_CAP) return { hourlyApprovalCap: value };
+  if (key === ChangeKey.PER_TASK_SELLER_ISOLATION) return { perTaskSellerIsolation: value !== 0n };
+  if (key === ChangeKey.MAX_CONFIRMED_DISPUTES) return { maxConfirmedDisputes: value };
   return {};
 }
 
@@ -415,10 +431,6 @@ ponder.on("LeashVault:DisputeConfirmed", async ({ event, context }) => {
   await context.db
     .update(dispute, { id: event.args.paymentId })
     .set({ confirmed: true, seller: event.args.seller, confirmedAt: event.block.timestamp });
-});
-
-ponder.on("LeashVault:MaxConfirmedDisputesSet", async ({ event, context }) => {
-  await context.db.update(vault, { id: event.log.address }).set({ maxConfirmedDisputes: event.args.threshold });
 });
 
 ponder.on("LeashVault:TaskSellerProposed", async ({ event, context }) => {

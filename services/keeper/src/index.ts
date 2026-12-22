@@ -48,6 +48,8 @@ interface PendingAlerts {
   frozenVaults: { id: Hex }[];
 }
 
+// Alerts cover only the owner's own vault: anyone can create a vault, and task names are free text.
+const alertVault = process.env.LEASH_VAULT;
 const alertWebhook = process.env.ALERT_WEBHOOK_URL;
 const telegramToken = process.env.TELEGRAM_BOT_TOKEN;
 const telegramChatId = process.env.TELEGRAM_CHAT_ID;
@@ -150,15 +152,14 @@ async function notify(key: string, text: string, payload: Record<string, unknown
   }
 }
 
-async function tick() {
-  const now = BigInt(Math.floor(Date.now() / 1000));
-  const [payments, escrowed, changes, sellerProposals, alerts] = await Promise.all([
-    get<OpenPayment[]>("/payments/open"),
-    get<OpenPayment[]>("/payments/escrowed"),
-    get<PendingChange[]>("/changes/pending?due=1"),
-    get<PendingSellerProposal[]>("/task-seller-proposals/pending?due=1").catch(() => []),
-    get<PendingAlerts>("/alerts/pending").catch(() => ({ approvals: [], autoPausedTasks: [], frozenVaults: [] })),
+async function sendAlerts(alerts: PendingAlerts) {
+  // Forget what is over, so the next pause or freeze alerts again.
+  const active = new Set([
+    ...alerts.approvals.map((a) => `approval:${a.id}`),
+    ...alerts.autoPausedTasks.map((t) => `autopause:${t.id}`),
+    ...alerts.frozenVaults.map((v) => `frozen:${v.id}`),
   ]);
+  for (const key of sentAlerts) if (!active.has(key)) sentAlerts.delete(key);
   for (const a of alerts.approvals) {
     const usd = (Number(a.amount) / 1e6).toFixed(2);
     const link = `${webAppUrl}/approve/${a.id}?vault=${a.vault}`;
@@ -178,6 +179,20 @@ async function tick() {
   for (const v of alerts.frozenVaults) {
     await notify(`frozen:${v.id}`, `Leash vault ${v.id} is frozen`, { type: "vault_frozen", vault: v.id });
   }
+}
+
+async function tick() {
+  const now = BigInt(Math.floor(Date.now() / 1000));
+  const [payments, escrowed, changes, sellerProposals, alerts] = await Promise.all([
+    get<OpenPayment[]>("/payments/open"),
+    get<OpenPayment[]>("/payments/escrowed"),
+    get<PendingChange[]>("/changes/pending?due=1"),
+    get<PendingSellerProposal[]>("/task-seller-proposals/pending?due=1").catch(() => []),
+    alertVault
+      ? get<PendingAlerts>(`/alerts/pending?vault=${alertVault}`).catch(() => undefined)
+      : { approvals: [], autoPausedTasks: [], frozenVaults: [] },
+  ]);
+  if (alerts) await sendAlerts(alerts);
   for (const p of payments) {
     const used = p.operator ? await collected(p) : await publicClient.readContract({
       address: usdc,
@@ -229,6 +244,11 @@ function isBytes32(v: unknown): v is Hex {
 
 function isSig(v: unknown): v is Hex {
   return typeof v === "string" && isHex(v) && v.length >= 130;
+}
+
+/** The agent's reason, which the relayer pays to log onchain. Empty when there is none. */
+function isIntent(v: unknown): v is string {
+  return typeof v === "string" && v.length <= 500;
 }
 
 async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
@@ -303,6 +323,7 @@ createServer(async (req, res) => {
           !isBytes32(p.originHash) ||
           !isBytes32(p.resourceHash) ||
           !isUintString(p.validBefore) ||
+          !isIntent(b.intent) ||
           !isUintString(b.deadline) ||
           !isSig(b.signature)
         ) {
@@ -317,6 +338,7 @@ createServer(async (req, res) => {
             resourceHash: p.resourceHash,
             validBefore: BigInt(String(p.validBefore)),
           },
+          b.intent,
           BigInt(String(b.deadline)),
           b.signature,
         ]);
@@ -344,6 +366,7 @@ createServer(async (req, res) => {
           !isUintString(t.refundExpiry) ||
           typeof t.receiverAuthorizer !== "string" ||
           !isAddress(t.receiverAuthorizer) ||
+          !isIntent(b.intent) ||
           !isUintString(b.deadline) ||
           !isSig(b.signature)
         ) {
@@ -364,6 +387,7 @@ createServer(async (req, res) => {
             refundExpiry: Number(t.refundExpiry),
             receiverAuthorizer: t.receiverAuthorizer as Address,
           },
+          b.intent,
           BigInt(String(b.deadline)),
           b.signature,
         ]);
@@ -405,6 +429,7 @@ createServer(async (req, res) => {
   }
 });
 
+if (!alertVault && (alertWebhook || telegramToken)) log("alerts are off: set LEASH_VAULT to the vault to watch");
 log(`keeper started as ${account.address}, indexer ${indexer}`);
 for (;;) {
   await tick().catch((err) => log(`tick failed: ${err instanceof Error ? err.message : String(err)}`));

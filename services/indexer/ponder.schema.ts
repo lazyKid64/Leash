@@ -16,6 +16,9 @@ export const vault = onchainTable("vault", (t) => ({
   captureOperators: t.jsonb().$type<Record<string, `0x${string}`>>().notNull(),
   deposited: t.bigint().notNull(),
   withdrawn: t.bigint().notNull(),
+  /** Optional guards: 0 and false mean off. */
+  hourlyApprovalCap: t.bigint().notNull(),
+  perTaskSellerIsolation: t.boolean().notNull(),
   maxConfirmedDisputes: t.bigint().notNull(),
 }), (t) => ({ ownerIdx: index().on(t.owner) }));
 
@@ -67,9 +70,10 @@ export const payment = onchainTable("payment", (t) => ({
   resourceHash: t.hex(),
   validBefore: t.bigint(),
   status: t.text().$type<"Open" | "Settled" | "Released" | "Escrowed" | "Returned">(),
-  /** Auth-capture only: the escrow operator, the capture deadline and what came back to the vault. */
+  /** Auth-capture only: the escrow operator and the capture deadline. */
   operator: t.hex(),
   captureDeadline: t.bigint(),
+  /** USDC that came back: reclaimed from escrow or refunded by the seller. */
   returned: t.bigint(),
   disputed: t.boolean().notNull(),
   intent: t.text(),
