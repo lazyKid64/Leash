@@ -257,7 +257,7 @@ function Blocklist({ blocked, busy, onBlock, onUnblock }: { blocked: Address[]; 
         </div>
       ))}
       <div className="flex gap-2">
-        <input aria-label="Seller address to block" className={`${input} flex-1`} value={addr} onChange={(e) => setAddr(e.target.value.trim())} placeholder="0x seller address" />
+        <input aria-label="Seller address to block" className={`${input} min-w-0 flex-1`} value={addr} onChange={(e) => setAddr(e.target.value.trim())} placeholder="0x seller address" />
         <Secondary disabled={busy || !isAddress(addr)} onClick={() => onBlock(addr as Address)}>Block</Secondary>
       </div>
     </Card>
@@ -282,8 +282,8 @@ function DeliveryOperators({ operators, busy, onSet }: { operators: Record<strin
         </div>
       ))}
       <div className="flex flex-wrap gap-2">
-        <input aria-label="Seller address" className={`${input} flex-1`} value={seller} onChange={(e) => setSeller(e.target.value.trim())} placeholder="0x seller address" />
-        <input aria-label="Operator address" className={`${input} flex-1`} value={operator} onChange={(e) => setOperator(e.target.value.trim())} placeholder="0x operator address" />
+        <input aria-label="Seller address" className={`${input} min-w-0 flex-1`} value={seller} onChange={(e) => setSeller(e.target.value.trim())} placeholder="0x seller address" />
+        <input aria-label="Operator address" className={`${input} min-w-0 flex-1`} value={operator} onChange={(e) => setOperator(e.target.value.trim())} placeholder="0x operator address" />
         <Secondary disabled={busy || !isAddress(seller) || !isAddress(operator)} onClick={() => onSet(seller as Address, operator as Address)}>Set</Secondary>
       </div>
     </Card>
@@ -312,7 +312,7 @@ function Agents({ agents, busy, onRotate, onAdd }: { agents: Record<string, Addr
         </div>
       ))}
       <div className="flex gap-2">
-        <input aria-label="New agent address" className={`${input} flex-1`} value={newAgent} onChange={(e) => setNewAgent(e.target.value.trim())} placeholder="0x agent address" />
+        <input aria-label="New agent address" className={`${input} min-w-0 flex-1`} value={newAgent} onChange={(e) => setNewAgent(e.target.value.trim())} placeholder="0x agent address" />
         <Secondary disabled={busy || !isAddress(newAgent)} onClick={() => onAdd(newAgent as Address)}>Add agent</Secondary>
       </div>
     </Card>
@@ -336,7 +336,7 @@ function Withdraw({ free, busy, onWithdraw, onWithdrawAll }: { free: bigint | un
       </div>
       <div className="flex flex-col gap-2 md:min-w-[360px]">
         <div className="flex gap-2">
-          <input aria-label="Amount to withdraw" className={`${input} flex-1`} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="$ amount" />
+          <input aria-label="Amount to withdraw" className={`${input} min-w-0 flex-1`} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="$ amount" />
           <Primary disabled={busy}
             onClick={() => { try { setProblem(null); onWithdraw(toUnits(amount)); } catch (e) { setProblem(e instanceof Error ? e.message : String(e)); } }}>
             Withdraw

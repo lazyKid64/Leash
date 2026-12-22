@@ -57,7 +57,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Sticky navbar in dark cobalt system */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#010101]/88 text-white backdrop-blur-md">
-        <div className="mx-auto flex h-[60px] max-w-[1710px] items-center gap-2 px-4 sm:gap-5 lg:px-12">
+        <div className="mx-auto flex h-[60px] max-w-[1710px] items-center gap-2 px-4 sm:gap-5 lg:px-5 xl:px-12">
           <Link href="/" className="flex shrink-0 items-center gap-2.5 !text-white hover:!text-white">
             <span className="brand-logo flex">
               <Logo light size={28} />
@@ -141,7 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Outer architectural vertical rail grid framing every app page */}
-      <div className="mx-auto flex w-full max-w-[1710px] flex-1 flex-col px-3 lg:px-12">
+      <div className="mx-auto flex w-full max-w-[1710px] flex-1 flex-col px-3 lg:px-5 xl:px-12">
         <main className="box-border flex min-w-0 flex-1 flex-col gap-5 border-x border-white/10 px-5 py-7 lg:px-8">
           {children}
         </main>

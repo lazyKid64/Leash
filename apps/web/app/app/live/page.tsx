@@ -157,12 +157,12 @@ function TaskBudget({ vault, task, agentLabel }: { vault: Address; task: TaskRow
 function Decision({ row }: { row: ViewRow }) {
   const s = STATUS_STYLE[row.view];
   return (
-    <div className="flex items-center gap-3.5 rounded-xl border bg-[#0B0C10] px-4 py-3.5" style={{ borderColor: s.border }}>
+    <div className="flex items-center gap-2.5 rounded-xl border bg-[#0B0C10] px-3 py-3.5 sm:gap-3.5 sm:px-4" style={{ borderColor: s.border }}>
       <span className="min-w-[82px] flex-none rounded-md px-2 py-[5px] text-center font-mono text-[11px] font-medium" style={{ background: s.bg, color: s.fg }}>
         {row.view}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-sm font-medium text-white">{sellerLabel(row)}</span>
+        <span className="break-words text-sm font-medium text-white">{sellerLabel(row)}</span>
         <span className="text-[13px] text-[#7E8CA8]">{row.why}</span>
         {row.intent && <span className="font-mono text-[11px] text-[#9FC7FF]">Intent: {row.intent}</span>}
       </div>

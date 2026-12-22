@@ -68,7 +68,7 @@ function WelcomeHero({ onNavigate }: { onNavigate: (href: string) => void }) {
       </div>
 
       {/* Main command split */}
-      <div className="grid items-center gap-6 min-[860px]:grid-cols-[minmax(0,1.02fr)_minmax(0,1.08fr)]">
+      <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1.08fr)]">
         <div className="flex flex-col items-start">
           <h1
             className="m-0 font-tight font-extrabold uppercase tracking-tight text-white"

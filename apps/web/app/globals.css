@@ -6,6 +6,8 @@
 
 /* Leash dark cobalt palette. shadcn/ui tokens map onto it below. */
 @theme {
+  /* Two-column layouts start at 864px, not Tailwind's 1024px, which a small laptop at 100% zoom just misses. */
+  --breakpoint-lg: 54rem;
   --color-bg: #010101;
   --color-ink: #FFFFFF;
   --color-ink-2: #B8C4DC;
@@ -69,6 +71,8 @@
 }
 
 :root {
+  /* Dark scrollbars and form controls. */
+  color-scheme: dark;
   --background: #010101;
   --foreground: #FFFFFF;
   --primary: #2C4CFD;

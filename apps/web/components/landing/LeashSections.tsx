@@ -164,7 +164,7 @@ function ChartFrame({ badge, title, tag, caption, children }: { badge: string; t
         <span className="size-1.5 -mt-0.5 rounded-full bg-[#4e6eff]" />
         <span className="h-6 w-px bg-white/15" />
       </div>
-      <div className="w-full max-w-[600px] flex-1 rounded-xl border border-white/10 bg-[#0b0c10] p-6">
+      <div className="flex w-full max-w-[600px] flex-1 flex-col rounded-xl border border-white/10 bg-[#0b0c10] p-6">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-[19px] font-medium tracking-[-0.015em] text-white">{title}</h3>
           <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-white/55">
@@ -198,12 +198,12 @@ export function PlatformSection() {
           Platform
         </span>
         <h2
-          className="mx-auto mt-4 max-w-3xl text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl xl:text-6xl"
+          className="mx-auto mt-4 max-w-3xl text-balance text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl xl:text-6xl"
           style={{ lineHeight: 1.06 }}
         >
           Every payment checked before a cent moves.
         </h2>
-        <p className="mx-auto mt-4 max-w-[54ch] text-[15px] leading-relaxed text-[#9fc7ff]">
+        <p className="mx-auto mt-4 max-w-[54ch] text-balance text-[15px] leading-relaxed text-[#9fc7ff]">
           The checks run inside LeashVault onchain, never inside the agent&apos;s prompt.
         </p>
       </div>
@@ -264,11 +264,11 @@ export function PlatformSection() {
               <div className="mt-1 text-[28px] font-medium leading-none tracking-[-0.02em] text-white tabular-nums">6 payments</div>
             </div>
           </div>
-          <div className="relative mt-6 h-[170px]" role="img" aria-label="The first six payments reach the $3.00 cap. The next six wait for the owner.">
-            <div className="absolute inset-x-0 border-t border-dashed border-white/40" style={{ bottom: "50%" }}>
+          <div className="relative mt-6 min-h-[170px] flex-1" role="img" aria-label="The first six payments reach the $3.00 cap. The next six wait for the owner.">
+            <div className="absolute inset-x-0 z-10 border-t border-dashed border-white/40" style={{ bottom: "50%" }}>
               <span className="absolute -top-4 left-0 font-mono text-[10px] text-white/60">$3.00 cap</span>
             </div>
-            <div className="flex h-full items-end gap-[6px]">
+            <div className="absolute inset-0 flex items-end gap-[6px]">
               {HOURLY_EXAMPLE.map((p) => (
                 <div
                   key={p.total}
@@ -325,10 +325,10 @@ export function AttackSurfaceSection({ results }: { results: SecurityResults }) 
         <span className="inline-block rounded bg-[#0b43a2] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-white">
           Attack Surface
         </span>
-        <h2 className="mt-4 text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl">
+        <h2 className="mt-4 text-balance text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl">
           Every way an agent can go wrong, and what stops it.
         </h2>
-        <p className="mx-auto mt-4 max-w-[54ch] text-[15px] leading-relaxed text-[#9fc7ff]">
+        <p className="mx-auto mt-4 max-w-[54ch] text-balance text-[15px] leading-relaxed text-[#9fc7ff]">
           These numbers come from the last full test run, recorded in the repository.
         </p>
       </div>
@@ -442,10 +442,10 @@ export function IntegrationsSection() {
         <span className="inline-block rounded bg-[#0b43a2] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-white">
           Integrations
         </span>
-        <h2 className="mt-4 text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl">
+        <h2 className="mt-4 text-balance text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl">
           Plugs into your agent stack.
         </h2>
-        <p className="mx-auto mt-4 max-w-[54ch] text-[15px] leading-relaxed text-[#9fc7ff]">What Leash connects to, and what it is built with.</p>
+        <p className="mx-auto mt-4 max-w-[54ch] text-balance text-[15px] leading-relaxed text-[#9fc7ff]">What Leash connects to, and what it is built with.</p>
       </div>
 
       <div className="relative mx-auto mt-12 max-w-5xl">
@@ -595,7 +595,7 @@ vault.proposeChange(ChangeKey.HOURLY_APPROVAL_CAP, 5_000_000);`,
         <span className="inline-block rounded bg-[#0b43a2] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-white">
           Guardrails
         </span>
-        <h2 className="mt-4 text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl">
+        <h2 className="mt-4 text-balance text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl">
           Policy as code. Enforced onchain.
         </h2>
       </div>
@@ -728,7 +728,7 @@ export function ProofSection() {
         <span className="inline-block rounded bg-[#0b43a2] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-white">
           Proof
         </span>
-        <h2 className="mt-4 text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl">
+        <h2 className="mt-4 text-balance text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl">
           Verified results
         </h2>
       </div>
@@ -801,7 +801,7 @@ export function DeployTiersSection({ results }: { results: SecurityResults }) {
           <span className="inline-block rounded bg-[#0b43a2] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-white">
             Deployment
           </span>
-          <h2 className="mt-4 text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl" style={{ lineHeight: 1.06 }}>
+          <h2 className="mt-4 text-balance text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl" style={{ lineHeight: 1.06 }}>
             Pay for rules,
             <br />
             not for promises.
@@ -864,11 +864,11 @@ export function DeployTiersSection({ results }: { results: SecurityResults }) {
       </div>
 
       {/* Asymmetric 3-column tier grid */}
-      <div className="grid gap-px border-t border-white/10 bg-white/10 lg:grid-cols-[minmax(0,320fr)_minmax(0,550fr)_minmax(0,410fr)]">
+      <div className="grid grid-cols-1 gap-px border-t border-white/10 bg-white/10 lg:grid-cols-[minmax(0,320fr)_minmax(0,550fr)_minmax(0,410fr)]">
         {/* 01 Local Sandbox */}
-        <div className="flex flex-col bg-[#010101] p-8">
+        <div className="flex flex-col bg-[#010101] p-8 lg:max-xl:p-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-[28px] font-normal tracking-[-0.02em] text-white">Local Sandbox</h3>
+            <h3 className="whitespace-nowrap text-[28px] font-normal tracking-[-0.02em] text-white lg:max-xl:text-[21px]">Local Sandbox</h3>
             <span className="font-mono text-xs text-white/40">01</span>
           </div>
           <p className="mt-1 text-sm text-white/55">For trying agent rules on your machine.</p>
@@ -888,10 +888,10 @@ export function DeployTiersSection({ results }: { results: SecurityResults }) {
 
         {/* 02 RECOMMENDED Base Sepolia Vault */}
         <div className="flex flex-col justify-between bg-[#0b0c10]">
-          <div className="p-8">
-            <div className="flex items-center justify-between">
-              <h3 className="text-[28px] font-normal tracking-[-0.02em] text-white">Base Sepolia Vault</h3>
-              <span className="font-mono text-[11px] text-[#6f8bff]">02 — RECOMMENDED</span>
+          <div className="p-8 lg:max-xl:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <h3 className="whitespace-nowrap text-[28px] font-normal tracking-[-0.02em] text-white lg:max-xl:text-[21px]">Base Sepolia Vault</h3>
+              <span className="whitespace-nowrap font-mono text-[11px] text-[#6f8bff]">02 — RECOMMENDED</span>
             </div>
             <p className="mt-1 text-sm text-white/55">Full onchain stack with passkeys &amp; gasless relay.</p>
             <div className="mt-8 grid gap-6 sm:grid-cols-[0.85fr_1.15fr] sm:items-start">
@@ -927,9 +927,9 @@ export function DeployTiersSection({ results }: { results: SecurityResults }) {
         </div>
 
         {/* 03 Custom / Production */}
-        <div className="flex flex-col bg-[#010101] p-8">
+        <div className="flex flex-col bg-[#010101] p-8 lg:max-xl:p-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-[28px] font-normal tracking-[-0.02em] text-white">Custom Factory</h3>
+            <h3 className="whitespace-nowrap text-[28px] font-normal tracking-[-0.02em] text-white lg:max-xl:text-[21px]">Custom Factory</h3>
             <span className="font-mono text-xs text-white/40">03</span>
           </div>
           <p className="mt-1 text-sm text-white/55">Deploy on any EVM L2 with your own relay.</p>
@@ -1026,7 +1026,7 @@ export function FaqSection() {
           <span className="inline-block rounded bg-[#0b43a2] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-white">
             FAQ
           </span>
-          <h2 className="mt-4 text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl">
+          <h2 className="mt-4 text-balance text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl">
             Questions,
             <br />
             answered.
