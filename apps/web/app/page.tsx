@@ -64,7 +64,7 @@ export default function LeashLanding() {
                 {/* Exact announcement pill with separated arrow segment */}
                 <Link
                   href="/app/security"
-                  className="inline-flex items-stretch overflow-hidden rounded-[5px] bg-white p-[2px] text-[13px] font-medium text-[#0b43a2] shadow-[0_8px_28px_rgba(0,0,0,0.45)] transition-transform hover:-translate-y-0.5 hover:text-[#0b43a2]"
+                  className="group inline-flex items-stretch overflow-hidden rounded-[5px] bg-white p-[2px] text-[13px] font-medium text-[#0b43a2] shadow-[0_8px_28px_rgba(0,0,0,0.45)] transition-transform hover:-translate-y-0.5 hover:text-[#0b43a2]"
                 >
                   <span className="flex items-center rounded-[3px] bg-[#0b43a2] px-2 py-0.5 font-mono text-[11px] font-medium uppercase text-white">
                     NEW
@@ -73,7 +73,7 @@ export default function LeashLanding() {
                     {results.tests} contract tests and {results.invariantsPassed} fuzzed invariants pass
                   </span>
                   <span className="flex items-center border-l border-[#0b43a2]/15 px-2 text-[#0b43a2]">
-                    →
+                    <span className="transition-transform group-hover:translate-x-0.5">→</span>
                   </span>
                 </Link>
 

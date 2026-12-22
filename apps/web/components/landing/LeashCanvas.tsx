@@ -2,6 +2,9 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 
+const LABEL = "col-start-1 row-start-1 transition duration-300 ease-out motion-reduce:transition-none";
+const CHEVRON = [[1.6, 1.7], [3.8, 3.6], [5.9, 5.5], [3.8, 7.4], [1.6, 9.3]] as const;
+
 /** Signature .button05 / .button05--secondary CTA. */
 export function LeashButton({
   href,
@@ -24,31 +27,30 @@ export function LeashButton({
           : "border border-[#d8dde8] bg-[linear-gradient(180deg,#ffffff_0%,#f2f4f8_100%)] text-[#0b43a2] shadow-[0_1px_0_rgba(255,255,255,0.95)_inset,0_6px_20px_rgba(0,0,0,0.38)] hover:text-[#0b43a2]"
       } ${className}`}
     >
-      <span className="whitespace-nowrap">{children}</span>
-      {/* Spaced 3x3 animated dot-matrix chevron >>> */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 21 11"
-        className="h-[11px] w-[21px] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
-        fill="currentColor"
-      >
-        <circle cx="1.6" cy="1.7" r="1.05" opacity="0.45" />
-        <circle cx="3.8" cy="3.6" r="1.05" opacity="0.6" />
-        <circle cx="5.9" cy="5.5" r="1.05" opacity="0.75" />
-        <circle cx="3.8" cy="7.4" r="1.05" opacity="0.6" />
-        <circle cx="1.6" cy="9.3" r="1.05" opacity="0.45" />
-
-        <circle cx="8.1" cy="1.7" r="1.05" opacity="0.65" />
-        <circle cx="10.3" cy="3.6" r="1.05" opacity="0.8" />
-        <circle cx="12.4" cy="5.5" r="1.05" opacity="0.92" />
-        <circle cx="10.3" cy="7.4" r="1.05" opacity="0.8" />
-        <circle cx="8.1" cy="9.3" r="1.05" opacity="0.65" />
-
-        <circle cx="14.6" cy="1.7" r="1.05" opacity="0.85" />
-        <circle cx="16.8" cy="3.6" r="1.05" opacity="0.95" />
-        <circle cx="18.9" cy="5.5" r="1.05" />
-        <circle cx="16.8" cy="7.4" r="1.05" opacity="0.95" />
-        <circle cx="14.6" cy="9.3" r="1.05" opacity="0.85" />
+      {/* On hover the label shrinks to the right while its copy grows in from the left. */}
+      <span className="grid whitespace-nowrap">
+        <span className={`${LABEL} origin-right group-hover:scale-x-0 group-hover:opacity-0 group-focus-visible:scale-x-0 group-focus-visible:opacity-0`}>
+          {children}
+        </span>
+        <span aria-hidden="true" className={`${LABEL} origin-left scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-100 group-focus-visible:scale-x-100 group-focus-visible:opacity-100`}>
+          {children}
+        </span>
+      </span>
+      {/* Dot chevrons >>>. A fourth waits on the left; on hover they all step right, one after another. */}
+      <svg aria-hidden="true" viewBox="0 0 21 11" className="h-[11px] w-[21px] shrink-0" fill="currentColor">
+        {[-1, 0, 1, 2].map((slot) => (
+          <g
+            key={slot}
+            style={{ transitionDelay: `${(2 - slot) * 45}ms` }}
+            className={`transition duration-300 ease-out group-hover:translate-x-[6.5px] group-focus-visible:translate-x-[6.5px] motion-reduce:transition-none ${
+              slot === -1 ? "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" : slot === 2 ? "group-hover:opacity-0 group-focus-visible:opacity-0" : ""
+            }`}
+          >
+            {CHEVRON.map(([x, y]) => (
+              <circle key={y} cx={x + slot * 6.5} cy={y} r="1.05" opacity={0.65 + slot * 0.15} />
+            ))}
+          </g>
+        ))}
       </svg>
     </Link>
   );

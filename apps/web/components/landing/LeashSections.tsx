@@ -1073,10 +1073,10 @@ export function FaqSection() {
                   <button
                     type="button"
                     onClick={() => setOpenIdx(isOpen ? null : i)}
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left text-[15px] font-medium text-white"
+                    className="group flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left text-[15px] font-medium text-white"
                   >
                     <span>{item.q}</span>
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded border border-white/15 bg-white/5 text-white/70">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded border border-white/15 bg-white/5 text-white/70 transition-colors group-hover:border-white/30 group-hover:bg-white/15 group-hover:text-white">
                       <Plus className={`size-3.5 transition-transform duration-200 ${isOpen ? "rotate-45 text-white" : ""}`} />
                     </span>
                   </button>
