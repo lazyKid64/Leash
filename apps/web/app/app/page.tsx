@@ -68,7 +68,7 @@ function WelcomeHero({ onNavigate }: { onNavigate: (href: string) => void }) {
       </div>
 
       {/* Main command split */}
-      <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1.08fr)]">
+      <div className="grid items-center gap-6 min-[860px]:grid-cols-[minmax(0,1.02fr)_minmax(0,1.08fr)]">
         <div className="flex flex-col items-start">
           <h1
             className="m-0 font-tight font-extrabold uppercase tracking-tight text-white"
@@ -103,16 +103,16 @@ function WelcomeHero({ onNavigate }: { onNavigate: (href: string) => void }) {
             </div>
             <div className="grid gap-2 font-mono text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#6F8BFF]">01 · BUDGET</span>
-                <span className="text-[#B8C4DC]">Task cap · daily cap · optional hourly cap</span>
+                <span className="whitespace-nowrap text-[#6F8BFF]">01 · BUDGET</span>
+                <span className="text-right text-[#B8C4DC]">Task cap · daily cap · hourly cap</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#6F8BFF]">02 · AUTH</span>
-                <span className="text-[#B8C4DC]">Gasless agents · passkey approvals</span>
+                <span className="whitespace-nowrap text-[#6F8BFF]">02 · AUTH</span>
+                <span className="text-right text-[#B8C4DC]">Gasless agents · passkey approvals</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#6F8BFF]">03 · DEFEND</span>
-                <span className="text-[#B8C4DC]">Auto-pause · price guard · seller risk</span>
+                <span className="whitespace-nowrap text-[#6F8BFF]">03 · DEFEND</span>
+                <span className="text-right text-[#B8C4DC]">Auto-pause · price guard · seller risk</span>
               </div>
             </div>
           </div>
