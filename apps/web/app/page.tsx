@@ -3,6 +3,7 @@ import Link from "next/link";
 import { deployments } from "shared";
 import { Logo } from "@/components/Logo";
 import { securityResults } from "@/lib/security";
+import { CountUp } from "@/components/landing/CountUp";
 import { AboutWireframeGlobe, HeroParticleMountain, LeashButton } from "@/components/landing/LeashCanvas";
 import {
   AttackSurfaceSection,
@@ -70,7 +71,7 @@ export default function LeashLanding() {
                     NEW
                   </span>
                   <span className="px-2.5 py-0.5 text-[13.5px] leading-snug">
-                    {results.tests} contract tests and {results.invariantsPassed} fuzzed invariants pass
+                    <CountUp text={`${results.tests} contract tests and ${results.invariantsPassed} fuzzed invariants pass`} />
                   </span>
                   <span className="flex items-center border-l border-[#0b43a2]/15 px-2 text-[#0b43a2]">
                     <span className="transition-transform group-hover:translate-x-0.5">→</span>
@@ -192,7 +193,7 @@ export default function LeashLanding() {
                                 {step.title}
                               </span>
                             </div>
-                            <div className="mt-0.5 font-mono text-[10.5px] text-white/40">{step.sub}</div>
+                            <div className="mt-0.5 font-mono text-[10.5px] text-white/40">{step.sub.includes("$") ? <CountUp text={step.sub} /> : step.sub}</div>
                           </div>
                         </div>
                       ))}
@@ -210,10 +211,10 @@ export default function LeashLanding() {
                         <span className="text-white/85">Blocked · evil.example is not on the list</span>
                       </div>
                       <div className="flex gap-2">
-                        <span className="text-[#9fc7ff]">Paid · ClimaAPI $0.10</span>
+                        <span className="text-[#9fc7ff]"><CountUp text="Paid · ClimaAPI $0.10" /></span>
                       </div>
                       <div className="flex gap-2">
-                        <span className="text-white/65">Waiting for you · StayData $2.50</span>
+                        <span className="text-white/65"><CountUp text="Waiting for you · StayData $2.50" /></span>
                       </div>
                       <div className="flex gap-2">
                         <span className="text-white/55">Blocked · SkyFare above the expected price</span>

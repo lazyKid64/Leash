@@ -25,6 +25,7 @@ import {
 import { Logo } from "@/components/Logo";
 import { deployments } from "shared";
 import type { SecurityResults } from "@/lib/security";
+import { CountUp, CoverageArc } from "./CountUp";
 import { LeashButton } from "./LeashCanvas";
 
 const NAV_LINKS = [
@@ -255,13 +256,13 @@ export function PlatformSection() {
               <div className="flex items-center gap-1.5 text-[12px] text-white/60">
                 <span className="h-1 w-2.5 rounded-full bg-[#2c4cfd]" /> Paid on its own
               </div>
-              <div className="mt-1 text-[28px] font-medium leading-none tracking-[-0.02em] text-white tabular-nums">$3.00</div>
+              <div className="mt-1 text-[28px] font-medium leading-none tracking-[-0.02em] text-white tabular-nums"><CountUp text="$3.00" /></div>
             </div>
             <div>
               <div className="flex items-center gap-1.5 text-[12px] text-white/60">
                 <span className="h-1 w-2.5 rounded-full bg-[#c95b38]" /> Waits for you
               </div>
-              <div className="mt-1 text-[28px] font-medium leading-none tracking-[-0.02em] text-white tabular-nums">6 payments</div>
+              <div className="mt-1 text-[28px] font-medium leading-none tracking-[-0.02em] text-white tabular-nums"><CountUp text="6 payments" /></div>
             </div>
           </div>
           <div className="relative mt-6 min-h-[170px] flex-1" role="img" aria-label="The first six payments reach the $3.00 cap. The next six wait for the owner.">
@@ -339,8 +340,8 @@ export function AttackSurfaceSection({ results }: { results: SecurityResults }) 
             {kpis.map((kpi) => (
               <div key={kpi.label} className="rounded-lg border border-white/10 bg-[#0e1017] p-4">
                 <div className="text-[11px] text-white/50">{kpi.label}</div>
-                <div className="mt-2 text-[28px] font-medium leading-none tracking-[-0.02em] text-white tabular-nums">{kpi.val}</div>
-                <div className="mt-3 text-[11px] text-white/45">{kpi.sub}</div>
+                <div className="mt-2 text-[28px] font-medium leading-none tracking-[-0.02em] text-white tabular-nums"><CountUp text={kpi.val} /></div>
+                <div className="mt-3 text-[11px] text-white/45"><CountUp text={kpi.sub} /></div>
               </div>
             ))}
           </div>
@@ -349,17 +350,14 @@ export function AttackSurfaceSection({ results }: { results: SecurityResults }) 
             <div className="rounded-lg border border-white/10 bg-[#0e1017] p-4">
               <div className="text-[12px] font-medium text-white">LeashVault line coverage</div>
               <div className="relative mx-auto mt-3 flex w-[170px] flex-col items-center">
-                <svg viewBox="0 0 180 100" className="w-full" aria-hidden="true">
-                  <path d="M16 90 A 74 74 0 0 1 164 90" fill="none" stroke="#232630" strokeWidth="12" strokeLinecap="round" />
-                  <path d="M16 90 A 74 74 0 0 1 164 90" fill="none" stroke="#2c4cfd" strokeWidth="12" strokeLinecap="round" pathLength={100} strokeDasharray={`${covered} 100`} />
-                </svg>
-                <div className="-mt-9 text-[26px] font-medium tracking-[-0.02em] text-white tabular-nums">{results.vaultLines}</div>
+                <CoverageArc percent={covered} />
+                <div className="-mt-9 text-[26px] font-medium tracking-[-0.02em] text-white tabular-nums"><CountUp text={results.vaultLines} /></div>
               </div>
               <div className="mt-5 flex flex-col gap-2.5 text-[11.5px]">
                 {suites.map((c) => (
                   <div key={c.name} className="flex items-center justify-between gap-2 border-t border-white/8 pt-2">
                     <span className="text-white/75">{c.name}</span>
-                    <span className="shrink-0 font-mono text-[#9fc7ff]">{c.value}</span>
+                    <span className="shrink-0 font-mono text-[#9fc7ff]"><CountUp text={c.value} /></span>
                   </div>
                 ))}
               </div>
@@ -761,7 +759,8 @@ export function ProofSection() {
           </div>
           <div className="mt-8">
             <div className="text-[52px] font-normal leading-none tracking-[-0.03em] text-white tabular-nums">
-              {active.metric}
+              {/* Counts again for each tab. */}
+              <CountUp key={active.tab} text={active.metric} />
             </div>
             <div className="mt-2 text-[15px] text-white/80">{active.label}</div>
             <div className="mt-1 font-mono text-xs text-white/45">{active.sub}</div>
@@ -951,7 +950,7 @@ export function DeployTiersSection({ results }: { results: SecurityResults }) {
       {/* Compliance / Standards bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 py-4 font-mono text-[11px] text-white/45 lg:px-12">
         <span>ALL MODES · BASE SEPOLIA · ERC-1271 · EIP-3009 · x402 v2 · EIP-712</span>
-        <span>{results.invariantsPassed} INVARIANTS · SLITHER {results.slitherHigh} HIGH</span>
+        <span><CountUp text={`${results.invariantsPassed} INVARIANTS · SLITHER ${results.slitherHigh} HIGH`} /></span>
       </div>
     </section>
   );
