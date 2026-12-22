@@ -25,6 +25,7 @@ import {
 import { Logo } from "@/components/Logo";
 import { deployments } from "shared";
 import type { SecurityResults } from "@/lib/security";
+import { AttackPaths } from "./AttackPaths";
 import { CountUp, CoverageArc } from "./CountUp";
 import { LeashButton } from "./LeashCanvas";
 
@@ -376,28 +377,7 @@ export function AttackSurfaceSection({ results }: { results: SecurityResults }) 
                 </a>
               </div>
               <div className="overflow-x-auto">
-                <svg viewBox="0 0 680 235" className="w-full min-w-[560px]" role="img" aria-label="Three attacks, the rule each one breaks, and what the vault does">
-                  {["ATTACK", "WHAT IT TRIES", "RULE", "RESULT"].map((h, i) => (
-                    <text key={h} x={80 + i * 173} y="20" textAnchor="middle" fill="#ffffff70" fontSize="9.5" fontFamily="monospace">{h}</text>
-                  ))}
-                  {[
-                    { y: 42, color: "#ef4444", nodes: ["Prompt injection", "Pay a new address", "Seller list", "Blocked"] },
-                    { y: 107, color: "#ef4444", nodes: ["Seller overcharges", "Quote up 40%", "Price guard", "Blocked"] },
-                    { y: 172, color: "#f59e0b", nodes: ["Leaked agent key", "Many small calls", "Hourly cap", "Waits for you"] },
-                  ].map((row) => (
-                    <g key={row.y}>
-                      {[0, 1, 2].map((i) => (
-                        <path key={i} d={`M${145 + i * 173} ${row.y + 18} L${188 + i * 173} ${row.y + 18}`} stroke={row.color} strokeWidth="1.8" fill="none" />
-                      ))}
-                      {row.nodes.map((label, i) => (
-                        <g key={label}>
-                          <rect x={15 + i * 173} y={row.y} width="130" height="36" rx="7" fill="#12141c" stroke={i === 2 ? "#2c4cfd" : `${row.color}66`} />
-                          <text x={80 + i * 173} y={row.y + 22} textAnchor="middle" fill="#f8fafc" fontSize="10.5" fontFamily="monospace">{label}</text>
-                        </g>
-                      ))}
-                    </g>
-                  ))}
-                </svg>
+                <AttackPaths />
               </div>
               <p className="mt-3 border-t border-white/10 pt-2.5 text-[11.5px] text-white/50">
                 If a key leaks, the most it can spend is the task&apos;s remaining budget, at your prices, with the sellers you listed.
