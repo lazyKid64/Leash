@@ -44,7 +44,7 @@ function Request({ requestId }: { requestId: Hex }) {
   const row = useApprovalRow(requestId);
   const vault = row.data?.vault;
   const tasks = useTasks(vault);
-  const kyt = useSellerKyt(row.data?.seller);
+  const kyt = useSellerKyt(row.data?.seller, row.data?.vault);
   const tx = useTx();
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
   useEffect(() => {
@@ -103,7 +103,7 @@ function Request({ requestId }: { requestId: Hex }) {
           </div>
           {kyt.data && (
             <div className="flex justify-between gap-3">
-              <span className="text-sub">Global KYT</span>
+              <span className="text-sub">Seller risk</span>
               <span
                 className={`rounded border px-2 py-0.5 font-mono text-[11px] font-medium ${
                   kyt.data.riskLevel === "high"
@@ -114,8 +114,8 @@ function Request({ requestId }: { requestId: Hex }) {
                 }`}
               >
                 {kyt.data.riskLevel === "clean"
-                  ? "Clean (0 disputes)"
-                  : `${kyt.data.riskLevel === "high" ? "High risk" : "Caution"} · ${kyt.data.confirmedDisputes} disputes`}
+                  ? "No reports"
+                  : `${kyt.data.riskLevel === "high" ? "High risk" : "Caution"} · ${kyt.data.confirmedDisputes} disputes, ${kyt.data.autoBlocks + kyt.data.vaultBlocks} blocks`}
               </span>
             </div>
           )}

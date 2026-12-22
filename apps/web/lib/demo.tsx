@@ -42,6 +42,9 @@ export function demoVaultRow(): VaultRow {
     captureOperators: {},
     agents: { "1": AGENT },
     agentLabels: { "1": "TravelAgent" },
+    hourlyApprovalCap: usd(6),
+    perTaskSellerIsolation: false,
+    maxConfirmedDisputes: "3",
   };
 }
 

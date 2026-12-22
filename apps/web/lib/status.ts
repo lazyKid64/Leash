@@ -1,3 +1,4 @@
+import { fmt } from "./money";
 import type { LedgerRow, ApprovalRow } from "./indexer";
 
 export type Status = "Paid" | "Pending" | "In escrow" | "Returned" | "Waiting" | "Approved" | "Expired" | "Rejected" | "Blocked";
@@ -20,12 +21,13 @@ export function rowStatus(row: LedgerRow, approval: ApprovalRow | undefined, now
   if (row.outcome === "Authorized") {
     const escrow = row.operator !== null;
     if (row.status === "Settled") {
-      return { status: "Paid", reason: escrow ? "Paid on delivery" : "Approved seller, under limit" };
+      const back = row.returned && row.returned !== "0" ? ` · ${fmt(row.returned)} returned` : "";
+      return { status: "Paid", reason: (escrow ? "Paid on delivery" : "Approved seller, under limit") + back };
     }
     if (row.status === "Released") return { status: "Returned", reason: "Not settled in time; budget returned" };
     if (row.status === "Escrowed") return { status: "In escrow", reason: "Held until the seller delivers" };
     if (row.status === "Returned") {
-      return { status: "Returned", reason: "Not captured by the deadline; returned to the wallet and budget" };
+      return { status: "Returned", reason: escrow ? "Returned from escrow to the wallet and budget" : "Refunded by the seller to the wallet and budget" };
     }
     return { status: "Pending", reason: "Authorized; waiting for the seller to collect" };
   }

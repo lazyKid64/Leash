@@ -18,7 +18,10 @@ export interface VaultRow {
   captureOperators: Record<string, Address>;
   agents: Record<string, Address>;
   agentLabels?: Record<string, string>;
-  maxConfirmedDisputes?: string;
+  /** Optional guards: "0" and false mean off. */
+  hourlyApprovalCap: string;
+  perTaskSellerIsolation: boolean;
+  maxConfirmedDisputes: string;
 }
 export interface TaskSellerRow {
   seller: Address;
@@ -60,6 +63,7 @@ export interface LedgerRow {
   /** Auth-capture (pay on delivery) only. */
   operator: Address | null;
   captureDeadline: string | null;
+  /** USDC that came back: reclaimed from escrow or refunded by the seller. */
   returned: string | null;
   disputed: boolean;
   intent?: string | null;
@@ -161,11 +165,11 @@ export function usePendingChanges(vault: Address | undefined) {
   return useIndexer(["changes", vault], `/changes/pending?vault=${vault}`, !!vault, demoChanges);
 }
 
-export function useSellerKyt(seller: Address | undefined) {
+export function useSellerKyt(seller: Address | undefined, vault: Address | undefined) {
   return useIndexer<KytRow | null>(
-    ["kyt", seller],
-    `/kyt/seller?seller=${seller}`,
-    !!seller,
+    ["kyt", seller, vault],
+    `/kyt/seller?seller=${seller}&vault=${vault}`,
+    !!seller && !!vault,
     () =>
       seller
         ? { seller, confirmedDisputes: 0, autoBlocks: 0, vaultBlocks: 0, riskScore: 0, riskLevel: "clean" }

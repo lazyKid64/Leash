@@ -47,7 +47,7 @@ function NewTask({ vault }: { vault: Address }) {
     const index = sellers.length;
     setSellers([...sellers, draft]);
     setUrl("");
-    const res = await fetch(`/api/probe?url=${encodeURIComponent(url)}`);
+    const res = await fetch(`/api/probe?url=${encodeURIComponent(url)}&vault=${vault}`);
     const body = await res.json();
     setSellers((list) =>
       list.map((s, i) =>
@@ -200,8 +200,8 @@ function NewTask({ vault }: { vault: Address }) {
                       }`}
                     >
                       {s.kyt.riskLevel === "clean"
-                        ? "KYT Clean"
-                        : `${s.kyt.riskLevel === "high" ? "High risk" : "Caution"} · ${s.kyt.confirmedDisputes} disputes`}
+                        ? "No reports"
+                        : `${s.kyt.riskLevel === "high" ? "High risk" : "Caution"} · ${s.kyt.confirmedDisputes} disputes, ${s.kyt.autoBlocks + s.kyt.vaultBlocks} blocks`}
                     </span>
                   )}
                   <button type="button" onClick={() => setSellers(sellers.filter((_, j) => j !== i))} className="cursor-pointer text-xs text-red">Remove</button>

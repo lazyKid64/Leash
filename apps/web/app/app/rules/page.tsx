@@ -60,6 +60,27 @@ function Rules({ vault }: { vault: Address }) {
     }
   }
 
+  /** Optional guards, where 0 means off: turning on or lowering is instant, raising or turning off waits. */
+  async function setGuard(kind: "hourly" | "disputes", raw: string) {
+    setProblem(null);
+    try {
+      if (!vaultRow.data) return;
+      if (kind === "disputes" && !/^\d+$/.test(raw)) throw new Error("Give a whole number of disputes (0 turns it off).");
+      const value = kind === "hourly" ? toUnits(raw) : BigInt(raw);
+      const current = BigInt(kind === "hourly" ? vaultRow.data.hourlyApprovalCap : vaultRow.data.maxConfirmedDisputes);
+      if (value === current) return;
+      if (value !== 0n && (current === 0n || value < current)) {
+        await call(kind === "hourly" ? "setHourlyApprovalCap" : "setMaxConfirmedDisputes", [value]);
+      } else {
+        const key = kind === "hourly" ? ChangeKey.HOURLY_APPROVAL_CAP : ChangeKey.MAX_CONFIRMED_DISPUTES;
+        await call("proposeChange", [key, value]);
+      }
+    } catch (err) {
+      setProblem(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  const guards = vaultRow.data;
   const active = (tasks.data ?? []).filter((t) => !t.closed);
   const autoEvents = active.flatMap((t) => [
     ...(t.autoPaused ? [`${t.name}: paused after 3 blocked attempts`] : []),
@@ -85,6 +106,30 @@ function Rules({ vault }: { vault: Address }) {
           <LimitRow name="Default approval threshold" note="Tasks can set it lower, never higher" value={defThreshold !== undefined ? fmt(defThreshold) : "…"} unit="$" onSave={(v) => setLimit("threshold", v)} busy={tx.pending} />
           <LimitRow name="Speed limit" note="Payments per minute, per task; more asks you" value={defPerMinute !== undefined ? `${defPerMinute} / min` : "…"} unit="/min" onSave={(v) => setLimit("perMinute", v)} busy={tx.pending} />
           <span className="rounded-lg border border-[#00D294]/30 bg-[#00D294]/12 px-2.5 py-2 text-xs text-[#00D294]">Tightening applies instantly. Loosening waits 10 minutes.</span>
+        </Card>
+
+        <Card>
+          <h2 className="m-0 text-[17px] font-bold">Extra guards</h2>
+          <LimitRow name="Hourly cap" note="Rolling hour, all tasks; more asks you. Catches many small payments. 0 is off"
+            value={!guards ? "…" : guards.hourlyApprovalCap === "0" ? "Off" : fmt(guards.hourlyApprovalCap)} unit="$" onSave={(v) => setGuard("hourly", v)} busy={tx.pending} />
+          <LimitRow name="Block after disputes" note="Disputes you confirm before a seller is blocked everywhere. 0 is off"
+            value={!guards ? "…" : guards.maxConfirmedDisputes === "0" ? "Off" : guards.maxConfirmedDisputes} unit="count" onSave={(v) => setGuard("disputes", v)} busy={tx.pending} />
+          <div className="flex items-center justify-between gap-3 border-t border-line-3 pt-3">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-semibold">Ask again in each task</span>
+              <span className="text-xs text-sub">A seller&apos;s first payment in every task asks you, not only its first ever</span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <span className="text-[15px] font-bold">{!guards ? "…" : guards.perTaskSellerIsolation ? "On" : "Off"}</span>
+              <button type="button" disabled={!guards || tx.pending}
+                onClick={() => guards?.perTaskSellerIsolation
+                  ? call("proposeChange", [ChangeKey.PER_TASK_SELLER_ISOLATION, 0n])
+                  : call("enablePerTaskSellerIsolation")}
+                className="cursor-pointer rounded-lg border border-white/15 bg-[#121521] px-2.5 py-1.5 text-xs font-medium text-[#9FC7FF] hover:border-[#2C4CFD] hover:text-white">
+                {guards?.perTaskSellerIsolation ? "Turn off" : "Turn on"}
+              </button>
+            </div>
+          </div>
         </Card>
 
         <Blocklist blocked={vaultRow.data?.blockedSellers ?? []} busy={tx.pending}
@@ -174,12 +219,14 @@ function PendingChange({ change, now, busy, onCancel, onExecute }: { change: Cha
   const left = Number(change.executeAfter) - now;
   const due = left <= 0;
   const value =
-    change.key === "DAILY_CAP" || change.key === "DEFAULT_THRESHOLD" ? fmt(change.value)
+    change.value === "0" && (change.key === "HOURLY_APPROVAL_CAP" || change.key === "MAX_CONFIRMED_DISPUTES" || change.key === "PER_TASK_SELLER_ISOLATION") ? "off"
+      : change.key === "DAILY_CAP" || change.key === "DEFAULT_THRESHOLD" || change.key === "HOURLY_APPROVAL_CAP" ? fmt(change.value)
       : change.key === "UNBLOCK_SELLER" || change.key === "ADD_AGENT" ? short(`0x${BigInt(change.value).toString(16).padStart(40, "0")}`)
         : change.value;
   const label: Record<string, string> = {
     DAILY_CAP: "daily cap", DEFAULT_THRESHOLD: "default approval threshold", DEFAULT_MAX_PER_MINUTE: "speed limit",
     UNBLOCK_SELLER: "unblock seller", ADD_AGENT: "add agent",
+    HOURLY_APPROVAL_CAP: "hourly cap", PER_TASK_SELLER_ISOLATION: "ask again in each task", MAX_CONFIRMED_DISPUTES: "block after disputes",
   };
   const at = new Date(Number(change.executeAfter) * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   return (
