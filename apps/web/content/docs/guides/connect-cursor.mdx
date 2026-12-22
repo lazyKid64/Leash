@@ -25,8 +25,8 @@ In the app, open **Connect agent**, choose **Cursor** and pick the task. Paste t
 {
   "mcpServers": {
     "leash": {
-      "command": "npx",
-      "args": ["leash-mcp"],
+      "command": "node",
+      "args": ["/absolute/path/to/Leash/packages/mcp/dist/index.js"],
       "env": {
         "LEASH_VAULT": "0x...",
         "LEASH_TASK": "1",
@@ -39,7 +39,7 @@ In the app, open **Connect agent**, choose **Cursor** and pick the task. Paste t
 }
 ```
 
-`npx leash-mcp` works when Cursor runs inside the Leash repository after the build above, because the workspace links the `leash-mcp` bin. Elsewhere, use `node` with the absolute path to `packages/mcp/dist/index.js`, as in the Claude Desktop config.
+Replace the path with where the Leash repository is on your machine. Don't use `npx leash-mcp`: the npm package with that name isn't ours, and it would be handed your agent's private key.
 
 ## 3. Fill in the values
 

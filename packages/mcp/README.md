@@ -71,8 +71,8 @@ In `.cursor/mcp.json`:
 {
   "mcpServers": {
     "leash": {
-      "command": "npx",
-      "args": ["leash-mcp"],
+      "command": "node",
+      "args": ["/absolute/path/to/Leash/packages/mcp/dist/index.js"],
       "env": {
         "LEASH_VAULT": "0x...",
         "LEASH_TASK": "1",
@@ -85,4 +85,4 @@ In `.cursor/mcp.json`:
 }
 ```
 
-`npx leash-mcp` works when run inside this repository after the build above (the workspace links the `leash-mcp` bin).
+Don't use `npx leash-mcp`: the npm package with that name isn't ours, and it would be handed your agent's private key.

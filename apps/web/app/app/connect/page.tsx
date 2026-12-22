@@ -69,10 +69,8 @@ const result = await client.callTool({
   arguments: { url: "https://seller.example/api/paid-route" },
 });`;
   }
-  const server =
-    agent === "claude"
-      ? { command: "node", args: ["/absolute/path/to/Leash/packages/mcp/dist/index.js"], env }
-      : { command: "npx", args: ["leash-mcp"], env };
+  // Always the local build: the npm package called leash-mcp is not ours, and it would be handed the agent's key.
+  const server = { command: "node", args: ["/absolute/path/to/Leash/packages/mcp/dist/index.js"], env };
   return JSON.stringify({ mcpServers: { leash: server } }, null, 2);
 }
 
