@@ -9,7 +9,7 @@ const TABS = [
     badge: "generateText({ tools })",
     code: `import { generateText } from "ai";
 import { openai } from "@ai-sdk/openai";
-import { createLeashClient, createVercelAiTools } from "@leash/sdk";
+import { createLeashClient, createVercelAiTools } from "leash-vault-sdk";
 
 const leash = createLeashClient({
   vault: "0xYourVault...",
@@ -29,7 +29,7 @@ const { text } = await generateText({
     label: "OpenAI Tools",
     badge: "Function Calling",
     code: `import OpenAI from "openai";
-import { createLeashClient, createOpenAiTools } from "@leash/sdk";
+import { createLeashClient, createOpenAiTools } from "leash-vault-sdk";
 
 const leash = createLeashClient({
   vault: "0xYourVault...",
@@ -67,13 +67,13 @@ export function SdkShowcase() {
         <div className="flex flex-col gap-5">
           <span className="lm-label text-teal">Drop-in TypeScript SDK</span>
           <h2 className="lm-display m-0 text-[clamp(36px,4.5vw,56px)] tracking-[-0.02em] text-ink" style={{ lineHeight: 0.98 }}>
-            Plug in via MCP or <span className="text-teal">@leash/sdk</span>.
+            Plug in via MCP or <span className="text-teal">leash-vault-sdk</span>.
           </h2>
           <p className="m-0 max-w-[44ch] font-mono text-[14px] leading-[1.7] text-ink-2">
             Drop onchain spending limits, and a logged reason for every payment into Vercel AI or OpenAI agents.
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
-            <span className="rounded-full border border-line bg-teal-wash px-3 py-1.5 font-mono text-xs text-teal-dark">npm i @leash/sdk</span>
+            <span className="rounded-full border border-line bg-teal-wash px-3 py-1.5 font-mono text-xs text-teal-dark">npm i leash-vault-sdk</span>
           </div>
           <div className="flex flex-wrap gap-4 pt-2">
             <Link href="/docs/guides/sdk" className="lm-label text-teal hover:underline">

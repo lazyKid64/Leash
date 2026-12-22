@@ -24,11 +24,11 @@ Copy `.env.example` to `.env` at the repository root and fill it in. Every servi
 | `SELLER_STAY_PAYTO` | StayData's payout address. | Test sellers, e2e script |
 | `SELLER_SKY_PAYTO` | SkyFare's payout address. | Test sellers, e2e script |
 | `KEEPER_KEY` | The keeper's key, a 32-byte `0x` value. It pays gas and never holds USDC. | `services/keeper` |
-| `LEASH_VAULT` | The vault address the agent uses, and the one the keeper sends alerts for. | `leash-mcp`, keeper, e2e script |
-| `LEASH_TASK` | The task id the agent works on. | `leash-mcp`, e2e script |
-| `LEASH_AGENT_KEY` | The agent's private key, a 32-byte `0x` value. | `leash-mcp`, e2e script |
-| `LEASH_RPC` | The RPC URL the agent uses. | `leash-mcp`, e2e script |
-| `LEASH_INDEXER_URL` | The indexer URL. Optional for `leash-mcp`. | `leash-mcp` (`leash_history` and the seller list), keeper, e2e script |
+| `LEASH_VAULT` | The vault address the agent uses, and the one the keeper sends alerts for. | `leash-vault-mcp`, keeper, e2e script |
+| `LEASH_TASK` | The task id the agent works on. | `leash-vault-mcp`, e2e script |
+| `LEASH_AGENT_KEY` | The agent's private key, a 32-byte `0x` value. | `leash-vault-mcp`, e2e script |
+| `LEASH_RPC` | The RPC URL the agent uses. | `leash-vault-mcp`, e2e script |
+| `LEASH_INDEXER_URL` | The indexer URL. Optional for `leash-vault-mcp`. | `leash-vault-mcp` (`leash_history` and the seller list), keeper, e2e script |
 | `INDEXER_RPC` | Optional. An RPC with a larger `eth_getLogs` range, for the indexer. | `services/indexer/ponder.config.ts` |
 | `NEXT_PUBLIC_FACTORY_ADDRESS` | The factory address. Falls back to the one in `packages/shared/deployments`. | Owner app (`apps/web/lib/chain.ts`) |
 | `NEXT_PUBLIC_USDC_ADDRESS` | The USDC address. Falls back to the one in `packages/shared/deployments`. | Owner app |
@@ -40,8 +40,8 @@ Copy `.env.example` to `.env` at the repository root and fill it in. Every servi
 | `WEB_APP_URL` | Base URL used in approval and plan links. Required by the agent, optional for the keeper (defaults to `http://localhost:3000`). | `services/keeper`, `packages/agent` |
 | `RELAYER_PORT` | Optional. Port for the keeper's gasless EIP-712 relayer (defaults to `4023`). | `services/keeper` |
 | `RELAYER_API_KEY` | Optional. Bearer/`x-relayer-key` secret protecting `POST /relay/*` endpoints. | `services/keeper` |
-| `LEASH_RELAYER_URL` | Optional. The keeper's relayer URL, so the agent key needs no ETH. | `leash-mcp` |
-| `LEASH_ALLOW_LOCAL` | Optional. `1` lets the agent call sellers on localhost and private addresses. Only for local development. | `leash-mcp`, `packages/agent`, e2e script |
+| `LEASH_RELAYER_URL` | Optional. The keeper's relayer URL, so the agent key needs no ETH. | `leash-vault-mcp` |
+| `LEASH_ALLOW_LOCAL` | Optional. `1` lets the agent call sellers on localhost and private addresses. Only for local development. | `leash-vault-mcp`, `packages/agent`, e2e script |
 | `GEMINI_API_KEY` | A free Gemini key from Google AI Studio. The goal and the sellers' responses are sent to this model. | `packages/agent` |
 | `AGENT_MODEL_URL` | The model's OpenAI-style base URL. The value is in `.env.example`. | `packages/agent` |
 | `AGENT_MODELS` | Model names, separated by commas and tried in order. | `packages/agent` |
@@ -53,6 +53,6 @@ Copy `.env.example` to `.env` at the repository root and fill it in. Every servi
 
 ## The MCP server
 
-`leash-mcp` reads only the `LEASH_*` variables, from its own environment. When you run it from Claude Desktop, Cursor or your own program, set them in that program's config. See [Connect Claude Desktop](/docs/guides/connect-claude-desktop#3-fill-in-the-values).
+`leash-vault-mcp` reads only the `LEASH_*` variables, from its own environment. When you run it from Claude Desktop, Cursor or your own program, set them in that program's config. See [Connect Claude Desktop](/docs/guides/connect-claude-desktop#3-fill-in-the-values).
 
 It requires `LEASH_VAULT`, `LEASH_TASK`, `LEASH_AGENT_KEY` and `LEASH_RPC`, and exits with a message on stderr if one is missing or malformed.

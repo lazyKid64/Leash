@@ -1,22 +1,22 @@
 ---
-title: Use @leash/sdk in TypeScript
+title: Use leash-vault-sdk in TypeScript
 description: Use a Leash vault from Vercel AI, OpenAI or your own TypeScript agent.
 ---
 
-`@leash/sdk` lets a TypeScript agent use a Leash vault directly, without running the MCP server. It has adapters for the **Vercel AI SDK** and **OpenAI function calling**.
+`leash-vault-sdk` lets a TypeScript agent use a Leash vault directly, without running the MCP server. It has adapters for the **Vercel AI SDK** and **OpenAI function calling**.
 
 ## Install
 
 The SDK is a workspace package in the Leash repository. It is not published to npm. Add it to another package in the workspace:
 
 ```bash
-pnpm add @leash/sdk --workspace
+pnpm add leash-vault-sdk --workspace
 ```
 
 ## Create a client
 
 ```ts
-import { createLeashClient } from "@leash/sdk";
+import { createLeashClient } from "leash-vault-sdk";
 
 const leash = createLeashClient({
   vault: "0xYourVaultAddress",
@@ -36,7 +36,7 @@ const leash = createLeashClient({
 ```ts
 import { generateText } from "ai";
 import { openai } from "@ai-sdk/openai";
-import { createLeashClient, createVercelAiTools } from "@leash/sdk";
+import { createLeashClient, createVercelAiTools } from "leash-vault-sdk";
 
 const { text } = await generateText({
   model: openai("gpt-4o-mini"),

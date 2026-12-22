@@ -131,7 +131,7 @@ function WelcomeHero({ onNavigate }: { onNavigate: (href: string) => void }) {
               href="/docs/guides/sdk"
               className="px-2 py-2 font-mono text-xs uppercase tracking-[0.12em] !text-[#9FC7FF] underline-offset-4 hover:underline hover:!text-white"
             >
-              @leash/sdk ↗
+              leash-vault-sdk ↗
             </Link>
           </div>
         </div>

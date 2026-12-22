@@ -10,7 +10,7 @@ import { tools } from "./tools.js";
 
 const config = loadConfig();
 const chain = createChain(config);
-const server = new McpServer({ name: "leash-mcp", version: "0.1.0" });
+const server = new McpServer({ name: "leash-vault-mcp", version: "0.1.0" });
 
 function json(value: unknown) {
   return {

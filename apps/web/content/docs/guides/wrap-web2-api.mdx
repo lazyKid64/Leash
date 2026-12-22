@@ -45,7 +45,7 @@ export const GET = paidAsync(
 
 1. Your proxy holds the upstream **Web2 API key** (`PROXY_UPSTREAM_API_KEY`) privately on the server — the AI agent never sees it.
 2. When an agent requests `/api/proxy`, `@x402/next` answers **`402 Payment Required`** quoting `$0.05` USDC on Base Sepolia.
-3. The agent calls `leash_fetch` (via MCP or `@leash/sdk`); `LeashVault` enforces the task budget, allowlist, price guard, and threshold approval onchain.
+3. The agent calls `leash_fetch` (via MCP or `leash-vault-sdk`); `LeashVault` enforces the task budget, allowlist, price guard, and threshold approval onchain.
 4. Once settled, the proxy forwards the request upstream, returns `{ proxied: true, upstream, data }`, and the agent hashes a `deliveryReceipt`.
 
 ## Environment variables

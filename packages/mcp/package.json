@@ -21,6 +21,6 @@
     "shared": "workspace:*"
   },
   "bin": {
-    "leash-mcp": "./dist/index.js"
+    "leash-vault-mcp": "./dist/index.js"
   }
 }

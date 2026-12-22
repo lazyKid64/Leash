@@ -450,7 +450,7 @@ export function IntegrationsSection() {
                 <Terminal className="size-4" />
               </div>
               <div>
-                <div className="text-sm font-medium text-white">Connect @leash/sdk</div>
+                <div className="text-sm font-medium text-white">Connect leash-vault-sdk</div>
                 <div className="font-mono text-[11px] text-white/50">Vercel AI · OpenAI · MCP</div>
               </div>
             </div>
@@ -466,7 +466,7 @@ export function IntegrationsSection() {
               Not now
             </Link>
             <LeashButton href="/app/connect" variant="primary" className="!py-1.5 !text-[11px]">
-              Connect @leash/sdk
+              Connect leash-vault-sdk
             </LeashButton>
           </div>
         </div>
@@ -496,7 +496,7 @@ import { openai } from "@ai-sdk/openai";
 import {
   createLeashClient,
   createVercelAiTools,
-} from "@leash/sdk";
+} from "leash-vault-sdk";
 
 const leash = createLeashClient({
   vault: "0xYourVault...",
@@ -534,7 +534,7 @@ if (result.status === "waiting_for_owner") {
       title: "OpenAI Function Calling",
       desc: "Drop createOpenAiTools(leash) into Chat Completions or Assistants.",
       highlight: [3, 8],
-      code: `import { createLeashClient, createOpenAiTools } from "@leash/sdk";
+      code: `import { createLeashClient, createOpenAiTools } from "leash-vault-sdk";
 
 const { definitions, executeToolCall } = createOpenAiTools(leash);
 
@@ -951,7 +951,7 @@ export function FaqSection() {
     {
       topic: "SDK & MCP" as const,
       q: "Do I have to run an MCP server, or can I use TypeScript directly?",
-      a: "Both work. Plug into Claude Desktop or Cursor via leash-mcp, or install @leash/sdk to drop createVercelAiTools(leash) and createOpenAiTools(leash) directly into your TypeScript agent.",
+      a: "Both work. Plug into Claude Desktop or Cursor via leash-vault-mcp, or install leash-vault-sdk to drop createVercelAiTools(leash) and createOpenAiTools(leash) directly into your TypeScript agent.",
     },
     {
       topic: "Security" as const,

@@ -1,4 +1,4 @@
-# leash-mcp
+# leash-vault-mcp
 
 A stdio MCP server that lets an AI agent pay x402 sellers through a Leash vault. Every payment is checked onchain against the task's rules before any money can move.
 
@@ -85,4 +85,4 @@ In `.cursor/mcp.json`:
 }
 ```
 
-Don't use `npx leash-mcp`: the npm package with that name isn't ours, and it would be handed your agent's private key.
+Don't install `leash-mcp` or `@leash/sdk` from npm. Those packages aren't ours, and they would be handed your agent's private key.

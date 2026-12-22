@@ -37,6 +37,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 
 function fail(message: string): never {
   // stdout is the MCP channel, so errors go to stderr.
-  console.error(`leash-mcp: ${message}`);
+  console.error(`leash-vault-mcp: ${message}`);
   process.exit(1);
 }

@@ -42,7 +42,7 @@ function config(agent: AgentId, vault: string, task: string, localSeller: boolea
   if (agent === "sdk") {
     return `import { generateText } from "ai";
 import { openai } from "@ai-sdk/openai";
-import { createLeashClient, createVercelAiTools } from "@leash/sdk";
+import { createLeashClient, createVercelAiTools } from "leash-vault-sdk";
 
 const leash = createLeashClient({
   vault: "${vault}",
@@ -182,7 +182,7 @@ function Connect({ vault }: { vault: Address }) {
           <span className="text-[13px] leading-relaxed text-[#8A98B5]">
             <span className="text-[#9FC7FF]">Blue</span> is filled in for you. Replace what is <span className="text-[#FBBF24]">yellow</span> on the
             machine that runs the agent. Leash never sees or stores the key.
-            {agentId === "sdk" && " Use the SDK inside this repository: the npm package with the same name is not ours."}
+            {agentId === "sdk" && " The SDK is part of this repository. It is not on npm yet."}
           </span>
         </Card>
 

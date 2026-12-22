@@ -7,11 +7,13 @@
     "agent": "node packages/agent/src/index.ts",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter shared build && pnpm --filter mcp build && pnpm --filter mcp test",
-    "build": "pnpm -r build"
+    "build": "pnpm -r build",
+    "pack:npm": "node scripts/pack-npm.mjs"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "@x402/core": "2.33.0",
+    "esbuild": "0.28.2",
     "viem": "^2.58.8"
   }
 }

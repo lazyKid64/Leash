@@ -7,7 +7,7 @@
 <p align="center">
   <b>An onchain USDC wallet for AI agents to pay for APIs, data, and services per request.</b><br>
   Give your agent a budget, not your wallet — spending limits, seller allowlists, threshold passkey approvals, and a live payment ledger enforced onchain.<br>
-  Plug in via <a href="#use-leash-as-an-mcp-server">MCP</a> (Claude Desktop, Cursor) or <a href="#use-leashsdk-in-typescript"><code>@leash/sdk</code></a> (Vercel AI, OpenAI).
+  Plug in via <a href="#use-leash-as-an-mcp-server">MCP</a> (Claude Desktop, Cursor) or <a href="#use-leash-vault-sdk-in-typescript"><code>leash-vault-sdk</code></a> (Vercel AI, OpenAI).
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
   <a href="#features">Features</a> ·
   <a href="#what-the-vault-guarantees">Guarantees</a> ·
   <a href="#architecture">Architecture</a> ·
-  <a href="#use-leashsdk-in-typescript">SDK</a> ·
+  <a href="#use-leash-vault-sdk-in-typescript">SDK</a> ·
   <a href="#use-leash-as-an-mcp-server">MCP server</a> ·
   <a href="#setup">Setup</a>
 </p>
@@ -61,7 +61,7 @@ These hold no matter what the agent does. They are fuzzed as invariants in `cont
 | **Reasons in the ledger** | A payment can carry the agent's reason, signed by the agent and logged onchain. |
 | **Seller risk** | Your own confirmed disputes and blocks can stop a seller before the vault is asked. Reports from other vaults only warn. |
 | **Delivery check** | After paying, the agent's client checks the response and flags a bad one for your review. A flag moves no money. |
-| **MCP server and SDK** | `leash-mcp` for Claude Desktop and Cursor, `@leash/sdk` for Vercel AI, OpenAI and plain TypeScript. |
+| **MCP server and SDK** | `leash-vault-mcp` for Claude Desktop and Cursor, `leash-vault-sdk` for Vercel AI, OpenAI and plain TypeScript. |
 | **An agent for any goal** | The Agent page, or `pnpm agent "<goal>"`, finds paid services in a public x402 catalogue, asks you to sign a budget, buys what it needs and replaces sellers that fail. |
 | **Hijack test** | One click on the Agent page, or `pnpm agent --hijack`, attacks your own vault with the agent's own key. Each blocked theft is a public transaction. |
 | **Playground** | `/app/playground` simulates the vault's rules in the browser, so you can try attacks without money. |
@@ -74,14 +74,14 @@ The owner creates a vault and gives each job a task with a budget, an expiry, a 
 
 - **`contracts/`**: Foundry project. `LeashVault` holds the owner's USDC and is an ERC-1271 signer: it only approves an EIP-3009 `transferWithAuthorization` digest that it built itself in `authorize` (or `authorizeBySig`), after checking the budget, daily cap, optional hourly cap, seller list, price guard, approvals, and rate limits. `LeashVaultFactory` deploys EIP-1167 clones. Tests, invariants and attack tests are in `test/`; results are in `docs/SECURITY_RESULTS.md`.
 - **`packages/shared/`**: deployed addresses (`deployments/base-sepolia.json`), ABIs generated from `contracts/out` (`pnpm --filter shared gen`), TypeScript types, and plain-English text for block codes and approval reasons.
-- **`packages/sdk/`**: `@leash/sdk`, the TypeScript SDK with `createLeashClient`, Vercel AI (`createVercelAiTools`), OpenAI (`createOpenAiTools`), and a logged reason (`intent`) for each payment.
-- **`packages/agent/`**: the demo agent. A language model plans; it can only spend through `leash-mcp`.
-- **`packages/mcp/`**: `leash-mcp`, the stdio MCP server the agent uses. Eight tools: `leash_fetch`, `leash_simulate`, `leash_wait_approval`, `leash_tasks`, `leash_budget`, `leash_status`, `leash_flag_dispute`, `leash_history`. See `packages/mcp/README.md`.
+- **`packages/sdk/`**: `leash-vault-sdk`, the TypeScript SDK with `createLeashClient`, Vercel AI (`createVercelAiTools`), OpenAI (`createOpenAiTools`), and a logged reason (`intent`) for each payment.
+- **`packages/agent/`**: the demo agent. A language model plans; it can only spend through `leash-vault-mcp`.
+- **`packages/mcp/`**: `leash-vault-mcp`, the stdio MCP server the agent uses. Eight tools: `leash_fetch`, `leash_simulate`, `leash_wait_approval`, `leash_tasks`, `leash_budget`, `leash_status`, `leash_flag_dispute`, `leash_history`. See `packages/mcp/README.md`.
 - **`apps/sellers/`**: three test x402 v2 sellers (ClimaAPI, StayData, SkyFare) on one Next.js app, settled through the public x402 facilitator.
 - **`services/indexer/`**: Ponder indexer. Finds vaults through the factory, stores events, serves the read API, SSE ledger stream, and seller risk (`/kyt/seller`).
 - **`services/facilitator/`**: self-hosted x402 facilitator for pay on delivery (`auth-capture`), holding escrow in `commerce-payments` until delivery is verified (see `docs/AUTH_CAPTURE.md`).
 - **`services/keeper/`**: settles collected payments, releases expired ones, reclaims uncaptured escrow, executes due rule changes, relays gasless `*BySig` agent calls (with rate-limiting & optional `RELAYER_API_KEY`), and sends alerts for `LEASH_VAULT`.
-- **`apps/web/`**: the owner app (Next.js, Tailwind, shadcn/ui, wagmi with Base Account): the playground (`/app/playground`), live view, ledger, new task, rules, connect agent (MCP + `@leash/sdk`), security, docs, and mobile passkey approval (`/approve/[requestId]`).
+- **`apps/web/`**: the owner app (Next.js, Tailwind, shadcn/ui, wagmi with Base Account): the playground (`/app/playground`), live view, ledger, new task, rules, connect agent (MCP + `leash-vault-sdk`), security, docs, and mobile passkey approval (`/approve/[requestId]`).
 
 ## Deployed contracts
 
@@ -167,14 +167,14 @@ The Agent page starts runs only on your own computer, because it uses your agent
 
 Add `--hijack` to attack the vault afterwards with the agent's own key, or run `pnpm agent --hijack --task <id>` for the attack alone. Three blocks in five minutes pause the task, so use a task you can spare.
 
-## Use `@leash/sdk` in TypeScript
+## Use `leash-vault-sdk` in TypeScript
 
-Use `@leash/sdk` to embed Leash directly inside **Vercel AI SDK**, **OpenAI function calling**, or your own TypeScript agent. It is a workspace package in this repository, not published to npm:
+Use `leash-vault-sdk` to embed Leash directly inside **Vercel AI SDK**, **OpenAI function calling**, or your own TypeScript agent. It is a workspace package in this repository, not published to npm:
 
 ```ts
 import { generateText } from "ai";
 import { openai } from "@ai-sdk/openai";
-import { createLeashClient, createVercelAiTools } from "@leash/sdk";
+import { createLeashClient, createVercelAiTools } from "leash-vault-sdk";
 
 const leash = createLeashClient({
   vault: "0xYourVault...",
@@ -195,7 +195,7 @@ For OpenAI function calling, use `createOpenAiTools(leash)` (`{ definitions, exe
 
 ## Use Leash as an MCP server
 
-Leash ships as an MCP server, `leash-mcp`, so any agent that speaks the [Model Context Protocol](https://modelcontextprotocol.io) can pay for APIs through your vault: Claude Desktop, Cursor, or your own code. It runs over stdio on the machine that runs the agent, and every payment it makes still goes through `LeashVault.authorize` (or `authorizeBySig` via the keeper relayer) onchain.
+Leash ships as an MCP server, `leash-vault-mcp`, so any agent that speaks the [Model Context Protocol](https://modelcontextprotocol.io) can pay for APIs through your vault: Claude Desktop, Cursor, or your own code. It runs over stdio on the machine that runs the agent, and every payment it makes still goes through `LeashVault.authorize` (or `authorizeBySig` via the keeper relayer) onchain.
 
 | Tool | What the agent can do |
 |---|---|
@@ -279,7 +279,7 @@ Without a relayer, the agent key pays gas for `authorize`, so it needs a little 
 }
 ```
 
-Don't use `npx leash-mcp`: the npm package with that name isn't ours, and it would be handed your agent's private key.
+Don't install `leash-mcp` or `@leash/sdk` from npm. Those packages aren't ours, and they would be handed your agent's private key.
 
 </details>
 

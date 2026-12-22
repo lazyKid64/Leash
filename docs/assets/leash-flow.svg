@@ -45,7 +45,7 @@
   <g>
     <rect x="52" y="228" width="210" height="104" rx="16" fill="#0B0C10" stroke="#4C6BFF" stroke-opacity="0.65" stroke-width="1.5"/>
     <text x="157" y="270" text-anchor="middle" class="h" font-size="22" fill="#FFFFFF">Your agent</text>
-    <text x="157" y="300" text-anchor="middle" font-size="13.5" fill="#9FC7FF">MCP · @leash/sdk</text>
+    <text x="157" y="300" text-anchor="middle" font-size="13.5" fill="#9FC7FF">MCP server and SDK</text>
   </g>
   <text x="366" y="264" text-anchor="middle" font-size="12" fill="#7E8CA8">asks the vault</text>
 

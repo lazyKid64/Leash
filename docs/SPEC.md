@@ -18,9 +18,9 @@ This file is the source of truth. If something you need is not here, stop and as
 ```
 contracts/            Foundry project: LeashVault, LeashVaultFactory, tests, scripts
 packages/shared/      ABIs, deployment addresses, TS types, reason-code text, host filter, seller risk score
-packages/sdk/         @leash/sdk: the same agent flow as the MCP server, for TypeScript agents
-packages/mcp/         leash-mcp: MCP server (stdio), the agent's only wallet
-packages/agent/       Demo agent: takes any goal, asks the owner for a budget, buys through leash-mcp (section 13)
+packages/sdk/         leash-vault-sdk: the same agent flow as the MCP server, for TypeScript agents
+packages/mcp/         leash-vault-mcp: MCP server (stdio), the agent's only wallet
+packages/agent/       Demo agent: takes any goal, asks the owner for a budget, buys through leash-vault-mcp (section 13)
 apps/web/             Owner app (Next.js): landing + app screens
 apps/sellers/         Test x402 sellers (Next.js API routes)
 services/indexer/     Ponder indexer over factory + vaults
@@ -253,7 +253,7 @@ The vault exposes public view getters for:
 
 ## 6. Leash MCP (`packages/mcp`)
 
-- stdio MCP server built with the official TypeScript MCP SDK and viem. Published name: `leash-mcp`.
+- stdio MCP server built with the official TypeScript MCP SDK and viem. npm name: `leash-vault-mcp` (`leash-mcp` belongs to someone else). `pnpm pack:npm` builds it and `leash-vault-sdk` into `release/`, each self-contained; the workspace packages stay private.
 - Environment:
   - `LEASH_VAULT`, `LEASH_TASK`, `LEASH_AGENT_KEY`, `LEASH_RPC`.
   - `LEASH_INDEXER_URL` (optional, for history and seller risk), `LEASH_RELAYER_URL` (optional, section 12), `LEASH_ALLOW_LOCAL` (local development only).

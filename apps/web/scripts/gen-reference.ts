@@ -282,8 +282,8 @@ function mcpPage(): string {
       rows.length ? table(["Input", "Type", "Required", "Description"], rows) : "No inputs.",
     ];
   });
-  return page("MCP tools", "The five tools leash-mcp gives an agent, generated from packages/mcp.", [
-    "This page lists the tools the `leash-mcp` server registers, with their exact descriptions and input schemas. It is generated from `packages/mcp/src/tools.ts`.",
+  return page("MCP tools", "The eight tools leash-vault-mcp gives an agent, generated from packages/mcp.", [
+    "This page lists the tools the `leash-vault-mcp` server registers, with their exact descriptions and input schemas. It is generated from `packages/mcp/src/tools.ts`.",
     "Every tool answers with JSON text. When a tool fails, the answer is `{ \"status\": \"error\", \"reason\": \"...\" }` and the MCP result is marked as an error.",
     ...sections,
     "## Not included",

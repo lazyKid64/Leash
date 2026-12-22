@@ -22,7 +22,7 @@ description: Short definitions of the terms used in these docs.
 | Freeze | A vault-wide stop. Nothing is authorised until the owner unfreezes. |
 | Keeper | The service that calls `settle`, `release`, `reclaim` and `executeChange` every 30 seconds. Anyone can make these calls. |
 | Ledger | The list of every payment attempt, built by the indexer from vault events. |
-| MCP | Model Context Protocol. `leash-mcp` is an MCP server that gives an agent five tools. |
+| MCP | Model Context Protocol. `leash-vault-mcp` is an MCP server that gives an agent eight tools. |
 | Operator | For pay on delivery: the address that can capture, void or refund an escrowed payment (the x402 `captureAuthorizer`). |
 | Origin | The scheme, host and port of a URL, for example `https://seller.example`. Each task seller is tied to one. |
 | Owner | The wallet that created the vault. It controls every rule and is the only place withdrawals go. |
