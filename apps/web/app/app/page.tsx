@@ -61,11 +61,7 @@ function WelcomeHero({ onNavigate }: { onNavigate: (href: string) => void }) {
           <span>Base Sepolia · ERC-1271 + EIP-3009 + x402</span>
         </div>
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#7E8CA8]">
-          <span className="rounded bg-[#0B43A2]/45 px-2 py-0.5 text-[#9FC7FF]">12 / 12 Invariants</span>
-          <span>·</span>
-          <span>100% Vault Coverage</span>
-          <span>·</span>
-          <span className="text-[#00D294]">Slither 0 High</span>
+          <Link href="/app/security" className="!text-[#9FC7FF] hover:!text-white">Test results →</Link>
         </div>
       </div>
 
@@ -94,9 +90,7 @@ function WelcomeHero({ onNavigate }: { onNavigate: (href: string) => void }) {
 
           <p className="mt-4 max-w-[500px] text-[15px] leading-relaxed text-[#B8C4DC]">
             Give your agent an onchain USDC wallet to pay for APIs and services per request over x402—with spending caps,
-            seller allowlists, threshold passkey approvals, and a live payment log powered by{" "}
-            <code className="font-mono text-xs text-[#9FC7FF]">*BySig</code> and{" "}
-            <code className="font-mono text-xs text-[#9FC7FF]">LeashSession</code>.
+            seller allowlists, passkey approvals above an amount you set, and a live payment log.
           </p>
 
           {/* Dark cobalt Onchain Policy Engine box */}
@@ -108,15 +102,15 @@ function WelcomeHero({ onNavigate }: { onNavigate: (href: string) => void }) {
             <div className="grid gap-2 font-mono text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[#6F8BFF]">01 · BUDGET</span>
-                <span className="text-[#B8C4DC]">Task cap · daily limit · hourly smurfing guard</span>
+                <span className="text-[#B8C4DC]">Task cap · daily cap · optional hourly cap</span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[#6F8BFF]">02 · AUTH</span>
-                <span className="text-[#B8C4DC]">Zero-ETH *BySig · Passkey I-HITL · Sessions</span>
+                <span className="text-[#B8C4DC]">Gasless agents · passkey approvals</span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[#6F8BFF]">03 · DEFEND</span>
-                <span className="text-[#B8C4DC]">Auto-pause · Cross-vault KYT · SSRF guard</span>
+                <span className="text-[#B8C4DC]">Auto-pause · price guard · seller risk</span>
               </div>
             </div>
           </div>
@@ -152,7 +146,7 @@ function WelcomeHero({ onNavigate }: { onNavigate: (href: string) => void }) {
           <div className="mb-1 flex items-center justify-between border-b border-white/10 px-3 pb-2 pt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[#7E8CA8]">
             <span className="flex items-center gap-1.5 text-[#9FC7FF]">
               <span className="inline-block size-1.5 rounded-full bg-[#2C4CFD]" />
-              Live x402 Relay Simulation
+              x402 payment simulation
             </span>
             <span>Click FETCH inside →</span>
           </div>

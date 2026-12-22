@@ -1,13 +1,12 @@
 import { deployments } from "shared";
-import { securityResults } from "@/lib/security";
+import { securityResults, type SecurityResults } from "@/lib/security";
 import { PageHeader } from "@/components/ui/bits";
 
 const REPO = "https://github.com/lazyKid64/Leash";
 
-type Results = ReturnType<typeof securityResults>;
 
 /** The two jobs in .github/workflows/contracts.yml. */
-const CI_JOBS: { name: string; steps: (r: Results) => [string, string][] }[] = [
+const CI_JOBS: { name: string; steps: (r: SecurityResults) => [string, string][] }[] = [
   {
     name: "Foundry",
     steps: (r) => [
@@ -35,9 +34,12 @@ const INVARIANTS = [
   ["Loosened limits never apply early", "A raised cap only takes effect after its 10-minute delay"],
   ["The vault only signs what it built", "USDC transfers to allowed sellers, or escrow holds for them via the official collector"],
   ["Money leaves only two ways", "An approved payment, or a withdrawal to you"],
+  ["The hourly cap has no reset to wait for", "No 60 minutes go over it without your approval; refunds never exceed what was paid"],
 ];
 
 const OK = ["Covered", "rgba(0, 210, 148, 0.14)", "#00D294"];
+const OPTIONAL = ["Off by default", "rgba(111, 139, 255, 0.16)", "#A5B4FC"];
+const PARTIAL = ["Partly", "rgba(245, 158, 11, 0.15)", "#FBBF24"];
 const TESTING = ["Testing only", "rgba(245, 158, 11, 0.15)", "#FBBF24"];
 const THREATS: [string, string, string[]][] = [
   ["Prompt injection", "Rules live in the contract; the agent key can only ask for allowed payments", OK],
@@ -53,14 +55,14 @@ const THREATS: [string, string, string[]][] = [
   ["Seller tries to pause you", "A seller causing repeated blocks is blocked for the task, not the whole vault", OK],
   ["Phished withdrawal", "Withdrawals only go to your own account", OK],
   ["Stolen owner key", "Base Account signs with a passkey. MetaMask is offered for testing and is a plain key: keep it safe", TESTING],
-  ["Smurfing (split payments)", "Rolling 1-hour spend cap (setHourlyApprovalCap) escalates to owner approval even when each call is under the threshold", OK],
-  ["Cross-task seller bleed", "Per-task new-seller isolation (setPerTaskSellerIsolation) keeps first-payment escalation scoped per task", OK],
+  ["Smurfing (split payments)", "The task budget and daily cap always limit it. Turn on the hourly cap in Rules to be asked sooner", OPTIONAL],
+  ["Seller trusted in one task, used in another", "Turn on \"Ask again in each task\" in Rules to approve a seller's first payment in every task", OPTIONAL],
   ["Gasless signature replay", "EIP-712 domain + chainId + per-agent nonces on *BySig, with instant bumpAgentNonce cancellation", OK],
-  ["SSRF & payload tampering", "leash_fetch and /api/probe block 3xx redirects and metadata/private IPs; POST bodies are bound into resourceHash", OK],
-  ["Bad seller delivery", "leash_fetch verifies HTTP 2xx & JSON, records a deliveryReceipt hash, and auto-flags disputes; cross-vault KYT blocks high-risk sellers", OK],
+  ["Agent sent to an internal address", "Only the task's sellers can be called; redirects, private and metadata addresses are refused. Public names that resolve to a private address are not detected", PARTIAL],
+  ["Seller delivers nothing", "An error or broken JSON is flagged for you. A normal payment is final once collected; only pay on delivery or a seller refund brings it back", PARTIAL],
   ["Relayer gas drain", "Keeper relayer restricts to indexed vaults, enforces per-vault rate limits, and supports RELAYER_API_KEY auth", OK],
-  ["Session voucher drain", "LeashSession isolates a pre-funded cap in a sub-vault clone, validating per-payment ERC-1271 vouchers against allowlists, price guard, and expiry", OK],
-  ["Intent repurposing (AP2)", "Payments bind an explicit intentHash onchain, tying every settled USDC transfer to the user's original intent", OK],
+  ["Fake reports against a seller", "Reports from other vaults only warn. Only your own disputes and blocks can stop a seller", OK],
+  ["Relayer changes the agent's reason", "The agent signs the reason with the payment, so changing it makes the call fail", OK],
   ["Facilitator support for vault signatures", "Checked on Base Sepolia: the public facilitator settles ERC-1271 vault payments (docs/SPIKE.md)", OK],
 ];
 

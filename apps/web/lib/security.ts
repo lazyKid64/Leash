@@ -10,15 +10,23 @@ export function securityResults() {
     // Missing file: every number shows "pending".
   }
   const pick = (re: RegExp) => md.match(re)?.[1] ?? "pending";
+  const invariants = md.match(/All (\d+) invariants/)?.[1];
   return {
     tests: pick(/\*\*(\d+) tests passed/),
     failed: pick(/tests passed, (\d+) failed/),
     runs: pick(/Runs: (\d+)\./),
     depth: pick(/Depth: (\d+)\./),
-    invariantsPassed: md.includes("All 12 invariants") ? "12 / 12" : "pending",
+    fuzzCalls: pick(/Calls: ([\d,]*\d)/),
+    invariantsPassed: invariants ? `${invariants} / ${invariants}` : "pending",
+    unit: pick(/Unit: (\d+) tests/),
+    attacks: pick(/Attacks: (\d+ of \d+) passed/),
+    fork: pick(/Fork: (\d+) passed/),
+    mcp: pick(/MCP: (\d+) passed/),
     vaultLines: pick(/`src\/LeashVault\.sol` \| ([\d.]+%)/),
     factoryLines: pick(/`src\/LeashVaultFactory\.sol` \| ([\d.]+%)/),
     slitherHigh: pick(/\| High \| (\d+) \|/),
     slitherMedium: pick(/\| Medium \| (\d+) \|/),
   };
 }
+
+export type SecurityResults = ReturnType<typeof securityResults>;

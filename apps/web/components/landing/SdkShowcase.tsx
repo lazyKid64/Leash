@@ -46,26 +46,6 @@ const result = await executeToolCall("leash_fetch", {
   intent: "Compare 3-day rain odds for trip planning",
 });`,
   },
-  {
-    id: "session",
-    label: "Session Vouchers",
-    badge: "Sub-second offchain",
-    code: `import { createLeashClient } from "@leash/sdk";
-
-const leash = createLeashClient({
-  vault: "0xYourVault...",
-  taskId: 1,
-  agentKey: process.env.LEASH_AGENT_KEY as \`0x\${string}\`,
-  rpc: process.env.BASE_SEPOLIA_RPC!,
-  sessionAddress: "0xYourLeashSession...",
-});
-
-// Signs an offchain ERC-1271 voucher from a capped sub-vault clone
-const res = await leash.fetch({
-  url: "https://clima.example/tick",
-  intent: "Stream live weather ticks under $0.50 session cap",
-});`,
-  },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -90,12 +70,10 @@ export function SdkShowcase() {
             Plug in via MCP or <span className="text-teal">@leash/sdk</span>.
           </h2>
           <p className="m-0 max-w-[44ch] font-mono text-[14px] leading-[1.7] text-ink-2">
-            Drop onchain spending limits, AP2 intent binding, and sub-second LeashSession vouchers straight into Vercel AI or OpenAI agents in ten lines of TypeScript.
+            Drop onchain spending limits, and a logged reason for every payment into Vercel AI or OpenAI agents.
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             <span className="rounded-full border border-line bg-teal-wash px-3 py-1.5 font-mono text-xs text-teal-dark">npm i @leash/sdk</span>
-            <span className="rounded-full border border-line bg-bg px-3 py-1.5 font-mono text-xs text-ink-2">EIP-712 Session Vouchers</span>
-            <span className="rounded-full border border-line bg-bg px-3 py-1.5 font-mono text-xs text-ink-2">AP2 intentHash</span>
           </div>
           <div className="flex flex-wrap gap-4 pt-2">
             <Link href="/docs/guides/sdk" className="lm-label text-teal hover:underline">

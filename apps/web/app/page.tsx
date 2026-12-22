@@ -2,6 +2,7 @@ import { Geist_Mono, Inter_Tight } from "next/font/google";
 import Link from "next/link";
 import { deployments } from "shared";
 import { Logo } from "@/components/Logo";
+import { securityResults } from "@/lib/security";
 import { AboutWireframeGlobe, HeroParticleMountain, LeashButton } from "@/components/landing/LeashCanvas";
 import {
   AttackSurfaceSection,
@@ -34,6 +35,7 @@ function DottedDivider() {
 }
 
 export default function LeashLanding() {
+  const results = securityResults();
   return (
     <div
       id="top"
@@ -68,7 +70,7 @@ export default function LeashLanding() {
                     NEW
                   </span>
                   <span className="px-2.5 py-0.5 text-[13.5px] leading-snug">
-                    12/12 fuzzed invariants, 190 Foundry &amp; 10 MCP security tests verified
+                    {results.tests} contract tests and {results.invariantsPassed} fuzzed invariants pass
                   </span>
                   <span className="flex items-center border-l border-[#0b43a2]/15 px-2 text-[#0b43a2]">
                     →
@@ -126,7 +128,7 @@ export default function LeashLanding() {
                     An agent that can pay needs a key that can pay. With a plain wallet key, a single prompt injection or leaked secret drains every dollar instantly.
                   </p>
                   <p className="mt-3.5 max-w-[48ch] text-[15px] leading-relaxed text-white/75">
-                    Leash puts your USDC inside an owner-controlled ERC-1271 vault. The agent key can only ask; the contract runs six ordered checks and builds every EIP-3009 transfer itself.
+                    Leash puts your USDC inside an owner-controlled ERC-1271 vault. The agent key can only ask; the contract runs its checks in order and builds every EIP-3009 transfer itself.
                   </p>
 
                   {/* 3-column hairline box with 3-line descriptions */}
@@ -161,17 +163,17 @@ export default function LeashLanding() {
                     <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
                       <span className="flex items-center gap-2 text-[12.5px] font-medium text-white">
                         <span className="size-2 rounded-full bg-[#3b6bff] shadow-[0_0_8px_#3b6bff]" />
-                        Live vault
+                        One payment
                       </span>
-                      <span className="font-mono text-[10.5px] text-white/45">VAULT-7F4F</span>
+                      <span className="font-mono text-[10.5px] text-white/45">Example</span>
                     </div>
 
                     <div className="mt-3.5 flex flex-col">
                       {[
-                        { title: "Intent hashed", sub: "clima.example · ap2-intent", active: true, badge: "running" },
-                        { title: "Policy checked", sub: "6 rules · score 0.98", active: false },
+                        { title: "Agent asks", sub: "clima.example · $0.10", active: true },
+                        { title: "Vault checks the rules", sub: "seller, price, budget, daily cap", active: false },
                         { title: "ERC-1271 signed", sub: "EIP-3009 single-use", active: false },
-                        { title: "x402 settled", sub: "38 ms · $0.10 USDC", active: false },
+                        { title: "x402 settled", sub: "$0.10 USDC to the seller", active: false },
                       ].map((step, i, arr) => (
                         <div key={step.title} className="relative flex gap-3 pb-3.5 last:pb-0">
                           {i < arr.length - 1 && (
@@ -189,11 +191,6 @@ export default function LeashLanding() {
                               <span className={`text-[12px] ${step.active ? "font-medium text-white" : "text-white/55"}`}>
                                 {step.title}
                               </span>
-                              {step.badge && (
-                                <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9.5px] text-white/80">
-                                  {step.badge}
-                                </span>
-                              )}
                             </div>
                             <div className="mt-0.5 font-mono text-[10.5px] text-white/40">{step.sub}</div>
                           </div>
@@ -202,28 +199,24 @@ export default function LeashLanding() {
                     </div>
                   </div>
 
-                  {/* Timestamped Event Stream Card */}
+                  {/* Example ledger card */}
                   <div className="absolute bottom-6 right-0 w-[330px] rounded-xl border border-white/15 bg-[#0c0e14]/92 p-4 shadow-2xl backdrop-blur-md sm:right-2">
                     <div className="flex items-center justify-between border-b border-white/10 pb-2 text-[12px]">
-                      <span className="font-medium text-white">Event stream</span>
-                      <span className="font-mono text-[10.5px] text-white/45">Base Sepolia</span>
+                      <span className="font-medium text-white">What the ledger shows</span>
+                      <span className="font-mono text-[10.5px] text-white/45">Example</span>
                     </div>
                     <div className="mt-2.5 flex flex-col gap-1.5 font-mono text-[10.5px] leading-snug">
                       <div className="flex gap-2">
-                        <span className="text-white/40">05:04:41</span>
-                        <span className="text-white/85">token exfil blocked · evil.api</span>
+                        <span className="text-white/85">Blocked · evil.example is not on the list</span>
                       </div>
                       <div className="flex gap-2">
-                        <span className="text-white/40">05:04:39</span>
-                        <span className="text-[#9fc7ff]">ClimaAPI paid → $0.10 USDC</span>
+                        <span className="text-[#9fc7ff]">Paid · ClimaAPI $0.10</span>
                       </div>
                       <div className="flex gap-2">
-                        <span className="text-white/40">05:04:38</span>
-                        <span className="text-white/65">passkey HITL queued · StayData</span>
+                        <span className="text-white/65">Waiting for you · StayData $2.50</span>
                       </div>
                       <div className="flex gap-2">
-                        <span className="text-white/40">05:04:36</span>
-                        <span className="text-white/55">prompt-injection blocked · code 3</span>
+                        <span className="text-white/55">Blocked · SkyFare above the expected price</span>
                       </div>
                     </div>
                   </div>
@@ -234,7 +227,7 @@ export default function LeashLanding() {
             <DottedDivider />
             <PlatformSection />
             <DottedDivider />
-            <AttackSurfaceSection />
+            <AttackSurfaceSection results={results} />
             <DottedDivider />
             <IntegrationsSection />
             <DottedDivider />
@@ -242,7 +235,7 @@ export default function LeashLanding() {
             <DottedDivider />
             <ProofSection />
             <DottedDivider />
-            <DeployTiersSection />
+            <DeployTiersSection results={results} />
             <DottedDivider />
             <FaqSection />
 
@@ -266,7 +259,7 @@ export default function LeashLanding() {
                 autonomous agents.
               </h2>
               <p className="mt-4 max-w-[48ch] text-[15px] text-[#d7e5ff]">
-                Deploy your own ERC-1271 vault on Base Sepolia or test live exploits in under 60 seconds.
+                Deploy your own ERC-1271 vault on Base Sepolia or try the attacks in the playground first.
               </p>
               <div className="mt-8 flex flex-wrap justify-center gap-3">
                 <LeashButton href="/app" variant="primary">
@@ -305,11 +298,10 @@ export default function LeashLanding() {
 
               <div className="flex flex-col gap-2 text-[12.5px] text-white/65">
                 <span className="mb-1 text-white">Guardrails</span>
-                <a href="#guardrails" className="!text-white/60 hover:!text-white">Zero-ETH *BySig</a>
-                <a href="#guardrails" className="!text-white/60 hover:!text-white">LeashSession</a>
-                <a href="#guardrails" className="!text-white/60 hover:!text-white">AP2 intentHash</a>
-                <a href="#guardrails" className="!text-white/60 hover:!text-white">Hourly smurfing cap</a>
-                <a href="#guardrails" className="!text-white/60 hover:!text-white">Cross-Vault KYT</a>
+                <a href="#guardrails" className="!text-white/60 hover:!text-white">Vercel AI SDK</a>
+                <a href="#guardrails" className="!text-white/60 hover:!text-white">Approvals</a>
+                <a href="#guardrails" className="!text-white/60 hover:!text-white">OpenAI tools</a>
+                <a href="#guardrails" className="!text-white/60 hover:!text-white">Owner guards</a>
               </div>
 
               <div className="flex flex-col gap-2 text-[12.5px] text-white/65">
@@ -351,7 +343,7 @@ export default function LeashLanding() {
                 <span>© 2026 Leash. All rights reserved.</span>
                 <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#0b0c10] px-3 py-1 text-[11px] text-white/85">
                   <span className="size-1.5 rounded-full bg-[#00d294]" />
-                  All systems normal
+                  Base Sepolia testnet
                 </span>
               </div>
               <div className="flex items-center gap-5 font-mono text-[11px]">

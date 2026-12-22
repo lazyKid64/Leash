@@ -508,7 +508,7 @@ export default function PlaygroundPage() {
     <>
       <PageHeader
         title="Attack vs. Defend"
-        sub="Pre-warmed allowlist · simulates checks #1, #3–#5, threshold/hourly caps, SellerAutoBlocked & 3-strike AutoPaused."
+        sub="A simulation in your browser of the vault's rules. No money moves and nothing is sent onchain."
       >
         <Primary onClick={tourRunning ? stopTour : startTour}>
           {tourRunning ? "■ Stop demo" : "▶ Auto-Play Demo"}
@@ -528,7 +528,7 @@ export default function PlaygroundPage() {
           note={`of ${fmtCents(BUDGET_CENTS)} task cap`}
         />
         <Stat
-          label="Hourly smurfing guard"
+          label="Hourly cap"
           value={fmtCents(sim.hourlySpentCents)}
           note={`escalates above ${fmtCents(HOURLY_CAP_CENTS)}/hr`}
         />
