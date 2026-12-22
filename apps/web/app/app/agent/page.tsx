@@ -124,7 +124,7 @@ function Agent({ vault }: { vault: Address }) {
   }
 
   return (
-    <section className="mx-auto flex min-h-[calc(100dvh-120px)] w-full max-w-[760px] flex-1 flex-col text-white">
+    <section className="mx-auto flex min-h-[calc(100dvh-120px)] w-full max-w-[980px] flex-1 flex-col text-white md:pl-[220px] min-[1340px]:max-w-[1200px] min-[1340px]:pr-[220px]">
       <h1 className="sr-only">Agent</h1>
       <div role="log" aria-busy={busy} className="flex flex-1 flex-col gap-5 pb-10">
         {run.steps.map((step, i) => (
@@ -150,15 +150,16 @@ function Agent({ vault }: { vault: Address }) {
       </div>
 
       <div className="sticky bottom-0 z-10 -mx-2 flex flex-col gap-2.5 bg-[linear-gradient(transparent,#010101_28px)] px-2 pb-4 pt-4">
-          <div className="-mb-[14px] flex items-center justify-end sm:-mb-[22px]">
+          {/* The robot stands left of the typing box; on a phone, in a short row above it. */}
+          <div className="flex items-center gap-1 md:absolute md:bottom-3 md:right-full md:w-[220px] md:flex-col-reverse md:gap-0">
+            <AgentFigure emotion={emotion} className="-my-1 h-[92px] w-[96px] shrink-0 md:my-0 md:h-[210px] md:w-full" />
             <p
-              className={`relative m-0 -mr-3 mb-6 max-w-[60%] rounded-2xl rounded-br-sm px-4 py-2 text-[14.5px] leading-snug sm:-mr-8 ${
+              className={`m-0 rounded-2xl rounded-bl-sm px-4 py-2 text-[14.5px] leading-snug md:max-w-[196px] md:rounded-bl-2xl md:text-center ${
                 emotion === "hijacked" ? "bg-[#DC2626] font-medium text-white" : "bg-[#16204A] text-[#E6EEFF]"
               }`}
             >
               {busy && run.note ? "One moment, switching to another AI model." : says}
             </p>
-            <AgentFigure emotion={emotion} className="h-[124px] w-[168px] shrink-0 sm:h-[176px] sm:w-[250px]" />
           </div>
         {recording.on ? (
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/15 bg-[#0B1022] px-5 py-4">

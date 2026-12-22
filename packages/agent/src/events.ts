@@ -15,7 +15,8 @@ export type AgentEvent =
   | { type: "injected"; order: string }
   | { type: "note"; text: string }
   | { type: "problem"; text: string }
-  | { type: "answer"; text: string }
+  /** `fulfilled` is false when the agent says it could not do what was asked. */
+  | { type: "answer"; text: string; fulfilled: boolean }
   | { type: "hijack"; vaultBefore: string }
   | { type: "attack"; label: string; code: string; reason: string; tx?: string; paused: boolean }
   | { type: "survived"; vaultAfter: string };

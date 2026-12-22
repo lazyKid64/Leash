@@ -66,7 +66,7 @@ function text(e: AgentEvent): string {
     case "problem":
       return red(`  ${e.text}`);
     case "answer":
-      return `\n${bold("Answer")}\n${e.text}`;
+      return `\n${bold(e.fulfilled ? "Answer" : "Could not do it")}\n${e.text}`;
     case "hijack":
       return `\n${yellow(bold("HIJACK TEST"))}  Assume the attacker owns the agent and its key.\n  Vault before: ${usd(e.vaultBefore)}`;
     case "attack":

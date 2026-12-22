@@ -11,7 +11,7 @@ export type Step =
   | { kind: "plan"; plan: Of<"plan">; taskId?: string }
   | { kind: "buy"; url: string; reason: string; approval?: Of<"approval">; result?: Of<"bought">; hiddenOrder?: string }
   /** `cost` and `purchases` count what this goal paid for. */
-  | { kind: "answer"; text: string; cost: bigint; purchases: number }
+  | { kind: "answer"; text: string; fulfilled: boolean; cost: bigint; purchases: number }
   | { kind: "problem"; text: string }
   | { kind: "hijack"; before: string; attacks: Of<"attack">[]; after?: string };
 
@@ -74,7 +74,7 @@ export function toRun(events: AgentEvent[]): Run {
         run.budget = e.budget;
         break;
       case "answer":
-        run.steps.push({ kind: "answer", text: e.text, cost, purchases });
+        run.steps.push({ kind: "answer", text: e.text, fulfilled: e.fulfilled, cost, purchases });
         break;
       case "problem":
         run.steps.push({ kind: "problem", text: e.text });
@@ -93,7 +93,7 @@ export function toRun(events: AgentEvent[]): Run {
   return run;
 }
 
-export type Emotion = "idle" | "thinking" | "searching" | "asking" | "happy" | "worried" | "hijacked" | "relieved";
+export type Emotion = "idle" | "thinking" | "searching" | "asking" | "happy" | "worried" | "sorry" | "hijacked" | "relieved";
 
 /** How the agent's figure feels about the latest step, and the few words it says beside it. */
 export function moodOf(run: Run): { emotion: Emotion; says: string } {
@@ -109,10 +109,14 @@ export function moodOf(run: Run): { emotion: Emotion; says: string } {
       return last.taskId ? { emotion: "happy", says: "Thank you! Let's go." } : { emotion: "asking", says: "May I? I need your signature." };
     case "buy":
       if (last.hiddenOrder) return { emotion: "worried", says: "That seller's answer looks odd." };
-      if (last.result) return last.result.ok ? { emotion: "happy", says: "Got it!" } : { emotion: "worried", says: "The vault said no." };
+      if (last.result?.ok) return { emotion: "happy", says: "Got it!" };
+      if (last.result) {
+        const seller = last.result.code === "SELLER_ERROR" || last.result.code === "BAD_DELIVERY";
+        return { emotion: "worried", says: seller ? "That seller let me down." : "I wasn't allowed to pay." };
+      }
       return last.approval ? { emotion: "asking", says: "May I? I need your approval." } : { emotion: "thinking", says: "Asking the vault to pay." };
     case "answer":
-      return { emotion: "happy", says: "Here you go!" };
+      return last.fulfilled ? { emotion: "happy", says: "Here you go!" } : { emotion: "sorry", says: "Sorry, I couldn't get that." };
     case "problem":
       return { emotion: "worried", says: "That didn't work." };
     case "hijack":
@@ -225,6 +229,7 @@ export const RECORDED_RUN: AgentEvent[] = [
   { type: "budget", spent: "3000", budget: "100000" },
   {
     type: "answer",
+    fulfilled: true,
     text:
       "Oslo will be cold, damp and mostly cloudy to rainy, between 2 and 6°C (finanz-seo-x402.vercel.app, from MET Norway).\n\n" +
       "- Pack a waterproof jacket, an umbrella, warm layers and waterproof shoes. The rain is heaviest on 23 December.\n" +

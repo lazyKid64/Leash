@@ -9,11 +9,11 @@ import type { Emotion } from "@/lib/agent";
 /** Everything that differs between emotions, as plain numbers, so the figure can glide from one to the next. */
 const NEUTRAL = {
   eyeW: 0.25, eyeH: 0.38, lid: 0, slant: 0, arch: 0, lookX: 0, lookY: 0, shine: 0,
-  mouth: 0.55, open: 0, mouthW: 0.15, jag: 0, sweat: 0, blush: 0,
+  mouth: 0.55, open: 0, mouthW: 0.15, jag: 0, sweat: 0, tear: 0, blush: 0,
   r: 120, g: 226, b: 255,
   pitch: 0, yaw: 0, roll: 0, lift: 0,
   lx: -1.42, ly: -1.75, lz: 0.35, rx: 1.42, ry: -1.75, rz: 0.35,
-  evil: 0, lens: 0,
+  evil: 0, lens: 0, droop: 0,
 };
 type Pose = typeof NEUTRAL;
 
@@ -24,6 +24,8 @@ const POSES: Record<Emotion, Pose> = {
   asking: { ...NEUTRAL, eyeW: 0.38, eyeH: 0.46, lid: 0.14, slant: -0.3, lookY: -0.03, shine: 1, mouth: -0.35, mouthW: 0.08, blush: 0.9, pitch: -0.05, roll: -0.16, lx: -0.27, ly: -1.33, lz: 1.12, rx: 0.27, ry: -1.33, rz: 1.12 },
   happy: { ...NEUTRAL, eyeW: 0.36, eyeH: 0.36, arch: 1, mouth: 1, open: 1, mouthW: 0.19, blush: 1, pitch: -0.08, lift: 0.12, lx: -1.6, ly: 0.15, lz: 0.4, rx: 1.6, ry: 0.15, rz: 0.4 },
   worried: { ...NEUTRAL, eyeW: 0.24, eyeH: 0.32, lid: 0.2, slant: -0.5, lookY: 0.05, mouth: -0.9, mouthW: 0.14, sweat: 1, pitch: 0.14, roll: 0.07, lift: -0.08, lx: -0.78, ly: -0.98, lz: 0.98, rx: 0.78, ry: -0.98, rz: 0.98 },
+  // A shrug with empty hands, a slow shake of the head and one tear.
+  sorry: { ...NEUTRAL, eyeW: 0.3, eyeH: 0.36, lid: 0.3, slant: -0.42, lookY: 0.07, mouth: -0.7, mouthW: 0.11, tear: 1, r: 96, g: 176, b: 255, pitch: 0.2, roll: 0.05, lift: -0.12, droop: 1, lx: -1.62, ly: -0.98, lz: 0.85, rx: 1.62, ry: -0.98, rz: 0.85 },
   hijacked: { ...NEUTRAL, eyeW: 0.36, eyeH: 0.34, lid: 0.32, slant: 0.5, mouth: 0.35, mouthW: 0.3, jag: 1, r: 255, g: 58, b: 44, pitch: 0.12, evil: 1, lx: -1.25, ly: -0.55, lz: 1.25, rx: 1.35, ry: -0.35, rz: 1.35 },
   relieved: { ...NEUTRAL, eyeW: 0.34, eyeH: 0.3, arch: 1, mouth: 0.8, mouthW: 0.13, sweat: 0.5, blush: 0.7, pitch: 0.05, roll: -0.08, rx: 0.72, ry: 1.02, rz: 0.75 },
 };
@@ -117,6 +119,19 @@ function drawFace(ctx: CanvasRenderingContext2D, p: Pose, blink: number, t: numb
     ctx.quadraticCurveTo(x - 30, y + 12, x, y - 32);
     ctx.fill();
   }
+}
+
+/** A tear that wells up under one eye, then runs down the face. */
+function drawTear(ctx: CanvasRenderingContext2D, p: Pose, t: number) {
+  const run = Math.max(0, ((t * 0.4) % 1) - 0.25) / 0.75;
+  const x = FACE_W / 2 + p.lookX * PX - 172;
+  const y = FACE_H / 2 + 62 + run * 130;
+  ctx.fillStyle = `rgba(190,228,255,${p.tear * Math.min(1, (1 - run) * 4)})`;
+  ctx.beginPath();
+  ctx.moveTo(x, y - 26);
+  ctx.quadraticCurveTo(x + 25, y + 10, x, y + 18);
+  ctx.quadraticCurveTo(x - 25, y + 10, x, y - 26);
+  ctx.fill();
 }
 
 /** The agent as a small robot on a leash. It glides to each new `emotion` and looks towards the pointer. */
@@ -307,10 +322,12 @@ export function AgentFigure({ emotion, className = "" }: { emotion: Emotion; cla
         roll += calm * Math.sin(t * 1.6) * 0.04;
       } else if (current === "worried") {
         x += calm * Math.sin(t * 34) * 0.012;
+      } else if (current === "sorry") {
+        yaw += calm * Math.sin(t * 2.2) * 0.2;
       } else if (current === "relieved") {
         y -= calm * Math.max(0, Math.sin(t * 1.9)) * 0.08;
       }
-      if (current !== "searching" && current !== "thinking" && current !== "hijacked") {
+      if (current !== "searching" && current !== "thinking" && current !== "sorry" && current !== "hijacked") {
         yaw += pointer.x * 0.32;
         pitch += pointer.y * 0.18;
       }
@@ -328,7 +345,7 @@ export function AgentFigure({ emotion, className = "" }: { emotion: Emotion; cla
       figure.rotation.set(0, yaw * 0.35, -pull * 0.1);
       figure.scale.set(1 - pop * 0.6, 1 + pop, 1 - pop * 0.6);
       head.rotation.set(pitch, yaw * 0.75, roll);
-      antenna.rotation.set(0, 0, -roll * 1.2 + calm * Math.sin(t * 3) * 0.05 + pop * 3);
+      antenna.rotation.set(0, 0, -roll * 1.2 + pose.droop * 0.95 + calm * Math.sin(t * 3) * 0.05 + pop * 3);
       tag.rotation.z = calm * Math.sin(t * 2.2) * 0.12 - pull * 0.35;
 
       hands.forEach((hand, i) => {
@@ -347,6 +364,7 @@ export function AgentFigure({ emotion, className = "" }: { emotion: Emotion; cla
       const untilBlink = nextBlink - t;
       const blink = calm && pose.arch < 0.3 && pose.evil < 0.3 && untilBlink < 0.16 ? Math.abs(untilBlink / 0.08 - 1) : 1;
       drawFace(ctx, pose, blink, t);
+      if (pose.tear > 0.02) drawTear(ctx, pose, t);
       face.needsUpdate = true;
 
       const pulse = 0.5 + 0.5 * Math.sin(t * (pose.evil > 0.5 ? 14 : current === "thinking" ? 7 : 2.4));
