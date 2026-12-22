@@ -33,7 +33,7 @@ Without a relayer the agent key pays gas for `authorize`, so it needs a little B
 
 ## Build
 
-From the repository root:
+The configs below use the [npm package](https://www.npmjs.com/package/leash-vault-mcp), so you only need this to run your own build. From the repository root:
 
 ```sh
 pnpm install
@@ -49,8 +49,8 @@ In `claude_desktop_config.json`:
 {
   "mcpServers": {
     "leash": {
-      "command": "node",
-      "args": ["/absolute/path/to/Leash/packages/mcp/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "leash-vault-mcp"],
       "env": {
         "LEASH_VAULT": "0x...",
         "LEASH_TASK": "1",
@@ -71,8 +71,8 @@ In `.cursor/mcp.json`:
 {
   "mcpServers": {
     "leash": {
-      "command": "node",
-      "args": ["/absolute/path/to/Leash/packages/mcp/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "leash-vault-mcp"],
       "env": {
         "LEASH_VAULT": "0x...",
         "LEASH_TASK": "1",
@@ -85,4 +85,4 @@ In `.cursor/mcp.json`:
 }
 ```
 
-Don't install `leash-mcp` or `@leash/sdk` from npm. Those packages aren't ours, and they would be handed your agent's private key.
+Check the name: `leash-mcp` and `@leash/sdk` on npm belong to someone else, and would be handed your agent's private key.

@@ -65,8 +65,8 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 const client = new Client({ name: "my-agent", version: "1.0.0" });
 await client.connect(
   new StdioClientTransport({
-    command: "node",
-    args: ["/absolute/path/to/Leash/packages/mcp/dist/index.js"],
+    command: "npx",
+    args: ["-y", "leash-vault-mcp"],
     env: ${JSON.stringify(env, null, 2).replace(/\n/g, "\n    ")},
   }),
 );
@@ -76,8 +76,8 @@ const result = await client.callTool({
   arguments: { url: "https://seller.example/api/paid-route" },
 });`;
   }
-  // Always the local build: the npm package called leash-mcp is not ours, and it would be handed the agent's key.
-  const server = { command: "node", args: ["/absolute/path/to/Leash/packages/mcp/dist/index.js"], env };
+  // Our npm package. The one called leash-mcp is someone else's, and would be handed the agent's key.
+  const server = { command: "npx", args: ["-y", "leash-vault-mcp"], env };
   return JSON.stringify({ mcpServers: { leash: server } }, null, 2);
 }
 
@@ -182,7 +182,7 @@ function Connect({ vault }: { vault: Address }) {
           <span className="text-[13px] leading-relaxed text-[#8A98B5]">
             <span className="text-[#9FC7FF]">Blue</span> is filled in for you. Replace what is <span className="text-[#FBBF24]">yellow</span> on the
             machine that runs the agent. Leash never sees or stores the key.
-            {agentId === "sdk" && " The SDK is part of this repository. It is not on npm yet."}
+            {agentId === "sdk" && " Install the SDK first: npm install leash-vault-sdk"}
           </span>
         </Card>
 

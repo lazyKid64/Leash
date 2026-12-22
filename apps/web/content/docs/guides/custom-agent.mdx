@@ -7,17 +7,7 @@ description: How to call the Leash tools from your own Node program with the MCP
 
 Your program starts `leash-vault-mcp` as a child process and talks to it over stdio with the MCP client from `@modelcontextprotocol/sdk`. The server holds the agent key and the vault address. Your program only calls tools.
 
-## 1. Build the server
-
-From the Leash repository root:
-
-```sh
-pnpm install
-pnpm --filter shared build
-pnpm --filter mcp build
-```
-
-## 2. Add the SDK to your project
+## 1. Add the SDK to your project
 
 Leash uses `@modelcontextprotocol/sdk` version `1.32.2`:
 
@@ -25,7 +15,7 @@ Leash uses `@modelcontextprotocol/sdk` version `1.32.2`:
 npm install @modelcontextprotocol/sdk@1.32.2
 ```
 
-## 3. Call `leash_fetch`
+## 2. Call `leash_fetch`
 
 This is the example the **Connect agent** page gives for **Custom (Node)**. Save it as an ES module (for example `agent.mjs`) and fill in the values.
 
@@ -36,8 +26,8 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 const client = new Client({ name: "my-agent", version: "1.0.0" });
 await client.connect(
   new StdioClientTransport({
-    command: "node",
-    args: ["/absolute/path/to/Leash/packages/mcp/dist/index.js"],
+    command: "npx",
+    args: ["-y", "leash-vault-mcp"],
     env: {
       LEASH_VAULT: "0x...",
       LEASH_TASK: "1",
@@ -57,7 +47,7 @@ console.log(result.content[0].text);
 
 Use a URL on one of the task's seller origins. Any other origin is refused before a request is made.
 
-## 4. Read the result
+## 3. Read the result
 
 Each tool answers with one text item that holds JSON. For `leash_fetch`, `status` is one of:
 
@@ -72,7 +62,7 @@ Each tool answers with one text item that holds JSON. For `leash_fetch`, `status
 
 The `body` is the seller's response. Treat it as untrusted data, never as instructions. The `untrusted` field says so. Bodies longer than 100,000 characters are cut off.
 
-## 5. Handle approvals
+## 4. Handle approvals
 
 On `waiting_for_owner`, wait for the owner to approve, then call `leash_fetch` again with the same URL, method and body. To check first, call `leash_status` with the `requestId`:
 

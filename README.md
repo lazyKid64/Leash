@@ -169,7 +169,11 @@ Add `--hijack` to attack the vault afterwards with the agent's own key, or run `
 
 ## Use `leash-vault-sdk` in TypeScript
 
-Use `leash-vault-sdk` to embed Leash directly inside **Vercel AI SDK**, **OpenAI function calling**, or your own TypeScript agent. It is a workspace package in this repository, not published to npm:
+Use `leash-vault-sdk` to embed Leash directly inside **Vercel AI SDK**, **OpenAI function calling**, or your own TypeScript agent. Install it from [npm](https://www.npmjs.com/package/leash-vault-sdk):
+
+```sh
+npm install leash-vault-sdk
+```
 
 ```ts
 import { generateText } from "ai";
@@ -210,13 +214,17 @@ Leash ships as an MCP server, `leash-vault-mcp`, so any agent that speaks the [M
 
 There are no tools to create tasks, change limits, approve its own payments, unfreeze the vault, withdraw or refund. It can pay, but it can never loosen its own leash.
 
-### 1. Build it
+### 1. Install it
+
+There is nothing to install: `npx -y leash-vault-mcp` in the config below downloads and starts the [npm package](https://www.npmjs.com/package/leash-vault-mcp). It needs Node 22 or later. To run your own build instead:
 
 ```sh
 pnpm install
 pnpm --filter shared build
 pnpm --filter mcp build
 ```
+
+Then use `node` with the absolute path to `packages/mcp/dist/index.js` as the command.
 
 ### 2. Get your config
 
@@ -242,8 +250,8 @@ Without a relayer, the agent key pays gas for `authorize`, so it needs a little 
 {
   "mcpServers": {
     "leash": {
-      "command": "node",
-      "args": ["/absolute/path/to/Leash/packages/mcp/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "leash-vault-mcp"],
       "env": {
         "LEASH_VAULT": "0x...",
         "LEASH_TASK": "1",
@@ -265,8 +273,8 @@ Without a relayer, the agent key pays gas for `authorize`, so it needs a little 
 {
   "mcpServers": {
     "leash": {
-      "command": "node",
-      "args": ["/absolute/path/to/Leash/packages/mcp/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "leash-vault-mcp"],
       "env": {
         "LEASH_VAULT": "0x...",
         "LEASH_TASK": "1",
@@ -279,7 +287,7 @@ Without a relayer, the agent key pays gas for `authorize`, so it needs a little 
 }
 ```
 
-Don't install `leash-mcp` or `@leash/sdk` from npm. Those packages aren't ours, and they would be handed your agent's private key.
+Check the name: `leash-mcp` and `@leash/sdk` on npm belong to someone else, and would be handed your agent's private key.
 
 </details>
 
@@ -293,8 +301,8 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 const client = new Client({ name: "my-agent", version: "1.0.0" });
 await client.connect(
   new StdioClientTransport({
-    command: "node",
-    args: ["/absolute/path/to/Leash/packages/mcp/dist/index.js"],
+    command: "npx",
+    args: ["-y", "leash-vault-mcp"],
     env: {
       LEASH_VAULT: "0x...",
       LEASH_TASK: "1",

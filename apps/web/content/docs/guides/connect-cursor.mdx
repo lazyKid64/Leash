@@ -5,19 +5,9 @@ description: How to give Cursor a Leash wallet through the leash-vault-mcp serve
 
 ## Before you start
 
-You need the same things as for [Claude Desktop](/docs/guides/connect-claude-desktop#before-you-start): a vault with a task, the agent's private key, a Base Sepolia RPC URL, and a copy of the Leash repository.
+You need the same things as for [Claude Desktop](/docs/guides/connect-claude-desktop#before-you-start): a vault with a task, the agent's private key, a Base Sepolia RPC URL, and Node 22 or later.
 
-## 1. Build the server
-
-From the repository root:
-
-```sh
-pnpm install
-pnpm --filter shared build
-pnpm --filter mcp build
-```
-
-## 2. Copy the config
+## 1. Copy the config
 
 In the app, open **Connect agent**, choose **Cursor** and pick the task. Paste the config into `.cursor/mcp.json`:
 
@@ -25,8 +15,8 @@ In the app, open **Connect agent**, choose **Cursor** and pick the task. Paste t
 {
   "mcpServers": {
     "leash": {
-      "command": "node",
-      "args": ["/absolute/path/to/Leash/packages/mcp/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "leash-vault-mcp"],
       "env": {
         "LEASH_VAULT": "0x...",
         "LEASH_TASK": "1",
@@ -39,10 +29,10 @@ In the app, open **Connect agent**, choose **Cursor** and pick the task. Paste t
 }
 ```
 
-Replace the path with where the Leash repository is on your machine. Don't install `leash-mcp` or `@leash/sdk` from npm. Those packages aren't ours, and they would be handed your agent's private key.
+To run your own build instead, use `node` with the absolute path to `packages/mcp/dist/index.js`. Check the name: `leash-mcp` and `@leash/sdk` on npm belong to someone else, and would be handed your agent's private key.
 
-## 3. Fill in the values
+## 2. Fill in the values
 
-The variables are the same as for Claude Desktop. See the [table](/docs/guides/connect-claude-desktop#3-fill-in-the-values), or [Environment variables](/docs/reference/environment-variables).
+The variables are the same as for Claude Desktop. See the [table](/docs/guides/connect-claude-desktop#2-fill-in-the-values), or [Environment variables](/docs/reference/environment-variables).
 
 Never commit `.cursor/mcp.json` with a real agent key in it.

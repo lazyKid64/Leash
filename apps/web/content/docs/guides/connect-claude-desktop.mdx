@@ -8,21 +8,9 @@ description: How to give Claude Desktop a Leash wallet through the leash-vault-m
 - A vault with a task for your agent. See the [Quickstart](/docs/quickstart).
 - The agent's private key. The vault knows only its public address.
 - A Base Sepolia RPC URL.
-- A copy of the Leash repository with Node 22 or later and pnpm.
+- Node 22 or later. `npx` downloads the server for you.
 
-## 1. Build the server
-
-From the repository root:
-
-```sh
-pnpm install
-pnpm --filter shared build
-pnpm --filter mcp build
-```
-
-This writes the server to `packages/mcp/dist/index.js`.
-
-## 2. Copy the config
+## 1. Copy the config
 
 In the app, open **Connect agent**, choose **Claude Desktop** and pick the task. The page fills in your vault address and task id.
 
@@ -32,8 +20,8 @@ Paste the config into `claude_desktop_config.json`:
 {
   "mcpServers": {
     "leash": {
-      "command": "node",
-      "args": ["/absolute/path/to/Leash/packages/mcp/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "leash-vault-mcp"],
       "env": {
         "LEASH_VAULT": "0x...",
         "LEASH_TASK": "1",
@@ -46,7 +34,7 @@ Paste the config into `claude_desktop_config.json`:
 }
 ```
 
-## 3. Fill in the values
+## 2. Fill in the values
 
 | Variable | Value |
 |---|---|
@@ -56,11 +44,11 @@ Paste the config into `claude_desktop_config.json`:
 | `LEASH_RPC` | A Base Sepolia RPC URL. |
 | `LEASH_INDEXER_URL` | Optional. The Leash indexer. Needed for `leash_history`. Set it when your RPC limits `eth_getLogs` to a few blocks, as free Alchemy does. |
 
-Change `args` to the absolute path of `packages/mcp/dist/index.js` on your machine.
+To run your own build instead, use `node` with the absolute path to `packages/mcp/dist/index.js`.
 
 The server checks these values when it starts. If one is missing or malformed, it exits with a message such as `leash-vault-mcp: LEASH_AGENT_KEY must be a 32-byte 0x private key`.
 
-## 4. Use it
+## 3. Use it
 
 Claude now has the five Leash tools. Ask it to fetch a paid URL from one of the task's sellers, and it calls `leash_fetch`. See [MCP tools](/docs/reference/mcp-tools) for what each tool returns.
 
