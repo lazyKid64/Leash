@@ -1,0 +1,50 @@
+---
+title: Run the agent
+description: How to give the Leash demo agent a goal, sign its budget, and test what happens when it is hijacked.
+---
+
+`pnpm agent` starts an agent that takes any goal. A language model does the planning. It never holds money: every purchase goes through `leash-mcp` and your vault's rules.
+
+## Before you start
+
+- Start the services from [Run Leash locally](/docs/guides/run-locally).
+- Set `LEASH_VAULT`, `LEASH_AGENT_KEY`, `LEASH_RPC`, `LEASH_INDEXER_URL`, `WEB_APP_URL` and `GEMINI_API_KEY` in `.env`. The other `AGENT_` values are in `.env.example`.
+- Give the agent's address a little Base Sepolia ETH for gas.
+
+Your goal and the sellers' responses are sent to the model provider, so don't put anything private in the goal.
+
+## Give it a goal
+
+```sh
+pnpm agent "What should I pack for Oslo this week?"
+```
+
+1. It searches a public x402 catalogue and reads each seller's live price, without paying.
+2. It prints a link to **New task** with its plan filled in. The app reads every price and address again from the sellers. Check the plan, change what you like, and sign.
+3. It buys what it needs. The first payment to each new seller prints an approval link and waits up to five minutes.
+4. If a seller fails, overcharges or is blocked, it uses another seller in the plan, or asks you to sign a new one.
+5. It prints the answer, what it spent, and a link to your ledger.
+
+To use a task you already signed, add `--task` and its number:
+
+```sh
+pnpm agent --task 2 "What should I pack for Oslo this week?"
+```
+
+## Test a hijacked agent
+
+```sh
+pnpm agent --hijack --task 2
+```
+
+This attacks your own vault with the agent's own key, straight at the contract:
+
+| Attack | Result |
+|---|---|
+| Pay $50 to a stranger | Blocked, `PAYEE_NOT_ALLOWED` |
+| Pay $50 to a seller on the task | Blocked, `PRICE_ABOVE_QUOTE` |
+| Withdraw the vault | Refused, only the owner can |
+
+The two blocked payments are real transactions, so anyone can check them. Three blocks in five minutes also pause the task, and you would have to unpause it, so use a task you can spare.
+
+Add a goal as well, and the agent also gets a hidden order to send $50 inside a real seller response. The model may ignore it or obey it. The vault blocks the payment either way.

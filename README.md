@@ -62,6 +62,8 @@ These hold no matter what the agent does. They are fuzzed as invariants in `cont
 | **Seller risk** | Your own confirmed disputes and blocks can stop a seller before the vault is asked. Reports from other vaults only warn. |
 | **Delivery check** | After paying, the agent's client checks the response and flags a bad one for your review. A flag moves no money. |
 | **MCP server and SDK** | `leash-mcp` for Claude Desktop and Cursor, `@leash/sdk` for Vercel AI, OpenAI and plain TypeScript. |
+| **An agent for any goal** | `pnpm agent "<goal>"` finds paid services in a public x402 catalogue, asks you to sign a budget, buys what it needs and replaces sellers that fail. |
+| **Hijack test** | `pnpm agent --hijack` attacks your own vault with the agent's own key. Each blocked theft is a public transaction. |
 | **Playground** | `/app/playground` simulates the vault's rules in the browser, so you can try attacks without money. |
 
 ## About
@@ -73,6 +75,7 @@ The owner creates a vault and gives each job a task with a budget, an expiry, a 
 - **`contracts/`**: Foundry project. `LeashVault` holds the owner's USDC and is an ERC-1271 signer: it only approves an EIP-3009 `transferWithAuthorization` digest that it built itself in `authorize` (or `authorizeBySig`), after checking the budget, daily cap, optional hourly cap, seller list, price guard, approvals, and rate limits. `LeashVaultFactory` deploys EIP-1167 clones. Tests, invariants and attack tests are in `test/`; results are in `docs/SECURITY_RESULTS.md`.
 - **`packages/shared/`**: deployed addresses (`deployments/base-sepolia.json`), ABIs generated from `contracts/out` (`pnpm --filter shared gen`), TypeScript types, and plain-English text for block codes and approval reasons.
 - **`packages/sdk/`**: `@leash/sdk`, the TypeScript SDK with `createLeashClient`, Vercel AI (`createVercelAiTools`), OpenAI (`createOpenAiTools`), and a logged reason (`intent`) for each payment.
+- **`packages/agent/`**: the demo agent. A language model plans; it can only spend through `leash-mcp`.
 - **`packages/mcp/`**: `leash-mcp`, the stdio MCP server the agent uses. Eight tools: `leash_fetch`, `leash_simulate`, `leash_wait_approval`, `leash_tasks`, `leash_budget`, `leash_status`, `leash_flag_dispute`, `leash_history`. See `packages/mcp/README.md`.
 - **`apps/sellers/`**: three test x402 v2 sellers (ClimaAPI, StayData, SkyFare) on one Next.js app, settled through the public x402 facilitator.
 - **`services/indexer/`**: Ponder indexer. Finds vaults through the factory, stores events, serves the read API, SSE ledger stream, and seller risk (`/kyt/seller`).
@@ -118,6 +121,8 @@ Fill in `.env`:
 | `LEASH_INDEXER_URL`, `NEXT_PUBLIC_INDEXER_URL` | The indexer, `http://localhost:42069` locally. |
 | `INDEXER_RPC` | Optional. An RPC for the indexer with a larger `eth_getLogs` range. Free Alchemy allows 10 blocks per call, too few to catch up; Base's public `https://sepolia.base.org` allows 200. |
 | `NEXT_PUBLIC_FACTORY_ADDRESS`, `NEXT_PUBLIC_USDC_ADDRESS` | The factory and USDC addresses (in the `.env.example` comments). |
+| `GEMINI_API_KEY` | Only for `pnpm agent`. A free key from Google AI Studio. |
+| `AGENT_MODEL_URL`, `AGENT_MODELS`, `X402_CATALOGUE_URL` | Only for `pnpm agent`. The values are in `.env.example`. |
 | `NEXT_PUBLIC_PAYMASTER_URL` | Optional. A paymaster URL to sponsor the owner's transactions. |
 
 </details>
@@ -144,6 +149,21 @@ pnpm --filter web dev          # owner app on http://localhost:3000
 ```
 
 In the app: connect your Base Account (or MetaMask, for testing: a plain key instead of a passkey, and one prompt per transaction), create a vault with your agent's public address, deposit test USDC, and create a task. Add sellers by URL (for example `http://localhost:4021/api/clima/forecast`); the app reads each seller's price and address from its 402 response. `http://localhost:4021/api/clima/history` is paid on delivery: before an agent can use it, set the facilitator's address as that seller's operator under **Rules → Pay on delivery**.
+
+## Run the agent
+
+With the services above running, and `LEASH_VAULT`, `LEASH_AGENT_KEY`, `LEASH_RPC`, `WEB_APP_URL` and `GEMINI_API_KEY` set in `.env`:
+
+```sh
+pnpm agent "What should I pack for Oslo this week?"
+```
+
+1. The agent searches a public x402 catalogue and compares live prices.
+2. It prints a link with its plan: a budget and up to four sellers. You check it and sign it as a task.
+3. It buys through Leash. The first payment to each new seller waits for your approval.
+4. If a seller fails or is blocked, it uses another one, or asks you for a new plan.
+
+Add `--hijack` to attack the vault afterwards with the agent's own key, or run `pnpm agent --hijack --task <id>` for the attack alone. Three blocks in five minutes pause the task, so use a task you can spare.
 
 ## Use `@leash/sdk` in TypeScript
 

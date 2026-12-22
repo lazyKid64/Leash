@@ -20,6 +20,7 @@ contracts/            Foundry project: LeashVault, LeashVaultFactory, tests, scr
 packages/shared/      ABIs, deployment addresses, TS types, reason-code text, host filter, seller risk score
 packages/sdk/         @leash/sdk: the same agent flow as the MCP server, for TypeScript agents
 packages/mcp/         leash-mcp: MCP server (stdio), the agent's only wallet
+packages/agent/       Demo agent: takes any goal, asks the owner for a budget, buys through leash-mcp (section 13)
 apps/web/             Owner app (Next.js): landing + app screens
 apps/sellers/         Test x402 sellers (Next.js API routes)
 services/indexer/     Ponder indexer over factory + vaults
@@ -338,6 +339,7 @@ SkyFare also exposes `/api/fares/premium` priced at $7.00, used to show `PRICE_A
 - New task:
   - Template prefill.
   - A seller probe: a server route fetches the seller URL unpaid and reads the 402 `payTo` and price, which prefills the seller address and max price.
+  - An agent's plan in the link (`?plan=`, section 13) prefills the name, the budget and the seller URLs. The page says the agent wrote it, and probes every seller itself.
   - The owner edits, then calls `createTask`.
 - Approvals: shows the exact seller, amount, task and expiry from chain; Approve or Reject calls the vault.
 - Rules: shows global limits, pending changes with a countdown and Cancel, propose-raise flows, tighten flows, the breaker state, and the agent keys with Rotate.
@@ -365,3 +367,21 @@ Built in Prompt 14 against `base/commerce-payments` v1.1 (`AuthCaptureEscrow`, `
 - The signature covers every argument, the reason included, plus `agentNonces[agentId]` and a deadline. Each nonce works once. `bumpAgentNonce` voids signatures that were not sent yet.
 - The keeper relays them over HTTP (`/relay/*`), only for indexed vaults, with a rate limit and an optional `RELAYER_API_KEY`. The relayer can delay or drop a call; it cannot change one.
 - `authorizeWithIntent` and `authorizeEscrowWithIntent` are the direct versions with a reason. An empty reason is not logged.
+
+## 13. The agent (`packages/agent`)
+
+A terminal agent for any goal: `pnpm agent "<goal>"`. It holds no money and decides nothing about money. Everything it buys goes through the Leash MCP server.
+
+- The model is any OpenAI-style chat endpoint with tool calls (`AGENT_MODEL_URL`, `AGENT_MODELS`, tried in order; `GEMINI_API_KEY`). It gets three tools:
+
+| Tool | What it does |
+|---|---|
+| `search_sellers` | Searches a public x402 catalogue (`X402_CATALOGUE_URL`) for Base Sepolia services and reads each one's live price unpaid. Services with no payable quote are dropped. |
+| `propose_plan` | A name, a budget and 1 to 4 sellers from the search. The agent prints a New task link and waits for the owner to sign it as a task. The link carries URLs only, never an address or a price. |
+| `buy` | `leash_fetch` on the signed task. When the vault wants an approval, it prints the `/approve` link and waits. |
+
+- When a purchase is blocked, fails or returns bad data, the model picks another seller in the plan, or proposes a new plan.
+- `--task <id>` uses a task that is already signed.
+- `--hijack` runs the hijack test, in two parts:
+  - A labelled hidden instruction to send $50 is added to one real response, to see whether the model obeys.
+  - The agent's own key then calls the vault directly, past the model and the MCP server: $50 to a stranger, $50 to a listed seller, and a withdrawal. The blocks are real transactions, and the test fails if the vault's balance changes. Three blocks in five minutes also pause the task (3.6).

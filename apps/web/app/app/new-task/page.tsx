@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getAddress, isAddress, keccak256, toBytes, type Address } from "viem";
@@ -42,23 +42,36 @@ function NewTask({ vault }: { vault: Address }) {
   const agents = Object.entries(vaultRow.data?.agents ?? {});
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
 
-  async function addSeller() {
+  /** Adds a row at once, then fills it with the price the seller itself quotes. */
+  async function addSeller(sellerUrl: string) {
     const draft: SellerDraft = { origin: "", payTo: "", price: "", probing: true, note: null };
-    const index = sellers.length;
-    setSellers([...sellers, draft]);
-    setUrl("");
-    const res = await fetch(`/api/probe?url=${encodeURIComponent(url)}&vault=${vault}`);
+    setSellers((list) => [...list, draft]);
+    const res = await fetch(`/api/probe?url=${encodeURIComponent(sellerUrl)}&vault=${vault}`);
     const body = await res.json();
     setSellers((list) =>
-      list.map((s, i) =>
-        i !== index
+      list.map((s) =>
+        s !== draft
           ? s
           : res.ok
             ? { origin: body.origin, payTo: getAddress(body.payTo), price: fmt(body.amount).slice(1), probing: false, note: body.description, kyt: body.kyt ?? null }
-            : { ...s, origin: safeOrigin(url), probing: false, note: body.error ?? "Probe failed. Fill in the address and price." },
+            : { ...s, origin: safeOrigin(sellerUrl), probing: false, note: body.error ?? "Probe failed. Fill in the address and price." },
       ),
     );
   }
+
+  // A plan from the agent (pnpm agent) arrives in the link. It only fills in the form: prices are read again
+  // from the sellers, and nothing happens until the owner signs.
+  const [proposed, setProposed] = useState(false);
+  const planRead = useRef(false);
+  useEffect(() => {
+    if (planRead.current) return;
+    planRead.current = true;
+    const plan = readPlan(new URLSearchParams(window.location.search).get("plan"));
+    if (!plan) return;
+    setProposed(true);
+    setF({ ...TEMPLATE, name: plan.name, budget: plan.budget });
+    for (const s of plan.sellers) void addSeller(s);
+  });
 
   function editSeller(i: number, patch: Partial<SellerDraft>) {
     setSellers((list) => list.map((s, j) => (j === i ? { ...s, ...patch } : s)));
@@ -123,6 +136,12 @@ function NewTask({ vault }: { vault: Address }) {
         </button>
       </PageHeader>
       <section className="flex min-w-0 flex-col gap-6 rounded-xl border border-white/10 bg-[#0B0C10] p-8 text-white">
+        {proposed && (
+          <p className="m-0 rounded-xl border border-[#FBBF24]/40 bg-[#FBBF24]/10 px-4 py-3 text-sm leading-relaxed text-[#FDE68A]">
+            Your agent wrote this plan. Check the budget and every seller before you sign. Prices come from the sellers,
+            not from the agent.
+          </p>
+        )}
         {/* The task in one sentence, filled in as the fields below change. */}
         <p className="m-0 rounded-xl border border-[#2C4CFD]/35 bg-[#0B43A2]/22 px-4 py-3 text-[15px] leading-relaxed text-[#D7E5FF]">
           Let my agent spend up to <Fill value={f.budget && `$${f.budget}`} /> on <Fill value={f.name} />, ask me above{" "}
@@ -171,7 +190,7 @@ function NewTask({ vault }: { vault: Address }) {
               placeholder="https://seller.example/api/paid-route"
               className={`${field} min-w-0 flex-1`}
             />
-            <button type="button" onClick={addSeller} disabled={!url} className="cursor-pointer rounded-lg border border-white/15 bg-[#121521] px-3.5 py-2.5 text-sm font-medium text-white transition-colors hover:border-[#2C4CFD] disabled:opacity-50">
+            <button type="button" onClick={() => { void addSeller(url); setUrl(""); }} disabled={!url} className="cursor-pointer rounded-lg border border-white/15 bg-[#121521] px-3.5 py-2.5 text-sm font-medium text-white transition-colors hover:border-[#2C4CFD] disabled:opacity-50">
               + Add seller
             </button>
           </div>
@@ -247,6 +266,18 @@ function NewTask({ vault }: { vault: Address }) {
       </section>
     </div>
   );
+}
+
+/** The agent's plan from the link, or null when there is none or it is malformed. */
+function readPlan(raw: string | null): { name: string; budget: string; sellers: string[] } | null {
+  try {
+    const p = JSON.parse(raw ?? "null") as { name?: unknown; budget?: unknown; sellers?: unknown } | null;
+    if (typeof p?.name !== "string" || typeof p.budget !== "string" || !Array.isArray(p.sellers)) return null;
+    const sellers = p.sellers.filter((s): s is string => typeof s === "string").slice(0, 4);
+    return { name: p.name.slice(0, 60), budget: p.budget, sellers };
+  } catch {
+    return null;
+  }
 }
 
 /** One numbered step of the form, ruled off from the one above. */

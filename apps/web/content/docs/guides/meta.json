@@ -4,6 +4,7 @@
     "connect-claude-desktop",
     "connect-cursor",
     "sdk",
+    "run-the-agent",
     "custom-agent",
     "rotate-or-revoke-agent-key",
     "withdraw-funds",

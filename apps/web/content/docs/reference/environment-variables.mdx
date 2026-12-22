@@ -37,11 +37,15 @@ Copy `.env.example` to `.env` at the repository root and fill it in. Every servi
 | `ALERT_WEBHOOK_URL` | Optional. Discord/Slack/custom webhook URL for approval and breaker alerts. | `services/keeper` |
 | `TELEGRAM_BOT_TOKEN` | Optional. Telegram bot token for phone approval alerts. | `services/keeper` |
 | `TELEGRAM_CHAT_ID` | Optional. Telegram chat ID receiving alerts. | `services/keeper` |
-| `WEB_APP_URL` | Optional. Base URL used in alert approval links (defaults to `http://localhost:3000`). | `services/keeper` |
+| `WEB_APP_URL` | Base URL used in approval and plan links. Required by the agent, optional for the keeper (defaults to `http://localhost:3000`). | `services/keeper`, `packages/agent` |
 | `RELAYER_PORT` | Optional. Port for the keeper's gasless EIP-712 relayer (defaults to `4023`). | `services/keeper` |
 | `RELAYER_API_KEY` | Optional. Bearer/`x-relayer-key` secret protecting `POST /relay/*` endpoints. | `services/keeper` |
 | `LEASH_RELAYER_URL` | Optional. The keeper's relayer URL, so the agent key needs no ETH. | `leash-mcp` |
-| `LEASH_ALLOW_LOCAL` | Optional. `1` lets the agent call sellers on localhost and private addresses. Only for local development. | `leash-mcp`, e2e script |
+| `LEASH_ALLOW_LOCAL` | Optional. `1` lets the agent call sellers on localhost and private addresses. Only for local development. | `leash-mcp`, `packages/agent`, e2e script |
+| `GEMINI_API_KEY` | A free Gemini key from Google AI Studio. The goal and the sellers' responses are sent to this model. | `packages/agent` |
+| `AGENT_MODEL_URL` | The model's OpenAI-style base URL. The value is in `.env.example`. | `packages/agent` |
+| `AGENT_MODELS` | Model names, separated by commas and tried in order. | `packages/agent` |
+| `X402_CATALOGUE_URL` | The public x402 catalogue the agent searches. The value is in `.env.example`. | `packages/agent` |
 
 ## Other settings
 
