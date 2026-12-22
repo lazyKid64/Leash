@@ -8,11 +8,11 @@ import { useMyVault } from "@/lib/vault";
 import { ConnectModal } from "@/components/ConnectModal";
 import { ThreeDButton } from "./evilbuttons-3d-button";
 
-/** Dark cobalt architectural page title panel with subtle dot-grid texture. */
-export function PageHeader({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
+/** The dark cobalt panel with a dot grid that every page title sits on. */
+export function Banner({ className = "", children }: { className?: string; children: React.ReactNode }) {
   return (
     <div
-      className="title-glass relative isolate overflow-hidden rounded-xl border border-white/10 px-6 py-6 md:min-h-[136px]"
+      className={`title-glass relative isolate overflow-hidden rounded-xl border border-white/10 px-6 py-6 ${className}`}
       style={{
         backgroundImage:
           "radial-gradient(rgba(159, 199, 255, 0.14) 1px, transparent 1px), linear-gradient(135deg, rgba(11, 67, 162, 0.34) 0%, #0B0C10 56%, #06070B 100%)",
@@ -23,6 +23,14 @@ export function PageHeader({ title, sub, children }: { title: string; sub?: stri
         aria-hidden="true"
         className="pointer-events-none absolute -right-16 -top-16 -z-10 size-72 rounded-full bg-[#2C4CFD]/18 blur-3xl"
       />
+      {children}
+    </div>
+  );
+}
+
+export function PageHeader({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
+  return (
+    <Banner className="md:min-h-[136px]">
       <div className="flex flex-col gap-4 md:max-w-[70%]">
         <div className="flex flex-col gap-1.5">
           <h1 className="m-0 text-[30px] font-medium tracking-[-0.025em] text-white">{title}</h1>
@@ -30,7 +38,7 @@ export function PageHeader({ title, sub, children }: { title: string; sub?: stri
         </div>
         {children && <div className="flex flex-wrap gap-2.5">{children}</div>}
       </div>
-    </div>
+    </Banner>
   );
 }
 
