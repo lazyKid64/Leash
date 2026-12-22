@@ -80,6 +80,17 @@ The owner creates a vault and gives each job a task with a budget, an expiry, a 
 - **`services/keeper/`**: settles collected payments, releases expired ones, reclaims uncaptured escrow, executes due rule changes, relays gasless `*BySig` agent calls (with rate-limiting & optional `RELAYER_API_KEY`), and sends alerts for `LEASH_VAULT`.
 - **`apps/web/`**: the owner app (Next.js, Tailwind, shadcn/ui, wagmi with Base Account): the playground (`/app/playground`), live view, ledger, new task, rules, connect agent (MCP + `@leash/sdk`), security, docs, and mobile passkey approval (`/approve/[requestId]`).
 
+## Deployed contracts
+
+Base Sepolia (chain ID 84532), deployed at block 75236269. Both are verified on Sourcify with an exact match.
+
+| Contract | Address | Source |
+| --- | --- | --- |
+| `LeashVaultFactory` | [`0x07Cc54a389b2a612b64bfF243184f9DbD39cbcDE`](https://sepolia.basescan.org/address/0x07Cc54a389b2a612b64bfF243184f9DbD39cbcDE) | [Sourcify](https://repo.sourcify.dev/84532/0x07Cc54a389b2a612b64bfF243184f9DbD39cbcDE) |
+| `LeashVault` (implementation) | [`0x1048e5710CCbc4E282c734c8D9De468269646a27`](https://sepolia.basescan.org/address/0x1048e5710CCbc4E282c734c8D9De468269646a27) | [Sourcify](https://repo.sourcify.dev/84532/0x1048e5710CCbc4E282c734c8D9De468269646a27) |
+
+The factory gives each owner their own vault, a small clone of the implementation.
+
 ## Setup
 
 Requirements: Node 22 or later, pnpm, and Foundry (for the contracts).
