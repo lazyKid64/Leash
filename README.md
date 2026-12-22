@@ -297,7 +297,6 @@ node scripts/e2e/run.ts             # end-to-end on Base Sepolia; you approve tw
 
 ## Background and credits
 
-- **Prototype.** Leash was built for ChainShift 2026. A first prototype was written from 4 to 6 December 2026. This repository was started on 19 December from that code, and extended since.
 - **Interface design.** The web app's look and the landing page's layout are based on the [Swarm AI](https://swarm-ai-v2.21st.app/) template.
 - **Contracts.** Built with OpenZeppelin Contracts and Base's commerce-payments (`AuthCaptureEscrow`, `ERC3009PaymentCollector`).
 
