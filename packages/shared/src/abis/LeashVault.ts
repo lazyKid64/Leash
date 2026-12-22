@@ -12,11 +12,6 @@ export const leashVaultAbi = [
         "name": "collector_",
         "type": "address",
         "internalType": "address"
-      },
-      {
-        "name": "sessionImpl_",
-        "type": "address",
-        "internalType": "address"
       }
     ],
     "stateMutability": "nonpayable"
@@ -503,6 +498,11 @@ export const leashVaultAbi = [
         ]
       },
       {
+        "name": "intent",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
         "name": "deadline",
         "type": "uint256",
         "internalType": "uint256"
@@ -692,6 +692,11 @@ export const leashVaultAbi = [
         ]
       },
       {
+        "name": "intent",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
         "name": "deadline",
         "type": "uint256",
         "internalType": "uint256"
@@ -700,6 +705,104 @@ export const leashVaultAbi = [
         "name": "signature",
         "type": "bytes",
         "internalType": "bytes"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "outcome",
+        "type": "uint8",
+        "internalType": "enum ILeashVault.Outcome"
+      },
+      {
+        "name": "code",
+        "type": "uint8",
+        "internalType": "uint8"
+      },
+      {
+        "name": "paymentId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "requestId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "authorizeEscrowWithIntent",
+    "inputs": [
+      {
+        "name": "p",
+        "type": "tuple",
+        "internalType": "struct ILeashVault.AuthorizeParams",
+        "components": [
+          {
+            "name": "taskId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "seller",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "amount",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "originHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "resourceHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "validBefore",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      },
+      {
+        "name": "terms",
+        "type": "tuple",
+        "internalType": "struct ILeashVault.EscrowTerms",
+        "components": [
+          {
+            "name": "operator",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "authorizationExpiry",
+            "type": "uint48",
+            "internalType": "uint48"
+          },
+          {
+            "name": "refundExpiry",
+            "type": "uint48",
+            "internalType": "uint48"
+          },
+          {
+            "name": "receiverAuthorizer",
+            "type": "address",
+            "internalType": "address"
+          }
+        ]
+      },
+      {
+        "name": "intent",
+        "type": "string",
+        "internalType": "string"
       }
     ],
     "outputs": [
@@ -929,19 +1032,6 @@ export const leashVaultAbi = [
   },
   {
     "type": "function",
-    "name": "closeSession",
-    "inputs": [
-      {
-        "name": "sessionId",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
     "name": "closeTask",
     "inputs": [
       {
@@ -1138,6 +1228,13 @@ export const leashVaultAbi = [
       }
     ],
     "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "enablePerTaskSellerIsolation",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -1447,37 +1544,16 @@ export const leashVaultAbi = [
   },
   {
     "type": "function",
-    "name": "openSession",
-    "inputs": [
-      {
-        "name": "taskId",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "cap",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "validUntil",
-        "type": "uint64",
-        "internalType": "uint64"
-      }
-    ],
+    "name": "maxConfirmedDisputes",
+    "inputs": [],
     "outputs": [
       {
-        "name": "sessionId",
+        "name": "",
         "type": "uint256",
         "internalType": "uint256"
-      },
-      {
-        "name": "sessionAddr",
-        "type": "address",
-        "internalType": "address"
       }
     ],
-    "stateMutability": "nonpayable"
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -1770,6 +1846,43 @@ export const leashVaultAbi = [
   },
   {
     "type": "function",
+    "name": "refund",
+    "inputs": [
+      {
+        "name": "paymentId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "refunded",
+    "inputs": [
+      {
+        "name": "paymentId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "reject",
     "inputs": [
       {
@@ -1952,19 +2065,6 @@ export const leashVaultAbi = [
         "name": "threshold",
         "type": "uint256",
         "internalType": "uint256"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "setPerTaskSellerIsolation",
-    "inputs": [
-      {
-        "name": "enabled",
-        "type": "bool",
-        "internalType": "bool"
       }
     ],
     "outputs": [],
@@ -2501,19 +2601,6 @@ export const leashVaultAbi = [
   },
   {
     "type": "event",
-    "name": "HourlyApprovalCapSet",
-    "inputs": [
-      {
-        "name": "cap",
-        "type": "uint256",
-        "indexed": false,
-        "internalType": "uint256"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
     "name": "Initialized",
     "inputs": [
       {
@@ -2521,19 +2608,6 @@ export const leashVaultAbi = [
         "type": "uint64",
         "indexed": false,
         "internalType": "uint64"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "MaxConfirmedDisputesSet",
-    "inputs": [
-      {
-        "name": "threshold",
-        "type": "uint256",
-        "indexed": false,
-        "internalType": "uint256"
       }
     ],
     "anonymous": false
@@ -2746,6 +2820,25 @@ export const leashVaultAbi = [
   },
   {
     "type": "event",
+    "name": "PaymentRefunded",
+    "inputs": [
+      {
+        "name": "paymentId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "PaymentReleased",
     "inputs": [
       {
@@ -2766,19 +2859,6 @@ export const leashVaultAbi = [
         "type": "bytes32",
         "indexed": true,
         "internalType": "bytes32"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "PerTaskSellerIsolationSet",
-    "inputs": [
-      {
-        "name": "enabled",
-        "type": "bool",
-        "indexed": false,
-        "internalType": "bool"
       }
     ],
     "anonymous": false
@@ -2830,62 +2910,6 @@ export const leashVaultAbi = [
         "type": "address",
         "indexed": true,
         "internalType": "address"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "SessionClosed",
-    "inputs": [
-      {
-        "name": "sessionId",
-        "type": "uint256",
-        "indexed": true,
-        "internalType": "uint256"
-      },
-      {
-        "name": "returned",
-        "type": "uint256",
-        "indexed": false,
-        "internalType": "uint256"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "SessionOpened",
-    "inputs": [
-      {
-        "name": "sessionId",
-        "type": "uint256",
-        "indexed": true,
-        "internalType": "uint256"
-      },
-      {
-        "name": "taskId",
-        "type": "uint256",
-        "indexed": true,
-        "internalType": "uint256"
-      },
-      {
-        "name": "sessionAddr",
-        "type": "address",
-        "indexed": false,
-        "internalType": "address"
-      },
-      {
-        "name": "cap",
-        "type": "uint256",
-        "indexed": false,
-        "internalType": "uint256"
-      },
-      {
-        "name": "validUntil",
-        "type": "uint64",
-        "indexed": false,
-        "internalType": "uint64"
       }
     ],
     "anonymous": false
@@ -3279,27 +3303,6 @@ export const leashVaultAbi = [
   },
   {
     "type": "error",
-    "name": "FailedDeployment",
-    "inputs": []
-  },
-  {
-    "type": "error",
-    "name": "InsufficientBalance",
-    "inputs": [
-      {
-        "name": "balance",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "needed",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ]
-  },
-  {
-    "type": "error",
     "name": "InsufficientFreeBalance",
     "inputs": []
   },
@@ -3330,7 +3333,7 @@ export const leashVaultAbi = [
   },
   {
     "type": "error",
-    "name": "InvalidSession",
+    "name": "InvalidRefund",
     "inputs": []
   },
   {
@@ -3366,6 +3369,11 @@ export const leashVaultAbi = [
   {
     "type": "error",
     "name": "NotInitializing",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NotPaymentSeller",
     "inputs": []
   },
   {
@@ -3408,6 +3416,11 @@ export const leashVaultAbi = [
   {
     "type": "error",
     "name": "PaymentNotOpen",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "PaymentNotSettled",
     "inputs": []
   },
   {
@@ -3455,16 +3468,6 @@ export const leashVaultAbi = [
   {
     "type": "error",
     "name": "SellerNotOnTask",
-    "inputs": []
-  },
-  {
-    "type": "error",
-    "name": "SessionNotExpired",
-    "inputs": []
-  },
-  {
-    "type": "error",
-    "name": "SessionNotOpen",
     "inputs": []
   },
   {

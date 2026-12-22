@@ -19,6 +19,9 @@ export const ChangeKey = {
   DEFAULT_MAX_PER_MINUTE: 2,
   UNBLOCK_SELLER: 3,
   ADD_AGENT: 4,
+  HOURLY_APPROVAL_CAP: 5,
+  PER_TASK_SELLER_ISOLATION: 6,
+  MAX_CONFIRMED_DISPUTES: 7,
 } as const;
 export type ChangeKey = (typeof ChangeKey)[keyof typeof ChangeKey];
 

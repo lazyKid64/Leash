@@ -11,14 +11,17 @@
       "authorize(uint256,address,uint256,bytes32,bytes32,uint256)": {
         "notice": "The only agent payment function. Never reverts for rule failures; see SPEC 3.4."
       },
-      "authorizeBySig((uint256,address,uint256,bytes32,bytes32,uint256),uint256,bytes)": {
-        "notice": "Gasless EIP-712 meta-transaction version of `authorize`, executable by any relayer."
+      "authorizeBySig((uint256,address,uint256,bytes32,bytes32,uint256),string,uint256,bytes)": {
+        "notice": "Gasless EIP-712 meta-transaction version of `authorizeWithIntent`, executable by any relayer.         The agent signs the intent too, so a relayer cannot change it. An empty intent is not logged."
       },
       "authorizeEscrow(uint256,address,uint256,bytes32,bytes32,uint256,(address,uint48,uint48,address))": {
         "notice": "`authorize` for the auth-capture scheme (SPEC 11): same checks, in the same order, plus the         seller's registered operator. On success the vault builds the PaymentInfo itself (receiver =         seller, token = USDC, maxAmount = amount, preApprovalExpiry = validBefore, no fees, salt =         paymentId) and approves only a ReceiveWithAuthorization to the official collector for it."
       },
-      "authorizeEscrowBySig((uint256,address,uint256,bytes32,bytes32,uint256),(address,uint48,uint48,address),uint256,bytes)": {
-        "notice": "Gasless EIP-712 meta-transaction version of `authorizeEscrow`, executable by any relayer."
+      "authorizeEscrowBySig((uint256,address,uint256,bytes32,bytes32,uint256),(address,uint48,uint48,address),string,uint256,bytes)": {
+        "notice": "Gasless EIP-712 meta-transaction version of `authorizeEscrowWithIntent`, executable by any relayer."
+      },
+      "authorizeEscrowWithIntent((uint256,address,uint256,bytes32,bytes32,uint256),(address,uint48,uint48,address),string)": {
+        "notice": "`authorizeEscrow` with an AP2-style human-readable intent memo logged onchain."
       },
       "authorizeWithIntent(uint256,address,uint256,bytes32,bytes32,uint256,string)": {
         "notice": "`authorize` with an AP2-style human-readable intent memo logged onchain."
@@ -29,11 +32,11 @@
       "captureOperator(address)": {
         "notice": "The auth-capture operator (x402 captureAuthorizer) each seller may use. Owner-set."
       },
-      "closeSession(uint256)": {
-        "notice": "Sweeps remaining USDC from a session back to the vault and credits the task budget."
-      },
       "deposit(uint256)": {
         "notice": "Pulls USDC from the caller with transferFrom."
+      },
+      "enablePerTaskSellerIsolation()": {
+        "notice": "Asks for approval on a seller's first payment in every task, not just the first in the vault.         Turning it off goes through `proposeChange`."
       },
       "executeAddTaskSeller(uint256,string)": {
         "notice": "Anyone can apply a proposed task seller once its delay has passed."
@@ -48,7 +51,7 @@
         "notice": "Gasless EIP-712 meta-transaction version of `flagDispute`, executable by any relayer."
       },
       "hourlyApprovalCap()": {
-        "notice": "Anti-smurfing rolling 1-hour spend cap before escalating to NeedsApproval (0 = disabled)."
+        "notice": "Vault-wide spend per rolling hour before escalating to NeedsApproval (0 = disabled)."
       },
       "isValidSignature(bytes32,bytes)": {
         "notice": "ERC-1271. Valid only for the digest of an Open payment, before its validBefore.         The signature bytes are ignored."
@@ -56,8 +59,8 @@
       "lowerTask(uint256,uint256,uint256,uint256)": {
         "notice": "Lowers a task's limits. Each value must be <= the current one and at least one must drop."
       },
-      "openSession(uint256,uint256,uint64)": {
-        "notice": "Opens an isolated sub-second micro-payment session funded with `cap` USDC from `taskId`."
+      "maxConfirmedDisputes()": {
+        "notice": "Auto-block a seller when confirmedDisputes reaches this threshold (0 = disabled)."
       },
       "paymentInfo(bytes32)": {
         "notice": "The PaymentInfo the vault commits to for an auth-capture payment. Nothing in it comes from the         seller except the operator (which must be the one the owner registered for that seller), the         deadlines (bounded in authorizeEscrow) and the receiverAuthorizer (which only feeds the salt)."
@@ -74,6 +77,12 @@
       "reclaim(bytes32)": {
         "notice": "Anyone, from the capture deadline: closes an escrowed payment. Pulls back whatever is still         held (the escrow only lets the payer, this vault, reclaim) and credits the task budget with         everything that came back: reclaimed, voided or refunded. Fully captured means Settled."
       },
+      "refund(bytes32,uint256)": {
+        "notice": "The seller sends back some or all of a settled payment. Pulls USDC from the caller and gives the         task budget and that day's cap the same amount back, so the agent can buy a replacement."
+      },
+      "refunded(bytes32)": {
+        "notice": "USDC the seller has sent back for a settled payment."
+      },
       "renounceOwnership()": {
         "notice": "Ownership can only move through the two-step transfer; renouncing would strand the funds."
       },
@@ -81,13 +90,10 @@
         "notice": "Sets the auth-capture operator a seller may use (zero removes it). Instant: an operator can         only capture to the PaymentInfo receiver (an allowed seller) or return funds to the vault."
       },
       "setHourlyApprovalCap(uint256)": {
-        "notice": "Sets a rolling 1-hour spend cap before escalating to owner approval (0 = disabled)."
+        "notice": "Sets or lowers the rolling 1-hour spend cap before escalating to owner approval. Raising it or         turning it off goes through `proposeChange`."
       },
       "setMaxConfirmedDisputes(uint256)": {
-        "notice": "Sets the confirmed-disputes auto-block threshold (0 disables auto-blocking)."
-      },
-      "setPerTaskSellerIsolation(bool)": {
-        "notice": "Toggles per-task new-seller escalation (prevents cross-task privilege bleed)."
+        "notice": "Sets or lowers how many confirmed disputes block a seller. Raising it or turning it off goes         through `proposeChange`."
       },
       "settle(bytes32)": {
         "notice": "Anyone: books a collected payment as spent. An auth-capture payment becomes Escrowed (its         money sits in the escrow until the operator captures it or the vault reclaims it)."

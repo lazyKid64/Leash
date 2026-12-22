@@ -2,7 +2,6 @@
 pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
-import {LeashSession} from "../src/LeashSession.sol";
 import {LeashVault} from "../src/LeashVault.sol";
 import {LeashVaultFactory} from "../src/LeashVaultFactory.sol";
 import {ILeashVault} from "../src/interfaces/ILeashVault.sol";
@@ -53,8 +52,7 @@ abstract contract BaseTest is Test {
         escrow = new AuthCaptureEscrow();
         // No Multicall3: only ERC-6492 signatures use it, and the vault's placeholder signature is 1 byte.
         collector = new ERC3009PaymentCollector(address(escrow), address(0));
-        LeashSession sessionImpl = new LeashSession();
-        implementation = new LeashVault(address(escrow), address(collector), address(sessionImpl));
+        implementation = new LeashVault(address(escrow), address(collector));
         factory = new LeashVaultFactory(address(usdc), address(implementation));
         vm.prank(owner);
         vault = LeashVault(factory.createVault(agent, _config()));

@@ -6,7 +6,7 @@ import {BaseTest} from "../BaseTest.sol";
 import {ILeashVault} from "../../src/interfaces/ILeashVault.sol";
 import {Handler} from "./Handler.sol";
 
-/// @notice The 12 invariants of SPEC section 4. Fuzzed with runs = 256, depth = 500 (foundry.toml).
+/// @notice The 13 invariants of SPEC section 4. Fuzzed with runs = 256, depth = 500 (foundry.toml).
 contract LeashVaultInvariants is StdInvariant, BaseTest {
     Handler internal handler;
     address internal outsider = makeAddr("outsider");
@@ -123,10 +123,22 @@ contract LeashVaultInvariants is StdInvariant, BaseTest {
         assertEq(handler.v12UnexpectedOutflow(), 0);
         assertEq(
             usdc.balanceOf(address(vault)),
-            handler.initialBalance() + handler.deposited() + handler.returnedFromEscrow() - handler.collected()
-                - handler.withdrawn()
+            handler.initialBalance() + handler.deposited() + handler.returnedFromEscrow() + handler.refundedTotal()
+                - handler.collected() - handler.withdrawn()
         );
         assertEq(usdc.balanceOf(owner), handler.withdrawn());
         assertEq(usdc.balanceOf(handler.thief()), 0);
+    }
+
+    /// 13. A payment made without the owner's approval never takes any 60-minute span over the hourly cap, and a
+    ///     seller never refunds more than it was paid.
+    function invariant_13_hourlyCapIsRollingAndRefundsBounded() public view {
+        assertEq(handler.v13HourOverCap(), 0);
+        uint256 n = handler.paymentCount();
+        for (uint256 i; i < n; ++i) {
+            bytes32 paymentId = handler.paymentIds(i);
+            (,, uint256 amount,,,) = vault.payments(paymentId);
+            assertLe(vault.refunded(paymentId), amount);
+        }
     }
 }

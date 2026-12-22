@@ -6,11 +6,9 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
-import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {IUSDC} from "./interfaces/IUSDC.sol";
 import {ILeashVault} from "./interfaces/ILeashVault.sol";
 import {IAuthCaptureEscrow} from "./interfaces/IAuthCaptureEscrow.sol";
-import {LeashSession} from "./LeashSession.sol";
 
 /// @title LeashVault
 /// @notice A USDC wallet for AI agents. Agents can only ask for a payment to be approved; the vault decides
@@ -44,19 +42,21 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
     bytes32 private constant SALT_BINDING_TYPEHASH =
         keccak256("x402AuthCaptureSaltBinding(address receiverAuthorizer,address policy,uint256 saltNonce)");
     bytes32 private constant AUTHORIZE_TYPEHASH = keccak256(
-        "Authorize(uint256 taskId,address seller,uint256 amount,bytes32 originHash,bytes32 resourceHash,uint256 validBefore,uint256 nonce,uint256 deadline)"
+        "Authorize(uint256 taskId,address seller,uint256 amount,bytes32 originHash,bytes32 resourceHash,uint256 validBefore,string intent,uint256 nonce,uint256 deadline)"
     );
     bytes32 private constant ESCROW_TERMS_TYPEHASH = keccak256(
         "EscrowTerms(address operator,uint48 authorizationExpiry,uint48 refundExpiry,address receiverAuthorizer)"
     );
     bytes32 private constant AUTHORIZE_ESCROW_TYPEHASH = keccak256(
-        "AuthorizeEscrow(uint256 taskId,address seller,uint256 amount,bytes32 originHash,bytes32 resourceHash,uint256 validBefore,EscrowTerms terms,uint256 nonce,uint256 deadline)EscrowTerms(address operator,uint48 authorizationExpiry,uint48 refundExpiry,address receiverAuthorizer)"
+        "AuthorizeEscrow(uint256 taskId,address seller,uint256 amount,bytes32 originHash,bytes32 resourceHash,uint256 validBefore,EscrowTerms terms,string intent,uint256 nonce,uint256 deadline)EscrowTerms(address operator,uint48 authorizationExpiry,uint48 refundExpiry,address receiverAuthorizer)"
     );
     bytes32 private constant FLAG_DISPUTE_TYPEHASH =
         keccak256("FlagDispute(bytes32 paymentId,bytes32 evidenceHash,uint256 nonce,uint256 deadline)");
     uint256 public constant APPROVAL_TTL = 300;
     uint256 public constant MINUTE = 60;
     uint256 public constant BREAKER_BLOCKS = 3;
+    uint256 private constant HOUR_BUCKET = 10 minutes;
+    uint256 private constant HOUR_BUCKETS = 7;
     uint256 private constant BPS = 10_000;
     bytes4 private constant ERC1271_MAGIC = 0x1626ba7e;
     bytes4 private constant ERC1271_INVALID = 0xffffffff;
@@ -67,7 +67,6 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
     ///         Immutable in the implementation, so every clone shares them.
     IAuthCaptureEscrow public immutable authCaptureEscrow;
     address public immutable erc3009Collector;
-    address private immutable _sessionImplementation;
 
     // ---------------------------------------------------------------- state
 
@@ -113,30 +112,27 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
     /// @notice Replay-protection nonces per agentId for gasless *BySig calls.
     mapping(uint256 agentId => uint256) public agentNonces;
     /// @notice Auto-block a seller when confirmedDisputes reaches this threshold (0 = disabled).
-    uint256 private _maxConfirmedDisputes;
+    uint256 public maxConfirmedDisputes;
     uint256 private _taskSellerChangeCount;
     mapping(uint256 proposalId => PendingTaskSeller) private _pendingTaskSellers;
 
-    /// @notice Anti-smurfing rolling 1-hour spend cap before escalating to NeedsApproval (0 = disabled).
+    /// @notice Vault-wide spend per rolling hour before escalating to NeedsApproval (0 = disabled).
     uint256 public hourlyApprovalCap;
-    uint64 private _hourWindowStart;
-    uint256 private _hourWindowSpent;
+    /// @dev Ring of 10-minute buckets: the current one and the six before it always cover the last hour.
+    HourBucket[HOUR_BUCKETS] private _hourBuckets;
     /// @notice When true, first-time seller check is scoped per task instead of vault-wide.
     bool public perTaskSellerIsolation;
     mapping(uint256 taskId => mapping(address seller => bool)) private _seenTaskSeller;
 
-    uint256 private _sessionCount;
-    mapping(uint256 sessionId => Session) private _sessions;
+    /// @notice USDC the seller has sent back for a settled payment.
+    mapping(bytes32 paymentId => uint256) public refunded;
 
     // -------------------------------------------------------- construction
 
-    constructor(address escrow_, address collector_, address sessionImpl_) {
-        if ((escrow_ == address(0)) != (collector_ == address(0)) || sessionImpl_ == address(0)) {
-            revert InvalidAddress();
-        }
+    constructor(address escrow_, address collector_) {
+        if ((escrow_ == address(0)) != (collector_ == address(0))) revert InvalidAddress();
         authCaptureEscrow = IAuthCaptureEscrow(escrow_);
         erc3009Collector = collector_;
-        _sessionImplementation = sessionImpl_;
         _disableInitializers();
     }
 
@@ -176,20 +172,30 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
     ) external returns (Outcome outcome, uint8 code, bytes32 paymentId, bytes32 requestId) {
         (outcome, code, paymentId, requestId) =
             _executeAuthorize(msg.sender, taskId, seller, amount, originHash, resourceHash, validBefore);
-        bytes32 id = paymentId != bytes32(0) ? paymentId : requestId;
-        if (id != bytes32(0)) emit PaymentIntent(id, keccak256(bytes(intent)), intent);
+        _emitIntent(paymentId, requestId, intent);
     }
 
-    /// @notice Gasless EIP-712 meta-transaction version of `authorize`, executable by any relayer.
-    function authorizeBySig(AuthorizeParams calldata p, uint256 deadline, bytes calldata signature)
-        external
-        returns (Outcome outcome, uint8 code, bytes32 paymentId, bytes32 requestId)
+    /// @notice Gasless EIP-712 meta-transaction version of `authorizeWithIntent`, executable by any relayer.
+    ///         The agent signs the intent too, so a relayer cannot change it. An empty intent is not logged.
+    function authorizeBySig(
+        AuthorizeParams calldata p,
+        string calldata intent,
+        uint256 deadline,
+        bytes calldata signature
+    ) external returns (Outcome outcome, uint8 code, bytes32 paymentId, bytes32 requestId) {
+        address agentKey = _verifyAgentSig(
+            tasks[p.taskId].agentId, _authorizeSigStructHash(p, intent, deadline), deadline, signature
+        );
+        (outcome, code, paymentId, requestId) =
+            _executeAuthorize(agentKey, p.taskId, p.seller, p.amount, p.originHash, p.resourceHash, p.validBefore);
+        _emitIntent(paymentId, requestId, intent);
+    }
+
+    function _authorizeSigStructHash(AuthorizeParams calldata p, string calldata intent, uint256 deadline)
+        private
+        view
+        returns (bytes32)
     {
-        address agentKey = _verifyAgentSig(tasks[p.taskId].agentId, _authorizeSigStructHash(p, deadline), deadline, signature);
-        return _executeAuthorize(agentKey, p.taskId, p.seller, p.amount, p.originHash, p.resourceHash, p.validBefore);
-    }
-
-    function _authorizeSigStructHash(AuthorizeParams calldata p, uint256 deadline) private view returns (bytes32) {
         uint256 nonce = agentNonces[tasks[p.taskId].agentId];
         return keccak256(
             abi.encode(
@@ -200,6 +206,7 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
                 p.originHash,
                 p.resourceHash,
                 p.validBefore,
+                keccak256(bytes(intent)),
                 nonce,
                 deadline
             )
@@ -224,23 +231,42 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
         );
     }
 
-    /// @notice Gasless EIP-712 meta-transaction version of `authorizeEscrow`, executable by any relayer.
+    /// @notice `authorizeEscrow` with an AP2-style human-readable intent memo logged onchain.
+    function authorizeEscrowWithIntent(
+        AuthorizeParams calldata p,
+        EscrowTerms calldata terms,
+        string calldata intent
+    ) external returns (Outcome outcome, uint8 code, bytes32 paymentId, bytes32 requestId) {
+        (outcome, code, paymentId, requestId) = _executeAuthorizeEscrow(msg.sender, p, terms);
+        _emitIntent(paymentId, requestId, intent);
+    }
+
+    /// @notice Gasless EIP-712 meta-transaction version of `authorizeEscrowWithIntent`, executable by any relayer.
     function authorizeEscrowBySig(
         AuthorizeParams calldata p,
         EscrowTerms calldata terms,
+        string calldata intent,
         uint256 deadline,
         bytes calldata signature
     ) external returns (Outcome outcome, uint8 code, bytes32 paymentId, bytes32 requestId) {
-        address agentKey =
-            _verifyAgentSig(tasks[p.taskId].agentId, _escrowSigStructHash(p, terms, deadline), deadline, signature);
-        return _executeAuthorizeEscrow(agentKey, p, terms);
+        address agentKey = _verifyAgentSig(
+            tasks[p.taskId].agentId, _escrowSigStructHash(p, terms, intent, deadline), deadline, signature
+        );
+        (outcome, code, paymentId, requestId) = _executeAuthorizeEscrow(agentKey, p, terms);
+        _emitIntent(paymentId, requestId, intent);
     }
 
-    function _escrowSigStructHash(AuthorizeParams calldata p, EscrowTerms calldata terms, uint256 deadline)
-        private
-        view
-        returns (bytes32)
-    {
+    function _emitIntent(bytes32 paymentId, bytes32 requestId, string calldata intent) private {
+        bytes32 id = paymentId != bytes32(0) ? paymentId : requestId;
+        if (id != bytes32(0) && bytes(intent).length != 0) emit PaymentIntent(id, keccak256(bytes(intent)), intent);
+    }
+
+    function _escrowSigStructHash(
+        AuthorizeParams calldata p,
+        EscrowTerms calldata terms,
+        string calldata intent,
+        uint256 deadline
+    ) private view returns (bytes32) {
         bytes32 termsHash = keccak256(
             abi.encode(
                 ESCROW_TERMS_TYPEHASH,
@@ -261,6 +287,7 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
                 p.resourceHash,
                 p.validBefore,
                 termsHash,
+                keccak256(bytes(intent)),
                 nonce,
                 deadline
             )
@@ -335,6 +362,21 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
         tasks[payment.taskId].spent -= returned;
         dayUsed[payment.dayIndex] -= returned;
         emit PaymentReclaimed(paymentId, returned);
+    }
+
+    /// @notice The seller sends back some or all of a settled payment. Pulls USDC from the caller and gives the
+    ///         task budget and that day's cap the same amount back, so the agent can buy a replacement.
+    function refund(bytes32 paymentId, uint256 amount) external nonReentrant {
+        Payment storage payment = payments[paymentId];
+        if (payment.status != PaymentStatus.Settled) revert PaymentNotSettled();
+        if (msg.sender != payment.seller) revert NotPaymentSeller();
+        if (amount == 0 || amount > payment.amount - refunded[paymentId]) revert InvalidRefund();
+
+        refunded[paymentId] += amount;
+        tasks[payment.taskId].spent -= amount;
+        dayUsed[payment.dayIndex] -= amount;
+        emit PaymentRefunded(paymentId, amount);
+        usdc.safeTransferFrom(msg.sender, address(this), amount);
     }
 
     // ------------------------------------------------- owner: instant
@@ -424,28 +466,10 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
         address seller = payments[paymentId].seller;
         confirmedDisputes[seller] += 1;
         emit DisputeConfirmed(paymentId, seller);
-        if (_maxConfirmedDisputes != 0 && confirmedDisputes[seller] >= _maxConfirmedDisputes && !blocked[seller]) {
+        if (maxConfirmedDisputes != 0 && confirmedDisputes[seller] >= maxConfirmedDisputes && !blocked[seller]) {
             blocked[seller] = true;
             emit SellerBlocked(seller);
         }
-    }
-
-    /// @notice Sets the confirmed-disputes auto-block threshold (0 disables auto-blocking).
-    function setMaxConfirmedDisputes(uint256 threshold) external onlyOwner {
-        _maxConfirmedDisputes = threshold;
-        emit MaxConfirmedDisputesSet(threshold);
-    }
-
-    /// @notice Sets a rolling 1-hour spend cap before escalating to owner approval (0 = disabled).
-    function setHourlyApprovalCap(uint256 cap) external onlyOwner {
-        hourlyApprovalCap = cap;
-        emit HourlyApprovalCapSet(cap);
-    }
-
-    /// @notice Toggles per-task new-seller escalation (prevents cross-task privilege bleed).
-    function setPerTaskSellerIsolation(bool enabled) external onlyOwner {
-        perTaskSellerIsolation = enabled;
-        emit PerTaskSellerIsolationSet(enabled);
     }
 
     /// @notice Voids all unsubmitted offchain *BySig signatures for `agentId`.
@@ -460,44 +484,6 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
     function setAgentLabel(uint256 agentId, string calldata label) external onlyOwner {
         if (agentKeyOf[agentId] == address(0)) revert UnknownAgent();
         emit AgentLabeled(agentId, label);
-    }
-
-    /// @notice Opens an isolated sub-second micro-payment session funded with `cap` USDC from `taskId`.
-    function openSession(uint256 taskId, uint256 cap, uint64 validUntil)
-        external
-        nonReentrant
-        onlyOwner
-        returns (uint256 sessionId, address sessionAddr)
-    {
-        Task storage task = _existingTask(taskId);
-        if (
-            frozen || task.paused || task.closed || block.timestamp >= task.expiry || validUntil <= block.timestamp
-                || validUntil > task.expiry || cap == 0
-        ) revert InvalidSession();
-        if (cap > task.budget - task.spent - task.reserved || cap > _freeBalance()) revert InsufficientFreeBalance();
-        uint256 day = block.timestamp / 1 days;
-        if (dayUsed[day] + cap > config.dailyCap) revert AboveGlobalLimit();
-
-        task.spent += cap;
-        dayUsed[day] += cap;
-        sessionId = ++_sessionCount;
-        sessionAddr = Clones.clone(_sessionImplementation);
-        LeashSession(sessionAddr).initialize(address(this), taskId, validUntil);
-        _sessions[sessionId] = Session(sessionAddr, taskId, cap, validUntil, SafeCast.toUint64(day), false);
-        emit SessionOpened(sessionId, taskId, sessionAddr, cap, validUntil);
-        usdc.safeTransfer(sessionAddr, cap);
-    }
-
-    /// @notice Sweeps remaining USDC from a session back to the vault and credits the task budget.
-    function closeSession(uint256 sessionId) external nonReentrant {
-        Session storage s = _sessions[sessionId];
-        if (s.sessionAddr == address(0) || s.closed) revert SessionNotOpen();
-        if (msg.sender != owner() && block.timestamp < s.validUntil) revert SessionNotExpired();
-        s.closed = true;
-        uint256 returned = LeashSession(s.sessionAddr).sweep();
-        tasks[s.taskId].spent -= returned;
-        dayUsed[s.dayIndex] -= returned;
-        emit SessionClosed(sessionId, returned);
     }
 
     // ------------------------------------------- owner: tightening only
@@ -573,6 +559,30 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
         emit RuleTightened(ChangeKey.DEFAULT_MAX_PER_MINUTE, value);
     }
 
+    /// @notice Sets or lowers the rolling 1-hour spend cap before escalating to owner approval. Raising it or
+    ///         turning it off goes through `proposeChange`.
+    function setHourlyApprovalCap(uint256 cap) external onlyOwner {
+        if (cap == 0 || (hourlyApprovalCap != 0 && cap >= hourlyApprovalCap)) revert LoosensRule();
+        hourlyApprovalCap = cap;
+        emit RuleTightened(ChangeKey.HOURLY_APPROVAL_CAP, cap);
+    }
+
+    /// @notice Asks for approval on a seller's first payment in every task, not just the first in the vault.
+    ///         Turning it off goes through `proposeChange`.
+    function enablePerTaskSellerIsolation() external onlyOwner {
+        if (perTaskSellerIsolation) revert LoosensRule();
+        perTaskSellerIsolation = true;
+        emit RuleTightened(ChangeKey.PER_TASK_SELLER_ISOLATION, 1);
+    }
+
+    /// @notice Sets or lowers how many confirmed disputes block a seller. Raising it or turning it off goes
+    ///         through `proposeChange`.
+    function setMaxConfirmedDisputes(uint256 threshold) external onlyOwner {
+        if (threshold == 0 || (maxConfirmedDisputes != 0 && threshold >= maxConfirmedDisputes)) revert LoosensRule();
+        maxConfirmedDisputes = threshold;
+        emit RuleTightened(ChangeKey.MAX_CONFIRMED_DISPUTES, threshold);
+    }
+
     function blockSeller(address seller) external onlyOwner {
         if (blocked[seller]) revert LoosensRule();
         blocked[seller] = true;
@@ -611,7 +621,10 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
         else if (key == ChangeKey.DEFAULT_THRESHOLD) config.defaultApprovalThreshold = value;
         else if (key == ChangeKey.DEFAULT_MAX_PER_MINUTE) config.defaultMaxPerMinute = value;
         else if (key == ChangeKey.UNBLOCK_SELLER) blocked[address(SafeCast.toUint160(value))] = false;
-        else _addAgent(address(SafeCast.toUint160(value)));
+        else if (key == ChangeKey.ADD_AGENT) _addAgent(address(SafeCast.toUint160(value)));
+        else if (key == ChangeKey.HOURLY_APPROVAL_CAP) hourlyApprovalCap = value;
+        else if (key == ChangeKey.PER_TASK_SELLER_ISOLATION) perTaskSellerIsolation = value != 0;
+        else maxConfirmedDisputes = value;
         emit ChangeExecuted(changeId);
     }
 
@@ -878,9 +891,16 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
         if (!seen) mask |= ESCALATE_NEW_SELLER;
         uint256 count = block.timestamp < task.minuteStart + MINUTE ? task.minuteCount : 0;
         if (count >= task.maxPerMinute) mask |= ESCALATE_TOO_FAST;
-        if (hourlyApprovalCap != 0) {
-            uint256 hSpent = block.timestamp < _hourWindowStart + 1 hours ? _hourWindowSpent : 0;
-            if (hSpent + amount > hourlyApprovalCap) mask |= ESCALATE_HOURLY_CAP;
+        if (hourlyApprovalCap != 0 && _hourSpent() + amount > hourlyApprovalCap) mask |= ESCALATE_HOURLY_CAP;
+    }
+
+    /// @dev Authorised in the current 10-minute bucket and the six before it: at least the last 60 minutes and
+    ///      at most 70, so the cap can only escalate early, never late.
+    function _hourSpent() private view returns (uint256 spent) {
+        uint256 current = block.timestamp / HOUR_BUCKET;
+        for (uint256 i; i < HOUR_BUCKETS; ++i) {
+            HourBucket storage b = _hourBuckets[i];
+            if (b.index + HOUR_BUCKETS > current) spent += b.spent;
         }
     }
 
@@ -938,12 +958,13 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
         dayUsed[day] += amount;
         seenSeller[seller] = true;
         _seenTaskSeller[taskId][seller] = true;
-        if (block.timestamp >= _hourWindowStart + 1 hours) {
-            _hourWindowStart = SafeCast.toUint64(block.timestamp);
-            _hourWindowSpent = amount;
-        } else {
-            _hourWindowSpent += amount;
+        uint256 current = block.timestamp / HOUR_BUCKET;
+        HourBucket storage b = _hourBuckets[current % HOUR_BUCKETS];
+        if (b.index != current) {
+            b.index = SafeCast.toUint64(current);
+            b.spent = 0;
         }
+        b.spent += SafeCast.toUint192(amount);
         if (block.timestamp >= task.minuteStart + MINUTE) {
             task.minuteStart = SafeCast.toUint64(block.timestamp);
             task.minuteCount = 1;

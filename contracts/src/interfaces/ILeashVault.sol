@@ -40,7 +40,10 @@ interface ILeashVault {
         DEFAULT_THRESHOLD,
         DEFAULT_MAX_PER_MINUTE,
         UNBLOCK_SELLER,
-        ADD_AGENT
+        ADD_AGENT,
+        HOURLY_APPROVAL_CAP,
+        PER_TASK_SELLER_ISOLATION,
+        MAX_CONFIRMED_DISPUTES
     }
 
     // -------------------------------------------------------------- structs
@@ -148,13 +151,10 @@ interface ILeashVault {
         ChangeStatus status;
     }
 
-    struct Session {
-        address sessionAddr;
-        uint256 taskId;
-        uint256 cap;
-        uint64 validUntil;
-        uint64 dayIndex;
-        bool closed;
+    /// @dev USDC authorised in one 10-minute bucket. index is timestamp / 10 minutes.
+    struct HourBucket {
+        uint64 index;
+        uint192 spent;
     }
 
     // --------------------------------------------------------------- events
@@ -200,6 +200,7 @@ interface ILeashVault {
     event ApprovalRejected(bytes32 indexed requestId);
     event PaymentSettled(bytes32 indexed paymentId);
     event PaymentReleased(bytes32 indexed paymentId);
+    event PaymentRefunded(bytes32 indexed paymentId, uint256 amount);
 
     event CaptureOperatorSet(address indexed seller, address operator);
     event PaymentEscrowTerms(
@@ -229,17 +230,10 @@ interface ILeashVault {
     event AgentRotated(uint256 indexed agentId, address oldKey, address newKey);
     event AgentLabeled(uint256 indexed agentId, string label);
 
-    event SessionOpened(
-        uint256 indexed sessionId, uint256 indexed taskId, address sessionAddr, uint256 cap, uint64 validUntil
-    );
-    event SessionClosed(uint256 indexed sessionId, uint256 returned);
     event PaymentIntent(bytes32 indexed id, bytes32 intentHash, string intent);
 
     event DisputeFlagged(bytes32 indexed paymentId, bytes32 evidenceHash);
     event DisputeConfirmed(bytes32 indexed paymentId, address indexed seller);
-    event MaxConfirmedDisputesSet(uint256 threshold);
-    event HourlyApprovalCapSet(uint256 cap);
-    event PerTaskSellerIsolationSet(bool enabled);
     event AgentNonceBumped(uint256 indexed agentId, uint256 newNonce);
 
     event TaskSellerProposed(
@@ -293,7 +287,7 @@ interface ILeashVault {
     error SignatureExpired();
     error InvalidAgentSignature();
     error TaskAlreadyClosed();
-    error InvalidSession();
-    error SessionNotOpen();
-    error SessionNotExpired();
+    error PaymentNotSettled();
+    error NotPaymentSeller();
+    error InvalidRefund();
 }

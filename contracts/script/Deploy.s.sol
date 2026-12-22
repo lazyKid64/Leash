@@ -2,7 +2,6 @@
 pragma solidity 0.8.28;
 
 import {Script, console} from "forge-std/Script.sol";
-import {LeashSession} from "../src/LeashSession.sol";
 import {LeashVault} from "../src/LeashVault.sol";
 import {LeashVaultFactory} from "../src/LeashVaultFactory.sol";
 
@@ -17,12 +16,9 @@ contract Deploy is Script {
         uint256 key = vm.envUint("DEPLOYER_PRIVATE_KEY");
 
         vm.startBroadcast(key);
-        LeashSession sessionImpl = new LeashSession();
-        LeashVault implementation = new LeashVault(escrow, collector, address(sessionImpl));
+        LeashVault implementation = new LeashVault(escrow, collector);
         LeashVaultFactory factory = new LeashVaultFactory(usdc, address(implementation));
         vm.stopBroadcast();
-
-        console.log("sessionImpl", address(sessionImpl));
 
         console.log("implementation", address(implementation));
         console.log("factory", address(factory));

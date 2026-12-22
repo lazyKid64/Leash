@@ -11,16 +11,19 @@ contract GaslessAndGovernanceTest is BaseTest {
     uint256 internal taskId;
 
     bytes32 private constant AUTHORIZE_TYPEHASH = keccak256(
-        "Authorize(uint256 taskId,address seller,uint256 amount,bytes32 originHash,bytes32 resourceHash,uint256 validBefore,uint256 nonce,uint256 deadline)"
+        "Authorize(uint256 taskId,address seller,uint256 amount,bytes32 originHash,bytes32 resourceHash,uint256 validBefore,string intent,uint256 nonce,uint256 deadline)"
     );
     bytes32 private constant ESCROW_TERMS_TYPEHASH = keccak256(
         "EscrowTerms(address operator,uint48 authorizationExpiry,uint48 refundExpiry,address receiverAuthorizer)"
     );
     bytes32 private constant AUTHORIZE_ESCROW_TYPEHASH = keccak256(
-        "AuthorizeEscrow(uint256 taskId,address seller,uint256 amount,bytes32 originHash,bytes32 resourceHash,uint256 validBefore,EscrowTerms terms,uint256 nonce,uint256 deadline)EscrowTerms(address operator,uint48 authorizationExpiry,uint48 refundExpiry,address receiverAuthorizer)"
+        "AuthorizeEscrow(uint256 taskId,address seller,uint256 amount,bytes32 originHash,bytes32 resourceHash,uint256 validBefore,EscrowTerms terms,string intent,uint256 nonce,uint256 deadline)EscrowTerms(address operator,uint48 authorizationExpiry,uint48 refundExpiry,address receiverAuthorizer)"
     );
     bytes32 private constant FLAG_DISPUTE_TYPEHASH =
         keccak256("FlagDispute(bytes32 paymentId,bytes32 evidenceHash,uint256 nonce,uint256 deadline)");
+
+    string private constant INTENT = "Check Lisbon weather";
+    bytes32 private constant INTENT_HASH = keccak256("Check Lisbon weather");
 
     function setUp() public override {
         super.setUp();
@@ -49,14 +52,14 @@ contract GaslessAndGovernanceTest is BaseTest {
         uint256 nonce = vault.agentNonces(AGENT_ID);
         bytes32 originHash = keccak256(bytes(ORIGIN_A));
         bytes32 structHash = keccak256(
-            abi.encode(AUTHORIZE_TYPEHASH, taskId, sellerA, PRICE_A, originHash, RESOURCE, validBefore, nonce, deadline)
+            abi.encode(AUTHORIZE_TYPEHASH, taskId, sellerA, PRICE_A, originHash, RESOURCE, validBefore, INTENT_HASH, nonce, deadline)
         );
         bytes memory sig = _signDigest(structHash, signerPk);
 
         ILeashVault.AuthorizeParams memory p =
             ILeashVault.AuthorizeParams(taskId, sellerA, PRICE_A, originHash, RESOURCE, validBefore);
         vm.prank(relayer);
-        (ILeashVault.Outcome outcome, , bytes32 paymentId, ) = vault.authorizeBySig(p, deadline, sig);
+        (ILeashVault.Outcome outcome, , bytes32 paymentId, ) = vault.authorizeBySig(p, INTENT, deadline, sig);
 
         assertEq(uint8(outcome), uint8(ILeashVault.Outcome.Authorized));
         assertTrue(paymentId != bytes32(0));
@@ -65,7 +68,7 @@ contract GaslessAndGovernanceTest is BaseTest {
         // Replaying the same signature must fail because nonce incremented.
         vm.prank(relayer);
         vm.expectRevert(ILeashVault.InvalidAgentSignature.selector);
-        vault.authorizeBySig(p, deadline, sig);
+        vault.authorizeBySig(p, INTENT, deadline, sig);
     }
 
     function test_authorizeBySig_expiredAndBadSignerRevert() public {
@@ -73,7 +76,7 @@ contract GaslessAndGovernanceTest is BaseTest {
         uint256 deadline = block.timestamp - 1;
         bytes32 originHash = keccak256(bytes(ORIGIN_A));
         bytes32 structHash = keccak256(
-            abi.encode(AUTHORIZE_TYPEHASH, taskId, sellerA, PRICE_A, originHash, RESOURCE, validBefore, 0, deadline)
+            abi.encode(AUTHORIZE_TYPEHASH, taskId, sellerA, PRICE_A, originHash, RESOURCE, validBefore, INTENT_HASH, 0, deadline)
         );
         bytes memory sig = _signDigest(structHash, signerPk);
 
@@ -81,18 +84,18 @@ contract GaslessAndGovernanceTest is BaseTest {
             ILeashVault.AuthorizeParams(taskId, sellerA, PRICE_A, originHash, RESOURCE, validBefore);
         vm.prank(relayer);
         vm.expectRevert(ILeashVault.SignatureExpired.selector);
-        vault.authorizeBySig(p, deadline, sig);
+        vault.authorizeBySig(p, INTENT, deadline, sig);
 
         uint256 goodDeadline = block.timestamp + 60;
         bytes memory wrongSig = _signDigest(
             keccak256(
-                abi.encode(AUTHORIZE_TYPEHASH, taskId, sellerA, PRICE_A, originHash, RESOURCE, validBefore, 0, goodDeadline)
+                abi.encode(AUTHORIZE_TYPEHASH, taskId, sellerA, PRICE_A, originHash, RESOURCE, validBefore, INTENT_HASH, 0, goodDeadline)
             ),
             0xB0B
         );
         vm.prank(relayer);
         vm.expectRevert(ILeashVault.InvalidAgentSignature.selector);
-        vault.authorizeBySig(p, goodDeadline, wrongSig);
+        vault.authorizeBySig(p, INTENT, goodDeadline, wrongSig);
     }
 
     function test_authorizeEscrowBySig_relayed() public {
@@ -127,6 +130,7 @@ contract GaslessAndGovernanceTest is BaseTest {
                 RESOURCE,
                 validBefore,
                 termsHash,
+                INTENT_HASH,
                 vault.agentNonces(AGENT_ID),
                 deadline
             )
@@ -137,6 +141,7 @@ contract GaslessAndGovernanceTest is BaseTest {
         (ILeashVault.Outcome outcome, , bytes32 paymentId, ) = vault.authorizeEscrowBySig(
             ILeashVault.AuthorizeParams(taskId, sellerA, PRICE_A, originHash, RESOURCE, validBefore),
             terms,
+            INTENT,
             deadline,
             sig
         );
@@ -224,7 +229,7 @@ contract GaslessAndGovernanceTest is BaseTest {
 
     function test_perTaskSellerIsolation_andBumpAgentNonce() public {
         vm.prank(owner);
-        vault.setPerTaskSellerIsolation(true);
+        vault.enablePerTaskSellerIsolation();
 
         // Create a second task; sellerA was paid in task 1, but task 2 must still treat sellerA as new.
         uint256 task2 = _createTask();
@@ -240,7 +245,7 @@ contract GaslessAndGovernanceTest is BaseTest {
         bytes32 originHash = keccak256(bytes(ORIGIN_A));
         bytes memory sig = _signDigest(
             keccak256(
-                abi.encode(AUTHORIZE_TYPEHASH, taskId, sellerA, PRICE_A, originHash, RESOURCE, validBefore, 0, deadline)
+                abi.encode(AUTHORIZE_TYPEHASH, taskId, sellerA, PRICE_A, originHash, RESOURCE, validBefore, INTENT_HASH, 0, deadline)
             ),
             signerPk
         );
@@ -251,6 +256,92 @@ contract GaslessAndGovernanceTest is BaseTest {
             ILeashVault.AuthorizeParams(taskId, sellerA, PRICE_A, originHash, RESOURCE, validBefore);
         vm.prank(relayer);
         vm.expectRevert(ILeashVault.InvalidAgentSignature.selector);
-        vault.authorizeBySig(p, deadline, sig);
+        vault.authorizeBySig(p, INTENT, deadline, sig);
+    }
+
+    function test_bySig_relayerCannotChangeIntent() public {
+        uint256 validBefore = block.timestamp + 300;
+        uint256 deadline = block.timestamp + 60;
+        bytes32 originHash = keccak256(bytes(ORIGIN_A));
+        bytes memory sig = _signDigest(
+            keccak256(
+                abi.encode(AUTHORIZE_TYPEHASH, taskId, sellerA, PRICE_A, originHash, RESOURCE, validBefore, INTENT_HASH, 0, deadline)
+            ),
+            signerPk
+        );
+        ILeashVault.AuthorizeParams memory p =
+            ILeashVault.AuthorizeParams(taskId, sellerA, PRICE_A, originHash, RESOURCE, validBefore);
+        vm.prank(relayer);
+        vm.expectRevert(ILeashVault.InvalidAgentSignature.selector);
+        vault.authorizeBySig(p, "Something else", deadline, sig);
+
+        vm.expectEmit(false, false, false, true, address(vault));
+        emit ILeashVault.PaymentIntent(bytes32(0), INTENT_HASH, INTENT);
+        vm.prank(relayer);
+        vault.authorizeBySig(p, INTENT, deadline, sig);
+    }
+
+    function test_hourlyApprovalCap_isRolling() public {
+        // setUp spent $1.00. Move to one minute before the old fixed window would have reset.
+        vm.prank(owner);
+        vault.setHourlyApprovalCap(2_500_000);
+        vm.warp(vm.getBlockTimestamp() + 59 minutes);
+        vm.prank(signerAgent);
+        (ILeashVault.Outcome o1,,,) =
+            vault.authorize(taskId, sellerA, PRICE_A, keccak256(bytes(ORIGIN_A)), RESOURCE, vm.getBlockTimestamp() + 300);
+        assertEq(uint8(o1), uint8(ILeashVault.Outcome.Authorized));
+
+        // 12 minutes later setUp's payment has aged out but the last one has not: $1 passes, the next $1 asks.
+        vm.warp(vm.getBlockTimestamp() + 12 minutes);
+        vm.prank(signerAgent);
+        (ILeashVault.Outcome o2,,,) =
+            vault.authorize(taskId, sellerA, PRICE_A, keccak256(bytes(ORIGIN_A)), RESOURCE, vm.getBlockTimestamp() + 300);
+        assertEq(uint8(o2), uint8(ILeashVault.Outcome.Authorized));
+        vm.prank(signerAgent);
+        (ILeashVault.Outcome o3, uint8 code,,) =
+            vault.authorize(taskId, sellerA, PRICE_A, keccak256(bytes(ORIGIN_A)), RESOURCE, vm.getBlockTimestamp() + 300);
+        assertEq(uint8(o3), uint8(ILeashVault.Outcome.NeedsApproval));
+        assertEq(code, 8);
+    }
+
+    function test_optionalGuards_tightenInstantlyLoosenAfterDelay() public {
+        vm.startPrank(owner);
+        vm.expectRevert(ILeashVault.LoosensRule.selector);
+        vault.setHourlyApprovalCap(0);
+        vault.setHourlyApprovalCap(5e6);
+        vm.expectRevert(ILeashVault.LoosensRule.selector);
+        vault.setHourlyApprovalCap(5e6);
+        vm.expectRevert(ILeashVault.LoosensRule.selector);
+        vault.setHourlyApprovalCap(6e6);
+        vm.expectRevert(ILeashVault.LoosensRule.selector);
+        vault.setHourlyApprovalCap(0);
+        vault.setHourlyApprovalCap(4e6);
+
+        vm.expectRevert(ILeashVault.LoosensRule.selector);
+        vault.setMaxConfirmedDisputes(0);
+        vault.setMaxConfirmedDisputes(3);
+        vm.expectRevert(ILeashVault.LoosensRule.selector);
+        vault.setMaxConfirmedDisputes(4);
+        vault.setMaxConfirmedDisputes(2);
+
+        vault.enablePerTaskSellerIsolation();
+        vm.expectRevert(ILeashVault.LoosensRule.selector);
+        vault.enablePerTaskSellerIsolation();
+
+        uint256 a = vault.proposeChange(ILeashVault.ChangeKey.HOURLY_APPROVAL_CAP, 0);
+        uint256 b = vault.proposeChange(ILeashVault.ChangeKey.PER_TASK_SELLER_ISOLATION, 0);
+        uint256 c = vault.proposeChange(ILeashVault.ChangeKey.MAX_CONFIRMED_DISPUTES, 5);
+        vm.expectRevert(ILeashVault.ChangeNotDue.selector);
+        vault.executeChange(a);
+        vm.stopPrank();
+        assertEq(vault.hourlyApprovalCap(), 4e6);
+
+        vm.warp(block.timestamp + vault.DELAY());
+        vault.executeChange(a);
+        vault.executeChange(b);
+        vault.executeChange(c);
+        assertEq(vault.hourlyApprovalCap(), 0);
+        assertFalse(vault.perTaskSellerIsolation());
+        assertEq(vault.maxConfirmedDisputes(), 5);
     }
 }

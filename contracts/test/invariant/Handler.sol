@@ -53,6 +53,12 @@ contract Handler is Test {
     uint256 public v10EarlyLoosen;
     uint256 public v11BadDigest;
     uint256 public v12UnexpectedOutflow;
+    uint256 public v13HourOverCap;
+
+    /// @dev USDC sellers sent back with refund().
+    uint256 public refundedTotal;
+    uint256[] internal _paidAt;
+    uint256[] internal _paidAmount;
 
     mapping(bytes32 => uint256) public calls;
     mapping(uint8 outcome => uint256) public outcomes;
@@ -91,11 +97,17 @@ contract Handler is Test {
         bytes32 tasksHash;
         bytes32 sellersHash;
         uint256 allowedCount;
+        uint256 hourlyCap;
+        bool isolation;
+        uint256 maxDisputes;
     }
 
     function _rules() internal view returns (Rules memory r) {
         (r.dailyCap, r.threshold, r.maxPerMinute, r.breakerBlocks, r.breakerWindow) = vault.config();
         r.agentCount = vault.agentCount();
+        r.hourlyCap = vault.hourlyApprovalCap();
+        r.isolation = vault.perTaskSellerIsolation();
+        r.maxDisputes = vault.maxConfirmedDisputes();
         for (uint256 i = 1; i <= r.agentCount; ++i) {
             r.agentsHash = keccak256(abi.encode(r.agentsHash, vault.agentKeyOf(i)));
         }
@@ -127,6 +139,10 @@ contract Handler is Test {
         if (
             a.dailyCap > b.dailyCap || a.threshold > b.threshold || a.maxPerMinute > b.maxPerMinute
                 || a.agentCount > b.agentCount
+        ) v10EarlyLoosen++;
+        if (
+            (b.hourlyCap != 0 && (a.hourlyCap == 0 || a.hourlyCap > b.hourlyCap)) || (b.isolation && !a.isolation)
+                || (b.maxDisputes != 0 && (a.maxDisputes == 0 || a.maxDisputes > b.maxDisputes))
         ) v10EarlyLoosen++;
         for (uint256 i; i < 4; ++i) {
             if (wasBlocked[i] && !vault.blocked(sellers[i])) v10EarlyLoosen++;
@@ -286,7 +302,17 @@ contract Handler is Test {
         paymentIds.push(paymentId);
         digestOf[paymentId] = digest;
 
-        _checkApprovalUse(approvalKey);
+        _paidAt.push(block.timestamp);
+        _paidAmount.push(a.amount);
+        bool approved = _checkApprovalUse(approvalKey);
+        if (!approved && pre.rules.hourlyCap != 0 && _lastHour() > pre.rules.hourlyCap) v13HourOverCap++;
+    }
+
+    /// @dev Everything authorised in the 60 minutes up to now, this payment included.
+    function _lastHour() internal view returns (uint256 total) {
+        for (uint256 i = _paidAt.length; i > 0 && _paidAt[i - 1] + 1 hours >= block.timestamp; --i) {
+            total += _paidAmount[i - 1];
+        }
     }
 
     /// @dev The real MCP flow: the owner approves a pending request, then the agent asks again for the same
@@ -341,17 +367,19 @@ contract Handler is Test {
             a.dailyCap != b.dailyCap || a.threshold != b.threshold || a.maxPerMinute != b.maxPerMinute
                 || a.breakerBlocks != b.breakerBlocks || a.breakerWindow != b.breakerWindow || a.agentCount != b.agentCount
                 || a.agentsHash != b.agentsHash || a.blockedHash != b.blockedHash || a.tasksHash != b.tasksHash
-                || a.sellersHash != b.sellersHash || a.allowedCount > b.allowedCount
+                || a.sellersHash != b.sellersHash || a.allowedCount > b.allowedCount || a.hourlyCap != b.hourlyCap
+                || a.isolation != b.isolation || a.maxDisputes != b.maxDisputes
         ) v7AgentChangedRules++;
     }
 
     /// @dev Invariant 8 at call level: an approval turns Used at most once, only from Granted, never late.
-    function _checkApprovalUse(bytes32 approvalKey) internal {
+    function _checkApprovalUse(bytes32 approvalKey) internal returns (bool used) {
         bytes32[] storage list = _requestsFor[approvalKey];
         for (uint256 i; i < list.length; ++i) {
             (,,,, uint64 expiresAt, ILeashVault.ApprovalStatus status) = vault.approvals(list[i]);
             if (status == ILeashVault.ApprovalStatus.Used && timesUsed[list[i]] == 0) {
                 timesUsed[list[i]] = 1;
+                used = true;
                 if (block.timestamp >= expiresAt) v8BadApprovalUse++;
             }
         }
@@ -535,15 +563,37 @@ contract Handler is Test {
     }
 
     function proposeChange(uint256 keySeed, uint256 value) external noLoosening {
-        ILeashVault.ChangeKey key = ILeashVault.ChangeKey(keySeed % 5);
+        ILeashVault.ChangeKey key = ILeashVault.ChangeKey(keySeed % 8);
         if (key == ILeashVault.ChangeKey.DAILY_CAP) value = bound(value, 1e6, 200e6);
         else if (key == ILeashVault.ChangeKey.DEFAULT_THRESHOLD) value = bound(value, 0, 10e6);
         else if (key == ILeashVault.ChangeKey.DEFAULT_MAX_PER_MINUTE) value = bound(value, 0, 30);
         else if (key == ILeashVault.ChangeKey.UNBLOCK_SELLER) value = uint256(uint160(sellers[value % 4]));
-        else value = uint256(uint160(makeAddr(string(abi.encode("agent", value % 3)))));
+        else if (key == ILeashVault.ChangeKey.ADD_AGENT) value = uint256(uint160(makeAddr(string(abi.encode("agent", value % 3)))));
+        else if (key == ILeashVault.ChangeKey.HOURLY_APPROVAL_CAP) value = bound(value, 0, 20e6);
+        else value = value % 4;
         vm.prank(owner);
         vault.proposeChange(key, value);
         calls["proposeChange"]++;
+    }
+
+    function setHourlyApprovalCap(uint256 cap) external noLoosening {
+        vm.prank(owner);
+        try vault.setHourlyApprovalCap(bound(cap, 1e6, 15e6)) {
+            calls["setHourlyApprovalCap"]++;
+        } catch {}
+    }
+
+    function tightenDisputesAndIsolation(uint256 seed) external noLoosening {
+        vm.startPrank(owner);
+        try vault.setMaxConfirmedDisputes(seed % 4) {
+            calls["setMaxConfirmedDisputes"]++;
+        } catch {}
+        if (seed % 5 == 0) {
+            try vault.enablePerTaskSellerIsolation() {
+                calls["enablePerTaskSellerIsolation"]++;
+            } catch {}
+        }
+        vm.stopPrank();
     }
 
     function cancelChange(uint256 seed) external noLoosening {
@@ -637,6 +687,21 @@ contract Handler is Test {
             collected += amount;
             calls["collect"]++;
         } catch {}
+    }
+
+    /// @dev The seller sends back part or all of a settled payment from what it earned.
+    function refund(uint256 seed, uint256 amount) external noLoosening {
+        if (paymentIds.length == 0) return;
+        bytes32 paymentId = paymentIds[seed % paymentIds.length];
+        (, address seller, uint256 paid,,,) = vault.payments(paymentId);
+        amount = bound(amount, 0, paid + 1);
+        vm.startPrank(seller);
+        usdc.approve(address(vault), amount);
+        try vault.refund(paymentId, amount) {
+            refundedTotal += amount;
+            calls["refund"]++;
+        } catch {}
+        vm.stopPrank();
     }
 
     /// @dev Tries to pull money with something the vault never approved. Must always fail.
