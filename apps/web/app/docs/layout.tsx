@@ -20,8 +20,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             ),
             url: "/docs",
           }}
-          links={[{ text: "Open the app", url: "/app" }]}
-          githubUrl={REPO}
+          links={[
+            { text: "Open the app", url: "/app" },
+            { text: "View on GitHub", url: REPO, external: true },
+          ]}
           themeSwitch={{ enabled: false }}
         >
           {children}

@@ -10,6 +10,8 @@ try {
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  // The "N" badge covers the bottom-left corner while developing.
+  devIndicators: false,
   experimental: { agentUpgrade: false },
   transpilePackages: ["shared"],
   // The Base Account SDK's Node entry pulls optional server-only packages; keep it out of the server bundle.
