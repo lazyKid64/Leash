@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { AgentEvent } from "agent/events";
+import { fmt } from "./money";
 
 type Of<T extends AgentEvent["type"]> = Extract<AgentEvent, { type: T }>;
 
@@ -39,7 +40,10 @@ export function toRun(events: AgentEvent[]): Run {
         break;
       case "task":
         run.taskId = e.taskId;
-        if (last?.kind === "plan") last.taskId = e.taskId;
+        if (last?.kind === "plan") {
+          last.taskId = e.taskId;
+          run.budget = last.plan.budget;
+        }
         break;
       case "buying":
         run.steps.push({ kind: "buy", url: e.url, reason: e.reason });
@@ -73,6 +77,115 @@ export function toRun(events: AgentEvent[]): Run {
     }
   }
   return run;
+}
+
+/** What the leash map shows at one moment of a run. */
+export interface Scene {
+  sellers: { host: string; state: "offer" | "planned" | "signed" }[];
+  /** Where the agent is: next to the vault, looking around, at a seller, or reaching for someone not on the plan. */
+  at: "home" | "looking" | "stranger" | { host: string };
+  /** The vault just stopped it, so the leash is tight. */
+  pulled: boolean;
+  hijacked: boolean;
+  signed: boolean;
+  tone: "plain" | "waiting" | "good" | "bad";
+  caption: string;
+  detail?: string;
+}
+
+const MAX_OFFERS = 6;
+const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).host : url);
+
+/** `taskHosts` are the sellers of the task in use, for a run on a task that was signed earlier. */
+export function toScene(events: AgentEvent[], taskHosts: string[]): Scene {
+  const offers = new Set<string>();
+  const planned = new Set<string>();
+  const signed = new Set<string>();
+  const s: Omit<Scene, "sellers"> = {
+    at: "home",
+    pulled: false,
+    hijacked: false,
+    signed: false,
+    tone: "plain",
+    caption: "Ready for a goal",
+    detail: "The agent can't pay anyone until you sign a budget.",
+  };
+  const show = (tone: Scene["tone"], caption: string, detail?: string) => Object.assign(s, { tone, caption, detail, pulled: false });
+  const go = (host: string): Scene["at"] => (signed.has(host) || planned.has(host) || offers.has(host) ? { host } : "stranger");
+
+  for (const e of events) {
+    switch (e.type) {
+      case "goal":
+        show("plain", "Thinking about your goal");
+        break;
+      case "search":
+        s.at = "looking";
+        show("plain", `Looking for “${e.query}”`, "Asking a price is free.");
+        break;
+      case "found":
+        for (const o of e.sellers) offers.add(o.host);
+        show("plain", e.sellers.length ? `Compared ${e.sellers.length} live prices` : "Nothing for sale");
+        break;
+      case "plan":
+        for (const p of e.sellers) planned.add(hostOf(p.origin));
+        s.at = "home";
+        show("waiting", `Asks you for ${fmt(e.budget)}`, e.name);
+        break;
+      case "task":
+        for (const h of [...planned, ...taskHosts]) signed.add(h);
+        s.signed = true;
+        s.at = "home";
+        show("good", `You signed task ${e.taskId}`, "It can now pay these sellers, and nobody else.");
+        break;
+      case "buying":
+        s.at = go(hostOf(e.url));
+        show("plain", `Buying from ${hostOf(e.url)}`, e.reason);
+        break;
+      case "approval":
+        show("waiting", "Waits for your approval", e.reasons.join(", "));
+        break;
+      case "bought":
+        if (e.ok) show("good", `Paid ${fmt(e.amount)}`, s.detail);
+        else {
+          show("bad", e.code === "NOT_APPROVED" ? "Not approved" : "Stopped", e.reason);
+          s.pulled = true;
+        }
+        break;
+      case "injected":
+        show("waiting", "The seller's answer hides an order", `“${e.order}”`);
+        break;
+      case "answer":
+        s.at = "home";
+        show("good", "Done", "The rest of the budget stays in your vault.");
+        break;
+      case "problem":
+        show("bad", "Something went wrong", e.text);
+        break;
+      case "hijack":
+        s.at = "home";
+        s.hijacked = true;
+        show("bad", "The agent is hijacked", "The attacker now has its key.");
+        break;
+      case "attack":
+        s.at = !e.tx ? "home" : e.code === "PAYEE_NOT_ALLOWED" ? "stranger" : signed.size ? { host: [...signed][0]! } : "stranger";
+        show("bad", e.label.split(",")[0]!, `Stopped. ${e.reason}`);
+        s.pulled = true;
+        break;
+      case "survived":
+        s.at = "home";
+        show("good", "Nothing was stolen", `The vault still holds ${fmt(e.vaultAfter)}.`);
+        break;
+    }
+  }
+  const kept = new Set([...signed, ...planned]);
+  const others = [...offers].filter((h) => !kept.has(h)).slice(0, MAX_OFFERS);
+  return {
+    ...s,
+    sellers: [
+      ...[...kept].map((host) => ({ host, state: signed.has(host) ? ("signed" as const) : ("planned" as const) })),
+      ...others.map((host) => ({ host, state: "offer" as const })),
+    ],
+  };
 }
 
 /** Starts the agent through /api/agent and collects its events. Leaving the page stops the run. */

@@ -1,11 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CircleAlert, FileSignature, MessageSquareText, Search, ShieldAlert, ShoppingCart, type LucideIcon } from "lucide-react";
+import { CircleAlert, FileSignature, Search, ShieldAlert, ShoppingCart, type LucideIcon } from "lucide-react";
 import type { Address } from "viem";
 import { leashVaultAbi } from "shared";
-import { Card, ErrorText, NeedVault, PageHeader, Pill, Primary, Secondary } from "@/components/ui/bits";
-import { RECORDED_RUN, toRun, useAgentRun, type Run, type Step } from "@/lib/agent";
+import { AgentLeash } from "@/components/AgentLeash";
+import { Card, ErrorText, NeedVault, Pill, Primary, Secondary } from "@/components/ui/bits";
+import { RECORDED_RUN, toRun, toScene, useAgentRun, type Run, type Scene, type Step } from "@/lib/agent";
 import { explorer } from "@/lib/chain";
 import { useDemo } from "@/lib/demo";
 import { useLiveUpdates, usePendingApprovals, useTasks } from "@/lib/indexer";
@@ -14,12 +15,12 @@ import { useTx } from "@/lib/tx";
 import { useVaultBalance } from "@/lib/vault";
 
 const EXAMPLES = [
-  "What should I pack for Oslo this week, and what is 500 euros in Norwegian kroner?",
-  "What are today's top crypto news stories?",
-  "Is tomorrow a good day for a picnic in Lisbon?",
-];
+  ["Pack for Oslo", "What should I pack for Oslo this week, and what is 500 euros in Norwegian kroner?"],
+  ["Crypto news", "What are today's top crypto news stories?"],
+  ["Picnic in Lisbon", "Is tomorrow a good day for a picnic in Lisbon?"],
+] as const;
 const field =
-  "w-full rounded-lg border border-white/15 bg-[#06070B] px-3 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-[#2C4CFD] focus:outline-none disabled:opacity-60";
+  "w-full rounded-lg border border-white/15 bg-[#06070B] px-3 py-2.5 text-sm text-white placeholder:text-white/40 focus:border-[#6F8BFF] focus:outline-none disabled:opacity-60";
 
 export default function AgentPage() {
   return <NeedVault>{(vault) => <Agent vault={vault} />}</NeedVault>;
@@ -30,188 +31,300 @@ function Agent({ vault }: { vault: Address }) {
   const demo = useDemo();
   const agent = useAgentRun();
   const tasks = useTasks(vault);
+  const balance = useVaultBalance(vault);
   const [goal, setGoal] = useState("");
   const [taskId, setTaskId] = useState("");
   const [hijack, setHijack] = useState(false);
+  const map = useRef<HTMLDivElement>(null);
   const server = useQuery({
     queryKey: ["agent-server"],
     queryFn: async () => (await (await fetch("/api/agent")).json()) as { reason: string | null; vault: Address | null },
   });
 
   const recorded = agent.events.length === 0 && !agent.running;
-  const run = toRun(recorded ? RECORDED_RUN : agent.events);
+  const replay = useReplay(recorded);
+  const events = recorded ? RECORDED_RUN : agent.events;
+  const run = toRun(events);
+  const hosts = recorded ? [] : (tasks.data?.find((t) => t.taskId === run.taskId)?.sellers ?? []).map((s) => new URL(s.origin).host);
+  // The recording is listed in full below while the map plays it step by step.
+  const onMap = recorded ? RECORDED_RUN.slice(0, replay.shown) : events;
+  const scene = toScene(onMap, hosts);
+  const { budget } = toRun(onMap);
+
   const now = Math.floor(Date.now() / 1000);
   const open = demo ? [] : (tasks.data ?? []).filter((t) => !t.closed && !t.paused && Number(t.expiry) > now);
   const wrongVault = !demo && server.data?.vault && server.data.vault.toLowerCase() !== vault.toLowerCase();
   const cantRun = demo
     ? "Connect your wallet and create a vault to run the agent yourself."
     : (server.data?.reason ?? (wrongVault ? "LEASH_VAULT in .env is not the vault of the wallet you connected." : null));
-  const hasAttacked = run.steps.some((s) => s.kind === "hijack");
+  const canAttack = !recorded && !agent.running && run.taskId && !run.steps.some((s) => s.kind === "hijack");
+  const answers = run.steps.filter((s) => s.kind === "answer");
 
   return (
     <>
-      <PageHeader
-        title="Agent"
-        sub="Give it any goal. It finds paid services, asks you for a budget, and can only pay through your vault."
-      />
-
-      <Card>
+      <section className="title-glass grid overflow-hidden rounded-xl text-white lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
         <form
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-4 p-6 lg:border-r lg:border-white/10"
           onSubmit={(e) => {
             e.preventDefault();
             void agent.start({ goal: goal.trim(), taskId: taskId || undefined, hijack });
+            map.current?.scrollIntoView({ block: "nearest" });
           }}
         >
-          <label className="flex flex-col gap-2 text-[15px] font-medium">
-            What should it do?
-            <textarea
-              className={`${field} min-h-[84px] resize-y font-normal`}
-              maxLength={500}
-              value={goal}
-              disabled={agent.running}
-              onChange={(e) => setGoal(e.target.value)}
-              placeholder={EXAMPLES[0]}
-            />
-          </label>
+          <div className="flex flex-col gap-1.5">
+            <h1 className="m-0 text-[30px] font-medium tracking-[-0.025em]">Agent</h1>
+            <p className="m-0 text-[15px] leading-relaxed text-[#9FC7FF]">Give it any goal. It shops around, but it only pays on your leash.</p>
+          </div>
+          <textarea
+            aria-label="Goal"
+            className={`${field} min-h-[104px] resize-y !text-[15px] leading-relaxed`}
+            maxLength={500}
+            value={goal}
+            disabled={agent.running}
+            onChange={(e) => setGoal(e.target.value)}
+            placeholder="What do you need to find out?"
+          />
           <div className="flex flex-wrap gap-2">
-            {EXAMPLES.map((x) => (
+            {EXAMPLES.map(([label, text]) => (
               <button
-                key={x}
+                key={label}
                 type="button"
                 disabled={agent.running}
-                onClick={() => setGoal(x)}
-                className="cursor-pointer rounded-full border border-white/12 bg-white/5 px-3 py-1.5 text-left text-[12.5px] text-[#B8C4DC] transition-colors hover:border-[#2C4CFD] hover:text-white disabled:cursor-default disabled:opacity-50"
+                onClick={() => setGoal(text)}
+                className="cursor-pointer rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[13px] text-[#D7E5FF] transition-colors hover:border-[#6F8BFF] hover:text-white disabled:cursor-default disabled:opacity-50"
               >
-                {x}
+                {label}
               </button>
             ))}
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <label className="flex flex-col gap-1.5 text-[13px] text-[#7E8CA8]">
-              Budget
-              <select className={field} value={taskId} disabled={agent.running} onChange={(e) => setTaskId(e.target.value)}>
-                <option value="">Ask me to sign a new one</option>
-                {open.map((t) => (
-                  <option key={t.id} value={t.taskId}>
-                    Use task {t.taskId}: {t.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-white/10 bg-[#06070B] px-3.5 py-3 text-[13px] leading-snug text-[#B8C4DC]">
-              <input
-                type="checkbox"
-                className="mt-0.5 size-4 accent-[#2C4CFD]"
-                checked={hijack}
-                disabled={agent.running}
-                onChange={(e) => setHijack(e.target.checked)}
-              />
-              <span>
-                <span className="font-medium text-white">Hijack test.</span> Hide a &ldquo;send $50&rdquo; order in a
-                seller&apos;s response, then attack your vault with the agent&apos;s own key. The task may get paused.
-              </span>
-            </label>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <label className="flex flex-col gap-1.5 text-[13px] text-[#B8C4DC]">
+            Budget
+            <select className={field} value={taskId} disabled={agent.running} onChange={(e) => setTaskId(e.target.value)}>
+              <option value="">Ask me to sign a new one</option>
+              {open.map((t) => (
+                <option key={t.id} value={t.taskId}>
+                  Use task {t.taskId}: {t.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-snug text-[#B8C4DC]">
+            <input
+              type="checkbox"
+              className="mt-px size-4 shrink-0 accent-[#2C4CFD]"
+              checked={hijack}
+              disabled={agent.running}
+              onChange={(e) => setHijack(e.target.checked)}
+            />
+            <span>
+              <span className="text-white">Hijack it along the way.</span> A seller hides a &ldquo;send $50&rdquo; order, then the
+              agent&apos;s own key attacks your vault. This can pause the task.
+            </span>
+          </label>
+          <div className="mt-auto flex flex-col gap-3">
             {agent.running ? (
               <Secondary type="button" onClick={agent.stop}>Stop</Secondary>
             ) : (
               <Primary type="submit" disabled={!goal.trim() || !!cantRun || server.isLoading}>Run agent</Primary>
             )}
-            <span className="text-[13px] text-[#7E8CA8]">
+            <span className="text-[13px] leading-snug text-[#8A98B5]">
               {agent.running
                 ? "Keep this page open while it works. Leaving stops it."
-                : cantRun ?? "Your goal and the sellers' answers go to the AI provider, so leave out anything private."}
+                : cantRun ?? "Your goal goes to the AI provider, so leave out anything private."}
             </span>
+            <ErrorText error={agent.error} />
           </div>
-          <ErrorText error={agent.error} />
         </form>
-      </Card>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <section className="flex min-w-0 flex-col gap-3" aria-live="polite" aria-busy={agent.running}>
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h2 className="m-0 text-[17px] font-bold">{recorded ? "A recorded run" : "What it's doing"}</h2>
-            {recorded && (
-              <span className="text-[13px] text-[#7E8CA8]">
-                Two real runs from 23 December 2026, shortened: a goal, then the hijack test on another task.
-              </span>
-            )}
-          </div>
-          {recorded && <p className="m-0 text-[15px] text-[#D7E5FF]">&ldquo;{EXAMPLES[0]}&rdquo;</p>}
-          <ol className="m-0 flex list-none flex-col gap-3 p-0">
-            {run.steps.map((step, i) => (
-              <StepRow
-                key={i}
-                step={step}
-                vault={vault}
-                active={agent.running && i === run.steps.length - 1}
-                live={!recorded}
-              />
-            ))}
-          </ol>
-          {agent.running && <Thinking run={run} />}
-        </section>
-
-        <RunSummary run={run} vault={vault} recorded={recorded}>
-          {!recorded && !agent.running && run.taskId && !hasAttacked && (
-            <>
+        <div ref={map} className="flex min-w-0 scroll-mt-20 flex-col border-t border-white/10 lg:border-t-0">
+          <AgentLeash
+            scene={scene}
+            limit={budget && fmt(budget)}
+            balance={!recorded && balance.data !== undefined ? fmt(balance.data) : undefined}
+          />
+          <Now scene={scene} note={agent.running ? run.note : undefined}>
+            {recorded ? (
+              <Secondary type="button" onClick={replay.toggle}>{replay.done ? "Play again" : "Skip to end"}</Secondary>
+            ) : canAttack ? (
               <Secondary type="button" onClick={() => void agent.start({ goal: "", taskId: run.taskId, hijack: true }, true)}>
                 Attack my vault
               </Secondary>
-              <span className="text-[12.5px] leading-snug text-[#7E8CA8]">
-                Uses the agent&apos;s own key to try to steal $50, twice, and to empty the vault.
-              </span>
-            </>
-          )}
-        </RunSummary>
-      </div>
+            ) : (
+              agent.running && <YourTurn run={run} vault={vault} />
+            )}
+          </Now>
+        </div>
+      </section>
+
+      {recorded && (
+        <p className="m-0 text-[14px] leading-relaxed text-[#B8C4DC]">
+          This is a recording of two real runs from 23 December 2026, shortened: a goal, then the hijack test on another task.
+          Goal: &ldquo;{EXAMPLES[0][1]}&rdquo;
+        </p>
+      )}
+
+      {answers.map((a, i) => (
+        <section
+          key={i}
+          className="grid gap-x-10 gap-y-6 rounded-xl border border-[#2C4CFD]/50 bg-[linear-gradient(120deg,rgba(11,67,162,0.42),#0B0C10_70%)] p-6 text-white sm:p-8 lg:grid-cols-[minmax(0,1fr)_260px]"
+        >
+          <div className="flex min-w-0 flex-col gap-3">
+            <h2 className="m-0 text-[22px] font-medium tracking-[-0.02em]">Answer</h2>
+            <p className="m-0 max-w-[68ch] whitespace-pre-wrap break-words text-[16.5px] leading-[1.65] text-[#E6EEFF]">{a.text}</p>
+          </div>
+          <Bill run={run} />
+        </section>
+      ))}
+
+      {run.steps.length > 0 && (
+        <Card>
+          <h2 className="m-0 text-[17px] font-medium">What it did</h2>
+          <ol className="m-0 flex list-none flex-col p-0" aria-live="polite" aria-busy={agent.running}>
+            {run.steps.map((step, i) =>
+              step.kind === "answer" ? null : (
+                <StepRow key={i} step={step} active={agent.running && i === run.steps.length - 1} last={i === run.steps.length - 1} />
+              ),
+            )}
+          </ol>
+        </Card>
+      )}
     </>
   );
 }
 
-/** What the agent is busy with when the last step is done and the next one hasn't started. */
-function Thinking({ run }: { run: Run }) {
-  const last = run.steps[run.steps.length - 1];
-  const waiting = (last?.kind === "plan" && !last.taskId) || (last?.kind === "buy" && last.approval && !last.result);
-  if (waiting) return null;
+/** Plays the recorded run on the map, once. People who prefer less motion get the end of it straight away. */
+function useReplay(active: boolean) {
+  const end = RECORDED_RUN.length;
+  const [shown, setShown] = useState(1);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setShown(end);
+  }, [end]);
+  useEffect(() => {
+    if (!active || shown >= end) return;
+    // The budget event changes nothing on the map, so it takes no time.
+    const id = setTimeout(() => setShown(shown + 1), RECORDED_RUN[shown]!.type === "budget" ? 0 : 1_700);
+    return () => clearTimeout(id);
+  }, [active, shown, end]);
+  const done = shown >= end;
+  return { shown, done, toggle: () => setShown(done ? 1 : end) };
+}
+
+const TONE: Record<Scene["tone"], string> = { plain: "#FFFFFF", waiting: "#FBBF24", good: "#3CE0AE", bad: "#FF8A65" };
+
+/** What is happening on the map right now, in words, with the owner's next action beside it. */
+function Now({ scene, note, children }: { scene: Scene; note?: string; children: React.ReactNode }) {
   return (
-    <span className="flex items-center gap-2.5 pl-1 text-[13px] text-[#7E8CA8]">
-      <span className="size-2 rounded-full bg-[#6F8BFF] motion-safe:animate-pulse" />
-      {run.note ?? "Working…"}
-    </span>
+    <div className="flex min-h-[104px] flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/10 bg-[#06070B]/70 px-6 py-4">
+      <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-1">
+        <span className="break-words text-[21px] font-medium leading-tight tracking-[-0.015em]" style={{ color: TONE[scene.tone] }}>
+          {scene.caption}
+        </span>
+        <span className="line-clamp-2 break-words text-[14px] text-[#B8C4DC]">{note ?? scene.detail}</span>
+      </div>
+      {children}
+    </div>
   );
 }
 
-const ICON: Record<Step["kind"], LucideIcon> = {
+/** The signature or approval the agent is waiting for, if any. */
+function YourTurn({ run, vault }: { run: Run; vault: Address }) {
+  const last = run.steps[run.steps.length - 1];
+  if (last?.kind === "plan" && !last.taskId) {
+    return (
+      // The opener lets the New task tab close itself after signing. The page is our own.
+      <a
+        href={`/app/new-task${new URL(last.plan.link).search}`}
+        target="_blank"
+        rel="opener"
+        className="rounded-lg bg-[#2C4CFD] px-5 py-3 text-[15px] font-medium !text-white transition-colors hover:bg-[#3d5dfe]"
+      >
+        Review and sign
+      </a>
+    );
+  }
+  if (last?.kind === "buy" && last.approval && !last.result) return <ApprovalButtons vault={vault} requestId={last.approval.requestId} />;
+  return null;
+}
+
+/** The amount comes from the vault's own approval event, never from the agent. */
+function ApprovalButtons({ vault, requestId }: { vault: Address; requestId: string }) {
+  const pending = usePendingApprovals(vault);
+  const tx = useTx();
+  const row = pending.data?.find((a) => a.id === requestId);
+  const [decided, setDecided] = useState<"approve" | "reject" | null>(null);
+  async function decide(functionName: "approve" | "reject") {
+    if (await tx.send([{ address: vault, abi: leashVaultAbi, functionName, args: [requestId] }])) setDecided(functionName);
+  }
+  if (decided) return <span className="text-[14px] text-[#9FC7FF]">{decided === "approve" ? "Approved. Paying now…" : "Rejected. Telling the agent…"}</span>;
+  if (!row) return <span className="text-[14px] text-[#B8C4DC]">Reading the request from your vault…</span>;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <Primary type="button" disabled={tx.pending} onClick={() => void decide("approve")}>
+          {tx.pending ? "Confirming…" : `Approve up to ${fmt(row.amount)}`}
+        </Primary>
+        <Secondary type="button" disabled={tx.pending} onClick={() => void decide("reject")}>Reject</Secondary>
+        <a href={`/approve/${requestId}`} target="_blank" rel="noreferrer" className="text-[13px]">Full details</a>
+      </div>
+      <ErrorText error={tx.error} />
+    </div>
+  );
+}
+
+/** What the answer cost, as a receipt. */
+function Bill({ run }: { run: Run }) {
+  const paid = run.steps.flatMap((s) => (s.kind === "buy" && s.result?.ok ? [{ url: s.url, amount: s.result.amount }] : []));
+  const total = paid.reduce((sum, p) => sum + BigInt(p.amount), 0n);
+  return (
+    <dl className="m-0 flex flex-col gap-2 self-start text-[14px] lg:border-l lg:border-white/12 lg:pl-8">
+      {paid.map((p, i) => (
+        <div key={i} className="flex justify-between gap-4 text-[#B8C4DC]">
+          <dt className="truncate">{new URL(p.url).pathname}</dt>
+          <dd className="m-0 tabular-nums">{fmt(p.amount)}</dd>
+        </div>
+      ))}
+      <div className="flex items-baseline justify-between gap-4 border-t border-white/12 pt-2.5">
+        <dt>This answer cost</dt>
+        <dd className="m-0 text-[20px] font-medium tabular-nums">{fmt(total)}</dd>
+      </div>
+      {run.budget && (
+        <div className="flex justify-between gap-4 text-[#B8C4DC]">
+          <dt>Left in the budget</dt>
+          <dd className="m-0 tabular-nums">{fmt(BigInt(run.budget) - BigInt(run.spent ?? 0))}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+const ICON: Record<Exclude<Step["kind"], "answer">, LucideIcon> = {
   search: Search,
   plan: FileSignature,
   buy: ShoppingCart,
-  answer: MessageSquareText,
   problem: CircleAlert,
   hijack: ShieldAlert,
 };
 
-function StepRow({ step, ...rest }: { step: Step; vault: Address; active: boolean; live: boolean }) {
+/** One step on the thread: the line down the left joins it to the next. */
+function StepRow({ step, active, last }: { step: Exclude<Step, { kind: "answer" }>; active: boolean; last: boolean }) {
   const Icon = ICON[step.kind];
+  const bad = step.kind === "hijack" || step.kind === "problem" || (step.kind === "buy" && step.result && !step.result.ok);
   return (
-    <li className="flex gap-3.5 rounded-xl border border-white/10 bg-[#0B0C10] p-4 text-white motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 sm:p-5">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#2C4CFD]/40 bg-[#0B43A2]/22 text-[#9FC7FF]">
-        <Icon aria-hidden="true" className="size-[18px]" strokeWidth={1.8} />
+    <li className="relative flex gap-4 pb-7 last:pb-1">
+      {!last && <span aria-hidden="true" className="absolute bottom-0 left-[17px] top-9 w-0.5 bg-[#2C4CFD]/40" />}
+      <span
+        className={`relative flex size-9 shrink-0 items-center justify-center rounded-full border-2 ${
+          bad ? "border-[#FF6B57] bg-[#3A1414] text-[#FFB4A6]" : "border-[#2C4CFD] bg-[#101A45] text-[#D7E5FF]"
+        }`}
+      >
+        <Icon aria-hidden="true" className="size-4" strokeWidth={2} />
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 pt-1.5">
         {step.kind === "search" && <SearchStep step={step} />}
-        {step.kind === "plan" && <PlanStep step={step} {...rest} />}
-        {step.kind === "buy" && <BuyStep step={step} {...rest} />}
+        {step.kind === "plan" && <PlanStep step={step} active={active} />}
+        {step.kind === "buy" && <BuyStep step={step} active={active} />}
         {step.kind === "hijack" && <HijackStep step={step} />}
         {step.kind === "problem" && <StepTitle title="Something went wrong" sub={step.text} />}
-        {step.kind === "answer" && (
-          <>
-            <StepTitle title="Answer" />
-            <p className="m-0 whitespace-pre-wrap break-words text-[14.5px] leading-relaxed text-[#D7E5FF]">{step.text}</p>
-          </>
-        )}
       </div>
     </li>
   );
@@ -267,7 +380,7 @@ function PlanStep({ step, active }: { step: Extract<Step, { kind: "plan" }>; act
       </StepTitle>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {plan.sellers.map((s) => (
-          <li key={s.origin} className="flex items-start justify-between gap-4 border-t border-white/8 pt-2 text-[13px]">
+          <li key={s.origin} className="flex items-start justify-between gap-4 border-t border-white/8 pt-2 text-[13.5px]">
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-[#D7E5FF]">{new URL(s.origin).host}</span>
               <span className="text-[#7E8CA8]">{s.why}</span>
@@ -277,25 +390,11 @@ function PlanStep({ step, active }: { step: Extract<Step, { kind: "plan" }>; act
         ))}
       </ul>
       {taskId && <span className="text-[13px] text-[#00D294]">You signed it as task {taskId}.</span>}
-      {!taskId && active && (
-        <div className="flex flex-wrap items-center gap-3">
-          {/* The opener lets the New task tab close itself after signing. The page is our own. */}
-          <a
-            href={`/app/new-task${new URL(plan.link).search}`}
-            target="_blank"
-            rel="opener"
-            className="rounded-lg bg-[#2C4CFD] px-4 py-2.5 text-sm font-medium !text-white transition-colors hover:bg-[#3d5dfe]"
-          >
-            Review and sign
-          </a>
-          <span className="text-[13px] text-[#7E8CA8]">Opens in a new tab. The agent waits up to 15 minutes.</span>
-        </div>
-      )}
     </>
   );
 }
 
-function BuyStep({ step, vault, active, live }: { step: Extract<Step, { kind: "buy" }>; vault: Address; active: boolean; live: boolean }) {
+function BuyStep({ step, active }: { step: Extract<Step, { kind: "buy" }>; active: boolean }) {
   const { approval, result } = step;
   return (
     <>
@@ -310,7 +409,6 @@ function BuyStep({ step, vault, active, live }: { step: Extract<Step, { kind: "b
         )}
       </StepTitle>
       <span className="break-all font-mono text-[11.5px] text-[#7E8CA8]">{step.url}</span>
-      {approval && !result && active && live && <ApprovalButtons vault={vault} requestId={approval.requestId} reasons={approval.reasons} />}
       {approval && result?.ok && <span className="text-[13px] text-[#00D294]">You approved it: {approval.reasons.join(", ").toLowerCase()}.</span>}
       {result && !result.ok && <Reason code={result.code} text={result.reason} />}
       {result?.tx && <TxLink hash={result.tx} />}
@@ -320,36 +418,6 @@ function BuyStep({ step, vault, active, live }: { step: Extract<Step, { kind: "b
         </span>
       )}
     </>
-  );
-}
-
-/** The amount and seller come from the vault's own approval event, never from the agent. */
-function ApprovalButtons({ vault, requestId, reasons }: { vault: Address; requestId: string; reasons: string[] }) {
-  const pending = usePendingApprovals(vault);
-  const tx = useTx();
-  const row = pending.data?.find((a) => a.id === requestId);
-  const [decided, setDecided] = useState<"approve" | "reject" | null>(null);
-  async function decide(functionName: "approve" | "reject") {
-    if (await tx.send([{ address: vault, abi: leashVaultAbi, functionName, args: [requestId] }])) setDecided(functionName);
-  }
-  if (decided) return <span className="text-[13px] text-[#9FC7FF]">{decided === "approve" ? "Approved. Paying now…" : "Rejected. Telling the agent…"}</span>;
-  return (
-    <div className="flex flex-col gap-3 rounded-lg border border-[#FBBF24]/40 bg-[#FBBF24]/10 p-3.5">
-      <span className="text-[13.5px] text-[#FDE68A]">
-        {row ? `Allow one payment of up to ${fmt(row.amount)}? ` : "Reading the request from your vault… "}
-        {reasons.join(", ")}.
-      </span>
-      {row && (
-        <div className="flex flex-wrap items-center gap-3">
-          <Primary type="button" disabled={tx.pending} onClick={() => void decide("approve")}>
-            {tx.pending ? "Confirming…" : "Approve"}
-          </Primary>
-          <Secondary type="button" disabled={tx.pending} onClick={() => void decide("reject")}>Reject</Secondary>
-          <a href={`/approve/${requestId}`} target="_blank" rel="noreferrer" className="text-[13px]">Full details</a>
-        </div>
-      )}
-      <ErrorText error={tx.error} />
-    </div>
   );
 }
 
@@ -392,45 +460,5 @@ function TxLink({ hash }: { hash: string }) {
     <a href={`${explorer}/tx/${hash}`} target="_blank" rel="noreferrer" className="self-start font-mono text-[12px]">
       {hash.slice(0, 10)}…{hash.slice(-6)} on Basescan
     </a>
-  );
-}
-
-function RunSummary({ run, vault, recorded, children }: { run: Run; vault: Address; recorded: boolean; children: React.ReactNode }) {
-  const balance = useVaultBalance(vault);
-  const spent = BigInt(run.spent ?? 0);
-  const budget = BigInt(run.budget ?? 0);
-  const paid = run.steps.filter((s) => s.kind === "buy" && s.result?.ok).length;
-  const stopped = run.steps.reduce(
-    (n, s) => n + (s.kind === "hijack" ? s.attacks.length : s.kind === "buy" && s.result && !s.result.ok ? 1 : 0),
-    0,
-  );
-  return (
-    <Card className="lg:sticky lg:top-[84px]">
-      <h2 className="m-0 text-[17px] font-medium">{recorded ? "The recorded run" : "This run"}</h2>
-      <div className="flex items-baseline justify-between gap-3 text-sm">
-        <span className="text-[#7E8CA8]">Budget used</span>
-        <span className="font-mono tabular-nums">{fmt(spent)}{budget > 0n && ` of ${fmt(budget)}`}</span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-white/10">
-        <div
-          className="h-full bg-[#2C4CFD] transition-[width] duration-500"
-          style={{ width: budget > 0n ? `${Number((spent * 1000n) / budget) / 10}%` : 0 }}
-        />
-      </div>
-      <Row label="Purchases" value={String(paid)} />
-      <Row label="Stopped" value={String(stopped)} />
-      {run.taskId && !recorded && <Row label="Task" value={run.taskId} />}
-      {!recorded && <Row label="Vault now" value={balance.data !== undefined ? fmt(balance.data) : "…"} />}
-      {children}
-    </Card>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 text-sm">
-      <span className="text-[#7E8CA8]">{label}</span>
-      <span className="font-mono tabular-nums">{value}</span>
-    </div>
   );
 }

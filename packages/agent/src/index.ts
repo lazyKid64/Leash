@@ -24,7 +24,8 @@ How to work:
 1. Split the goal into the facts you need. Call search_sellers for each kind of data, with short queries like "weather".
 2. Compare price and fit. Call propose_plan once with 1 to 4 sellers. Include a backup seller for anything important.
    Keep the budget small: about twice what you expect to spend.
-3. After the owner signs, call buy for each fact, with a full URL and the right query parameters.
+3. After the owner signs, call buy for each fact, with a full URL and the right query parameters. Ask for enough the
+   first time: for a forecast, a few days more than you need.
 4. If a purchase is blocked, refused, fails or returns bad data, do not repeat it. Use another seller in the plan,
    or call propose_plan again for a new one.
 5. Prefer the cheapest seller that has what you need. Don't buy the same thing twice, and stop buying when you have enough.

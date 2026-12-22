@@ -382,7 +382,7 @@ An agent for any goal, in the terminal (`pnpm agent "<goal>"`) or on the owner a
 
 - When a purchase is blocked, fails or returns bad data, the model picks another seller in the plan, or proposes a new plan.
 - When a model is busy or out of free requests, the next one in `AGENT_MODELS` takes over.
-- `--json` prints one event per line (`src/events.ts`). `/app/agent` runs the agent through `/api/agent` and draws these events: searches, the plan with a link to sign, purchases, approvals, the answer and the hijack test.
+- `--json` prints one event per line (`src/events.ts`). `/app/agent` runs the agent through `/api/agent` and draws these events: searches, the plan with a link to sign, purchases, approvals, the answer and the hijack test. A map on top shows the same events: the vault, the agent tied to it, the sellers, and an arc for the signed limit.
   - The route answers only on a loopback host and only to its own origin, because it uses the agent key and the model quota. It runs one agent at a time; Stop, or leaving the page, ends it.
   - Approve and Reject on the page show the amount from the indexed approval event, not from the agent.
   - Without a wallet or a run, the page shows a recorded run with its public transactions, labelled as recorded.
