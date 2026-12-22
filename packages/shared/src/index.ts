@@ -3,6 +3,7 @@ export * from "./types.js";
 export * from "./hosts.js";
 export * from "./risk.js";
 export * from "./deployments.js";
+export * from "./x402.js";
 export { leashVaultAbi } from "./abis/LeashVault.js";
 export { leashVaultFactoryAbi } from "./abis/LeashVaultFactory.js";
 export { usdcAbi } from "./abis/IUSDC.js";

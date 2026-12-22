@@ -126,7 +126,7 @@ digest = keccak256(abi.encodePacked("\x19\x01", USDC.DOMAIN_SEPARATOR(), structH
 
 Read the type hash and domain separator from the USDC contract. Do not hard-code them.
 
-`isValidSignature(bytes32 hash, bytes calldata) returns bytes4`: returns `0x1626ba7e` only if `approvedDigest[hash]` maps to a Payment that is Open and `block.timestamp < validBefore`. Otherwise it returns `0xffffffff`. The signature bytes are ignored. The vault signs nothing else: no permits, no other type hashes, with one exception for pay on delivery (section 11): a `ReceiveWithAuthorization` digest whose `to` is the official commerce-payments ERC-3009 collector, for a `PaymentInfo` the vault built itself.
+`isValidSignature(bytes32 hash, bytes calldata) returns bytes4`: returns `0x1626ba7e` only if `approvedDigest[hash]` maps to a Payment that is Open and `block.timestamp < validBefore`. Otherwise it returns `0xffffffff`. The signature bytes are ignored; clients send 66 placeholder bytes (`VAULT_SIGNATURE`), because Coinbase's facilitator refuses fewer than 65. The vault signs nothing else: no permits, no other type hashes, with one exception for pay on delivery (section 11): a `ReceiveWithAuthorization` digest whose `to` is the official commerce-payments ERC-3009 collector, for a `PaymentInfo` the vault built itself.
 
 ### 3.6 Breaker (auto-pause)
 

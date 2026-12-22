@@ -31,6 +31,7 @@ import {
   isBlockedHost,
   leashVaultAbi,
   Outcome,
+  VAULT_SIGNATURE,
   type AuthorizeResult,
   type BlockCode,
   type EscrowTerms,
@@ -496,7 +497,7 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
                 validBefore: validBefore.toString(),
                 nonce,
               },
-              signature: "0x01",
+              signature: VAULT_SIGNATURE,
               salt: toHex(info.salt, { size: 32 }),
               // With a receiver authorizer, x402 binds the salt to saltNonce = paymentId.
               ...(isAddressEqual(terms.receiverAuthorizer, zeroAddress) ? {} : { saltNonce: result.paymentId }),
@@ -511,7 +512,7 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
               validBefore: validBefore.toString(),
               nonce: result.paymentId,
             },
-            signature: "0x01",
+            signature: VAULT_SIGNATURE,
           },
     });
     const paidInit = { ...init, headers: { ...args.headers, "PAYMENT-SIGNATURE": payment }, redirect: "manual" as const };

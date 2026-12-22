@@ -4,7 +4,7 @@ import {
   decodePaymentResponseHeader,
   encodePaymentSignatureHeader,
 } from "@x402/core/http";
-import { BLOCK_CODES, blockReason, escalationReasons, isBlockedHost, Outcome, type BlockCode, type EscrowTerms } from "shared";
+import { BLOCK_CODES, blockReason, escalationReasons, isBlockedHost, Outcome, VAULT_SIGNATURE, type BlockCode, type EscrowTerms } from "shared";
 import type { Chain } from "./chain.js";
 
 const NETWORK = "eip155:84532";
@@ -173,7 +173,7 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
             nonce: result.paymentId,
           },
           // The vault is an ERC-1271 signer: it validates the digest itself and ignores these bytes.
-          signature: "0x01",
+          signature: VAULT_SIGNATURE,
         },
   });
   const paidInit = { ...init, headers: { ...args.headers, "PAYMENT-SIGNATURE": payment }, redirect: "manual" as const };
@@ -380,7 +380,7 @@ async function escrowPayload(chain: Chain, paymentId: Hex, amount: string, valid
       nonce,
     },
     // The vault is an ERC-1271 signer: it validates the digest itself and ignores these bytes.
-    signature: "0x01",
+    signature: VAULT_SIGNATURE,
     salt,
     ...(bound ? { saltNonce: paymentId } : {}),
   };

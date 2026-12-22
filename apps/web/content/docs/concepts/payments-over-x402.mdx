@@ -15,7 +15,7 @@ Leash accepts options on Base Sepolia (`eip155:84532`), in USDC, paying an addre
 
 1. The MCP server sets `validBefore` to the chain's time plus the seller's `maxTimeoutSeconds`, capped at 600 seconds.
 2. It calls `authorize`. On `Authorized`, the vault builds the transfer digest itself, from the vault to the seller, for the exact amount, with `validAfter = 0`, that `validBefore`, and the `paymentId` as the nonce. It reads the type hash and the domain separator from USDC.
-3. The MCP server sends the payment with `from` set to the vault and a placeholder signature (`0x01`).
+3. The MCP server sends the payment with `from` set to the vault and a placeholder signature. The vault checks the payment itself and ignores those bytes; there are 66 of them because some facilitators refuse anything shorter than 65.
 4. USDC sees that `from` is a contract and calls the vault's `isValidSignature(digest, signature)`.
 
 `isValidSignature` returns the ERC-1271 magic value `0x1626ba7e` only if the digest belongs to a payment that is still `Open` and `block.timestamp < validBefore`. Otherwise it returns `0xffffffff`. It ignores the signature bytes.
