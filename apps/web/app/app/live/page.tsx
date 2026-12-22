@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
+import { Snowflake } from "lucide-react";
 import type { Address } from "viem";
 import { leashVaultAbi } from "shared";
-import { Card, ErrorText, NeedVault, PageHeader } from "@/components/ui/bits";
+import { Card, Danger, ErrorText, NeedVault, PageHeader, Secondary, Warning } from "@/components/ui/bits";
 import { useLiveUpdates, usePendingApprovals, useTasks, useVaultRow, type TaskRow } from "@/lib/indexer";
 import { fmt } from "@/lib/money";
 import { sellerLabel, useViewRows, type ViewRow } from "@/lib/rows";
@@ -38,44 +39,44 @@ function Live({ vault }: { vault: Address }) {
   return (
     <>
       <PageHeader title="Live view" sub="Every payment your agents try, decided by your vault as it happens.">
-        <button
-          type="button"
+        <Danger
+         
           onClick={() => call("freeze")}
           disabled={tx.pending || vaultRow.data?.frozen}
-          className="cursor-pointer rounded-lg border border-[#EF4444]/40 bg-[#DC2626] px-[18px] py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#EF4444] disabled:opacity-50"
         >
+          <Snowflake aria-hidden="true" className="size-4" strokeWidth={2.2} />
           {vaultRow.data?.frozen ? "Frozen" : "Freeze agent"}
-        </button>
+        </Danger>
       </PageHeader>
       <ErrorText error={tx.error ?? (error ? String(error) : null)} />
 
       {vaultRow.data?.frozen && (
         <Banner tone="red" title="Your vault is frozen" text="No payment can be authorized until you unfreeze it.">
-          <BannerButton onClick={() => call("unfreeze")} disabled={tx.pending}>Unfreeze</BannerButton>
+          <Secondary onClick={() => call("unfreeze")} disabled={tx.pending}>Unfreeze</Secondary>
         </Banner>
       )}
       {(approvals.data ?? []).map((a) => (
         <Banner key={a.id} tone="amber" title={`Waiting for you: ${fmt(a.amount)} to ${sellerLabel(a)}`} text={a.reasons.join(" · ")}>
           {demo ? (
-            <button type="button" onClick={() => void tx.send([])} className="cursor-pointer rounded-lg border border-[#FBBF24]/40 bg-[#0B0C10] px-3.5 py-2 text-[13px] font-medium text-[#FBBF24]">
+            <Warning onClick={() => void tx.send([])}>
               Open approval
-            </button>
+            </Warning>
           ) : (
-            <Link href={`/approve/${a.id}`} className="rounded-lg border border-[#FBBF24]/40 bg-[#0B0C10] px-3.5 py-2 text-[13px] font-medium !text-[#FBBF24]">
+            <Warning href={`/approve/${a.id}`}>
               Open approval
-            </Link>
+            </Warning>
           )}
         </Banner>
       ))}
       {active.filter((t) => t.autoPaused).map((t) => (
         <Banner key={t.id} tone="red" title={`Auto-paused: ${t.name}`} text="3 blocked attempts in a row from different sellers. Check the ledger, then resume.">
-          <BannerButton onClick={() => call("unpauseTask", [BigInt(t.taskId)])} disabled={tx.pending}>Unpause task</BannerButton>
+          <Secondary onClick={() => call("unpauseTask", [BigInt(t.taskId)])} disabled={tx.pending}>Unpause task</Secondary>
         </Banner>
       ))}
       {active.flatMap((t) =>
         t.sellers.filter((s) => s.autoBlocked && !s.allowed).map((s) => (
           <Banner key={`${t.id}-${s.seller}`} tone="red" title={`${sellerLabel(s)} blocked for ${t.name}`} text="This seller caused 3 blocked attempts in a row. The task keeps running without it.">
-            <BannerButton onClick={() => call("reallowTaskSeller", [BigInt(t.taskId), s.seller])} disabled={tx.pending}>Re-allow seller</BannerButton>
+            <Secondary onClick={() => call("reallowTaskSeller", [BigInt(t.taskId), s.seller])} disabled={tx.pending}>Re-allow seller</Secondary>
           </Banner>
         )),
       )}
@@ -185,9 +186,5 @@ function Banner({ tone, title, text, children }: { tone: "amber" | "red"; title:
       {children}
     </div>
   );
-}
-
-function BannerButton(props: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" {...props} className="cursor-pointer rounded-lg border border-current bg-[#0B0C10] px-3.5 py-2 text-[13px] font-medium text-[#FF8A65] disabled:opacity-50" />;
 }
 

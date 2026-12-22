@@ -4,7 +4,7 @@ import { isHex, type Hex } from "viem";
 import { useConnection, useReadContract } from "wagmi";
 import { ApprovalStatus, leashVaultAbi } from "shared";
 import { Logo } from "@/components/Logo";
-import { ConnectButton, ErrorText } from "@/components/ui/bits";
+import { ConnectButton, Danger, ErrorText, Primary } from "@/components/ui/bits";
 import { useApprovalRow, useSellerKyt, useTasks } from "@/lib/indexer";
 import { fmt } from "@/lib/money";
 import { sellerLabel } from "@/lib/rows";
@@ -138,12 +138,12 @@ function Request({ requestId }: { requestId: Hex }) {
             <ConnectButton />
           ) : (
             <>
-              <button type="button" disabled={tx.pending} onClick={() => call("approve")} className="flex h-14 cursor-pointer items-center justify-center gap-2.5 rounded-[12px] border border-[#6F8BFF]/60 bg-[#2C4CFD] text-[16px] font-medium text-white shadow-[0_6px_24px_rgba(44,76,253,0.45)] disabled:opacity-60">
+              <Primary className="w-full rounded-[12px]" faceClassName="rounded-[12px] py-4 text-[16px]" deckClassName="rounded-[12px]" disabled={tx.pending} onClick={() => call("approve")}>
                 {tx.pending ? "Confirming…" : "Approve with passkey"}
-              </button>
-              <button type="button" disabled={tx.pending} onClick={() => call("reject")} className="h-14 cursor-pointer rounded-[12px] border border-[#EF4444]/40 bg-[#0B0C10] text-[16px] font-medium text-[#FF8A65] disabled:opacity-60">
+              </Primary>
+              <Danger className="w-full rounded-[12px]" faceClassName="rounded-[12px] py-4 text-[16px]" deckClassName="rounded-[12px]" disabled={tx.pending} onClick={() => call("reject")}>
                 Reject
-              </button>
+              </Danger>
             </>
           )}
           <ErrorText error={tx.error} />

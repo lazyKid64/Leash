@@ -4,7 +4,7 @@ import { Check, Copy, Lock } from "lucide-react";
 import type { Address } from "viem";
 import { BrandLogo, type BrandId } from "@/components/BrandLogo";
 import { ConnectionArt } from "@/components/ConnectionArt";
-import { Banner, Card, NeedVault, Pill } from "@/components/ui/bits";
+import { Banner, Card, NeedVault, Pill, Primary } from "@/components/ui/bits";
 import { indexerUrl, short } from "@/lib/chain";
 import { useLiveUpdates, useTasks, useVaultRow, type TaskRow } from "@/lib/indexer";
 import { fmt } from "@/lib/money";
@@ -147,14 +147,13 @@ function Connect({ vault }: { vault: Address }) {
         <Card>
           <div className="flex items-center justify-between gap-3">
             <h2 className="m-0 min-w-0 text-[17px] font-medium [overflow-wrap:anywhere]">Paste this into {agent.file}</h2>
-            <button
-              type="button"
+            <Primary small className="shrink-0"
+             
               onClick={() => { void navigator.clipboard.writeText(text); setCopied(true); }}
-              className="flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-[#6F8BFF]/60 bg-[#2C4CFD] px-3.5 py-2 text-[13px] font-medium text-white hover:bg-[#3d5dfe]"
             >
               {copied ? <Check aria-hidden="true" className="size-4" strokeWidth={2.5} /> : <Copy aria-hidden="true" className="size-4" />}
               {copied ? "Copied" : "Copy"}
-            </button>
+            </Primary>
           </div>
           <label className="flex flex-col gap-1.5 text-[13px] text-[#8A98B5]">
             Task it works on

@@ -471,14 +471,13 @@ function PlanCard({ step, active }: { step: Of<"plan">; active: boolean }) {
         active && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {/* The opener lets the New task tab close itself after signing. The page is our own. */}
-            <a
+            <Primary
               href={`/app/new-task${new URL(plan.link).search}`}
               target="_blank"
               rel="opener"
-              className="rounded-full bg-[#2C4CFD] px-6 py-3 text-[15.5px] font-medium !text-white transition-colors hover:bg-[#4C6BFF]"
             >
               Review and sign
-            </a>
+            </Primary>
             <span className="text-[13.5px] text-[#B8C4DC]">Opens in a new tab. I&apos;ll wait 15 minutes.</span>
           </div>
         )

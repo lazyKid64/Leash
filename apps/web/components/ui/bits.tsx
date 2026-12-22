@@ -66,30 +66,25 @@ export function ErrorText({ error }: { error: string | null | undefined }) {
   return error ? <span className="text-[13px] text-[#FF8A65]">{error}</span> : null;
 }
 
-/** Electric royal blue 3D action button with spring press & sheen. */
-export function Primary({ className = "", ...props }: React.ComponentProps<typeof ThreeDButton>) {
-  return (
-    <ThreeDButton
-      tone="primary"
-      className={`rounded-[8px] ${className}`}
-      faceClassName="rounded-[8px] px-4 py-2.5"
-      deckClassName="rounded-[8px]"
-      {...props}
-    />
-  );
-}
+type ButtonProps = React.ComponentProps<typeof ThreeDButton> & { small?: boolean };
 
-export function Secondary({ className = "", ...props }: React.ComponentProps<typeof ThreeDButton>) {
+/** The app's raised buttons. Give one an `href` to make it a link. */
+function Raised({ className = "", small, ...props }: ButtonProps) {
   return (
     <ThreeDButton
-      tone="secondary"
-      className={`rounded-[8px] ${className}`}
-      faceClassName="rounded-[8px] px-4 py-2.5"
+      className={`rounded-[8px] ${small ? "pb-1" : ""} ${className}`}
+      faceClassName={small ? "rounded-[8px] px-3 py-1.5 text-[13px]" : "rounded-[8px] px-4 py-2.5"}
       deckClassName="rounded-[8px]"
       {...props}
     />
   );
 }
+export const Primary = (props: ButtonProps) => <Raised tone="primary" {...props} />;
+export const Secondary = (props: ButtonProps) => <Raised tone="secondary" {...props} />;
+/** For what stops or removes something. */
+export const Danger = (props: ButtonProps) => <Raised tone="danger" {...props} />;
+/** For what is waiting on the owner. */
+export const Warning = (props: ButtonProps) => <Raised tone="warning" {...props} />;
 
 export function ConnectButton() {
   const [open, setOpen] = useState(false);
@@ -145,14 +140,13 @@ function DemoCallToAction({ why }: { why: DemoWhy }) {
         {why === "no-vault" && "Create your vault on the home page. This page then shows your real payments, tasks and limits."}
         {why === "no-indexer" && "Start the Leash indexer, then reload. This page then shows your real payments, tasks and limits."}
       </span>
-      {why === "no-wallet" && <ConnectButton />}
+      {why === "no-wallet" && <div><ConnectButton /></div>}
       {why === "no-vault" && (
-        <Link
+        <Primary className="self-start"
           href="/app"
-          className="self-start rounded-lg bg-[#2C4CFD] px-4 py-2.5 text-sm font-medium !text-white transition-colors hover:bg-[#3d5dfe] hover:!text-white"
         >
           Create your vault
-        </Link>
+        </Primary>
       )}
     </Card>
   );

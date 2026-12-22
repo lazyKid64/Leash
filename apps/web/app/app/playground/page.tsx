@@ -622,20 +622,18 @@ export default function PlaygroundPage() {
                 <strong>Needs your passkey:</strong> Approve {fmtCents(pendingLog.amountCents)} to {pendingLog.seller}?
               </span>
               <div className="flex gap-2">
-                <button
-                  type="button"
+                <Primary small
+                 
                   onClick={() => handleApproval(true)}
-                  className="cursor-pointer rounded-lg bg-[#2C4CFD] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#3d5dfe]"
                 >
                   Approve
-                </button>
-                <button
-                  type="button"
+                </Primary>
+                <Secondary small
+                 
                   onClick={() => handleApproval(false)}
-                  className="cursor-pointer rounded-lg border border-[#EF4444]/40 bg-[#0B0C10] px-3 py-1.5 text-xs font-medium text-[#FF8A65] transition-colors hover:border-[#EF4444]"
                 >
                   Reject
-                </button>
+                </Secondary>
               </div>
             </div>
           )}

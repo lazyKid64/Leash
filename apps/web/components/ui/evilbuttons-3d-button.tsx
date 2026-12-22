@@ -1,18 +1,25 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { motion, type HTMLMotionProps } from "motion/react";
 
 import { cn } from "@/lib/utils";
 
-export type ThreeDButtonTone = "primary" | "secondary" | "danger" | "neutral";
+export type ThreeDButtonTone = "primary" | "secondary" | "danger" | "warning";
 
 type ThreeDButtonProps = HTMLMotionProps<"button"> & {
   children?: React.ReactNode;
   tone?: ThreeDButtonTone;
   faceClassName?: string;
   deckClassName?: string;
+  /** Makes it a link that looks like the button. */
+  href?: string;
+  target?: string;
+  rel?: string;
 };
+
+const MotionLink = motion.create(Link) as unknown as typeof motion.button;
 
 const pressTransition = {
   type: "spring",
@@ -27,30 +34,31 @@ const TONE_FACE: Record<ThreeDButtonTone, string> = {
   secondary:
     "bg-[linear-gradient(180deg,#1a1e2e_0%,#121521_100%)] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-2px_0_rgba(0,0,0,0.35)]",
   danger:
-    "bg-[#DC2626] text-white shadow-[inset_0_0_0_1px_#991B1B,inset_0_2px_0_rgba(255,255,255,0.25),inset_0_-2px_0_rgba(0,0,0,0.2)]",
-  neutral:
-    "bg-zinc-900 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2),inset_0_1px_0_rgba(255,255,255,0.15),inset_0_-2px_0_rgba(0,0,0,0.3)]",
+    "bg-[linear-gradient(180deg,#f2554a_0%,#dc2626_60%,#c01f1f_100%)] text-white shadow-[inset_0_0_0_1px_rgba(255,160,150,0.55),inset_0_1px_0_rgba(255,255,255,0.34),inset_0_-2px_0_rgba(0,0,0,0.22)]",
+  warning:
+    "bg-[linear-gradient(180deg,#fdd663_0%,#fbbf24_60%,#eda90f_100%)] text-[#2B1A00] shadow-[inset_0_0_0_1px_rgba(255,236,179,0.7),inset_0_1px_0_rgba(255,255,255,0.6),inset_0_-2px_0_rgba(0,0,0,0.16)]",
 };
 
 const TONE_DECK: Record<ThreeDButtonTone, string> = {
   primary: "bg-[#1830B8] shadow-[0_8px_22px_rgba(44,76,253,0.42)]",
   secondary: "bg-[#080A12] shadow-[0_8px_18px_rgba(0,0,0,0.45)]",
-  danger: "bg-[#7F1D1D] shadow-[0_8px_16px_rgba(185,28,28,0.28)]",
-  neutral: "bg-black shadow-[0_10px_18px_rgba(0,0,0,0.35)]",
+  danger: "bg-[#7F1D1D] shadow-[0_8px_22px_rgba(220,38,38,0.38)]",
+  warning: "bg-[#8A5A06] shadow-[0_8px_20px_rgba(245,158,11,0.28)]",
 };
 
 export function ThreeDButton({
   className,
   children = "Continue",
-  tone = "neutral",
+  tone = "primary",
   faceClassName,
   deckClassName,
   type = "button",
   ...props
 }: ThreeDButtonProps) {
+  const Root = props.href ? MotionLink : motion.button;
   return (
-    <motion.button
-      type={type}
+    <Root
+      type={props.href ? undefined : type}
       initial="rest"
       whileHover="hover"
       whileTap="tap"
@@ -120,7 +128,7 @@ export function ThreeDButton({
           {children}
         </motion.span>
       </motion.span>
-    </motion.button>
+    </Root>
   );
 }
 

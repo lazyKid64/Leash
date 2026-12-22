@@ -133,9 +133,9 @@ function NewTask({ vault }: { vault: Address }) {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="New task" sub="Give your agent a budget for one job. When the job ends, the rest is locked again.">
-        <button type="button" onClick={() => setF(TEMPLATE)} className="cursor-pointer rounded-md border border-white/15 bg-[#0B0C10] px-3.5 py-2 font-mono text-[12px] font-medium text-[#9FC7FF] transition-colors hover:border-[#2C4CFD] hover:text-white">
+        <Secondary onClick={() => setF(TEMPLATE)}>
           Template: Trip research
-        </button>
+        </Secondary>
       </PageHeader>
       <section className="flex min-w-0 flex-col gap-6 rounded-xl border border-white/10 bg-[#0B0C10] p-8 text-white">
         {proposed && (
@@ -192,9 +192,9 @@ function NewTask({ vault }: { vault: Address }) {
               placeholder="https://seller.example/api/paid-route"
               className={`${field} min-w-0 flex-1`}
             />
-            <button type="button" onClick={() => { void addSeller(url); setUrl(""); }} disabled={!url} className="cursor-pointer rounded-lg border border-white/15 bg-[#121521] px-3.5 py-2.5 text-sm font-medium text-white transition-colors hover:border-[#2C4CFD] disabled:opacity-50">
+            <Secondary onClick={() => { void addSeller(url); setUrl(""); }} disabled={!url}>
               + Add seller
-            </button>
+            </Secondary>
           </div>
           {sellers.length > 0 && (
             <div className="flex flex-col gap-2.5">

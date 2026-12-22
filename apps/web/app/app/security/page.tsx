@@ -1,6 +1,6 @@
 import { deployments } from "shared";
 import { securityResults, type SecurityResults } from "@/lib/security";
-import { PageHeader } from "@/components/ui/bits";
+import { PageHeader, Primary, Secondary } from "@/components/ui/bits";
 
 const REPO = "https://github.com/lazyKid64/Leash";
 
@@ -83,9 +83,9 @@ export default function SecurityPage() {
   return (
     <>
       <PageHeader title="Security" sub="Proof, not promises. Every claim here is checked by tests or onchain.">
-        <a href="/app/playground" className="rounded-lg border border-white/15 bg-[#121521] px-4 py-2.5 text-sm font-medium !text-white hover:border-[#2C4CFD]">Attack vs Defend ↗</a>
-        <a href={REPO} target="_blank" rel="noreferrer" className="rounded-lg border border-white/15 bg-[#121521] px-4 py-2.5 text-sm font-medium !text-white hover:border-[#2C4CFD]">Source on GitHub ↗</a>
-        <a href={scan(d.factory)} target="_blank" rel="noreferrer" className="rounded-lg bg-[#2C4CFD] px-4 py-2.5 text-sm font-medium !text-white hover:bg-[#3d5dfe]">Contracts on Basescan ↗</a>
+        <Secondary href="/app/playground">Attack vs Defend ↗</Secondary>
+        <Secondary href={REPO} target="_blank" rel="noreferrer">Source on GitHub ↗</Secondary>
+        <Primary href={scan(d.factory)} target="_blank" rel="noreferrer">Contracts on Basescan ↗</Primary>
       </PageHeader>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-3.5">

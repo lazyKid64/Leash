@@ -3,7 +3,7 @@ import { Fragment, useEffect, useState } from "react";
 import { Pause, X } from "lucide-react";
 import { isAddress, zeroAddress, type Address } from "viem";
 import { ChangeKey, leashVaultAbi } from "shared";
-import { Card, ErrorText, NeedVault, PageHeader, Primary, Secondary } from "@/components/ui/bits";
+import { Card, Danger, ErrorText, NeedVault, PageHeader, Primary, Secondary, Warning } from "@/components/ui/bits";
 import { short } from "@/lib/chain";
 import { usePendingChanges, useTasks, useVaultRow, type ChangeRow, type TaskRow } from "@/lib/indexer";
 import { fmt, toUnits } from "@/lib/money";
@@ -121,13 +121,12 @@ function Rules({ vault }: { vault: Address }) {
             </div>
             <div className="flex items-center gap-2.5">
               <span className="text-[20px] font-medium tracking-[-0.02em]">{!guards ? "…" : guards.perTaskSellerIsolation ? "On" : "Off"}</span>
-              <button type="button" disabled={!guards || tx.pending}
+              <Secondary small className="whitespace-nowrap" disabled={!guards || tx.pending}
                 onClick={() => guards?.perTaskSellerIsolation
                   ? call("proposeChange", [ChangeKey.PER_TASK_SELLER_ISOLATION, 0n])
-                  : call("enablePerTaskSellerIsolation")}
-                className="cursor-pointer whitespace-nowrap rounded-lg border border-white/15 bg-[#121521] px-2.5 py-1.5 text-xs font-medium text-[#9FC7FF] hover:border-[#2C4CFD] hover:text-white">
+                  : call("enablePerTaskSellerIsolation")}>
                 {guards?.perTaskSellerIsolation ? "Turn off" : "Turn on"}
-              </button>
+              </Secondary>
             </div>
           </div>
         </Card>
@@ -255,7 +254,7 @@ function LimitRow({ name, note, value, unit, onSave, busy }: { name: string; not
       ) : (
         <div className="flex items-center gap-2.5">
           <span className="text-[20px] font-medium tracking-[-0.02em] tabular-nums">{value}</span>
-          <button type="button" onClick={() => setEditing(true)} className="cursor-pointer rounded-lg border border-white/15 bg-[#121521] px-2.5 py-1.5 text-xs font-medium text-[#9FC7FF] hover:border-[#2C4CFD] hover:text-white">Edit</button>
+          <Secondary small onClick={() => setEditing(true)}>Edit</Secondary>
         </div>
       )}
     </div>
@@ -285,7 +284,7 @@ function PendingChange({ change, now, busy, onCancel, onExecute }: { change: Cha
         </span>
       </div>
       {due && <Primary onClick={onExecute} disabled={busy}>Execute</Primary>}
-      <button type="button" onClick={onCancel} disabled={busy} className="cursor-pointer rounded-lg border border-[#FBBF24]/40 bg-[#0B0C10] px-3.5 py-2 text-[13px] font-medium text-[#FBBF24]">Cancel change</button>
+      <Warning onClick={onCancel} disabled={busy}>Cancel change</Warning>
     </div>
   );
 }
@@ -354,7 +353,7 @@ function Agents({ agents, busy, onRotate, onAdd }: { agents: Record<string, Addr
               <button type="button" disabled={busy || !isAddress(key)} onClick={() => { onRotate(id, key as Address); setRotating(null); }} className="cursor-pointer text-xs font-semibold text-teal">Save</button>
             </span>
           ) : (
-            <button type="button" onClick={() => { setRotating(id); setKey(""); }} className="cursor-pointer rounded-lg border border-white/15 bg-[#121521] px-2.5 py-1.5 text-xs font-medium text-[#9FC7FF] hover:border-[#2C4CFD] hover:text-white">Rotate</button>
+            <Secondary small onClick={() => { setRotating(id); setKey(""); }}>Rotate</Secondary>
           )}
         </div>
       ))}
@@ -389,9 +388,9 @@ function Withdraw({ free, busy, onWithdraw, onWithdrawAll }: { free: bigint | un
             Withdraw
           </Primary>
         </div>
-        <button type="button" disabled={busy} onClick={onWithdrawAll} className="cursor-pointer self-start rounded-lg border border-[#EF4444]/45 bg-[#EF4444]/10 px-3.5 py-2 text-[13px] font-medium text-[#FF8A65] transition-colors hover:bg-[#EF4444]/20">
+        <Danger className="self-start" disabled={busy} onClick={onWithdrawAll}>
           Withdraw all and freeze
-        </button>
+        </Danger>
         <ErrorText error={problem} />
       </div>
     </section>
