@@ -959,6 +959,8 @@ contract LeashVault is ILeashVault, Ownable2StepUpgradeable, ReentrancyGuard {
         seenSeller[seller] = true;
         _seenTaskSeller[taskId][seller] = true;
         uint256 current = block.timestamp / HOUR_BUCKET;
+        // The timestamp only picks a storage slot here; nothing depends on it being random.
+        // slither-disable-next-line weak-prng
         HourBucket storage b = _hourBuckets[current % HOUR_BUCKETS];
         if (b.index != current) {
             b.index = SafeCast.toUint64(current);

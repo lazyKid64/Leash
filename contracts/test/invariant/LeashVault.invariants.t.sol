@@ -30,7 +30,11 @@ contract LeashVaultInvariants is StdInvariant, BaseTest {
         for (uint256 i; i < 3; ++i) {
             handler.authorize(1, i, 0.1e6, 1, 0, 300);
             handler.authorizeAfterApproval(i);
+            // Settled, so refunds have something to act on from the first call.
+            handler.collect(i);
+            handler.settle(i);
         }
+        handler.setHourlyApprovalCap(2e6);
         require(handler.paymentCount() == 3, "seeding failed");
     }
 

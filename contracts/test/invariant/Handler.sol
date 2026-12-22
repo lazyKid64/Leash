@@ -569,7 +569,7 @@ contract Handler is Test {
         else if (key == ILeashVault.ChangeKey.DEFAULT_MAX_PER_MINUTE) value = bound(value, 0, 30);
         else if (key == ILeashVault.ChangeKey.UNBLOCK_SELLER) value = uint256(uint160(sellers[value % 4]));
         else if (key == ILeashVault.ChangeKey.ADD_AGENT) value = uint256(uint160(makeAddr(string(abi.encode("agent", value % 3)))));
-        else if (key == ILeashVault.ChangeKey.HOURLY_APPROVAL_CAP) value = bound(value, 0, 20e6);
+        else if (key == ILeashVault.ChangeKey.HOURLY_APPROVAL_CAP) value = bound(value, 0, 4e6);
         else value = value % 4;
         vm.prank(owner);
         vault.proposeChange(key, value);
@@ -578,7 +578,7 @@ contract Handler is Test {
 
     function setHourlyApprovalCap(uint256 cap) external noLoosening {
         vm.prank(owner);
-        try vault.setHourlyApprovalCap(bound(cap, 1e6, 15e6)) {
+        try vault.setHourlyApprovalCap(bound(cap, 0.5e6, 3e6)) {
             calls["setHourlyApprovalCap"]++;
         } catch {}
     }

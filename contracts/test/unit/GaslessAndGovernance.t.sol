@@ -304,6 +304,42 @@ contract GaslessAndGovernanceTest is BaseTest {
         assertEq(code, 8);
     }
 
+    /// @dev Random payments over a few hours, checked against a plain sum of the last 60 minutes. A payment may be
+    ///      stopped a little early (10-minute buckets), never let through late, and never stopped without cause.
+    function testFuzz_hourlyApprovalCap_matchesRollingSum(uint256 seed) public {
+        uint256 cap = 2_500_000;
+        vm.prank(owner);
+        vault.setHourlyApprovalCap(cap);
+        ILeashVault.TaskParams memory params = _params();
+        params.expiry = uint64(block.timestamp + 1 days);
+        uint256 longTask = _createTask(params);
+        uint256[16] memory paidAt;
+        uint256[16] memory paid;
+        uint256 t = vm.getBlockTimestamp() + 71 minutes; // setUp's payment has aged out
+        for (uint256 i; i < 16; ++i) {
+            seed = uint256(keccak256(abi.encode(seed)));
+            t += seed % 25 minutes;
+            uint256 amount = 100_000 + (seed >> 128) % 900_001;
+            vm.warp(t);
+            uint256 hour = amount;
+            uint256 seventyMinutes = amount;
+            for (uint256 j; j < i; ++j) {
+                if (paidAt[j] + 1 hours >= t) hour += paid[j];
+                if (paidAt[j] + 70 minutes >= t) seventyMinutes += paid[j];
+            }
+            vm.prank(signerAgent);
+            (ILeashVault.Outcome outcome,,,) =
+                vault.authorize(longTask, sellerA, amount, keccak256(bytes(ORIGIN_A)), RESOURCE, t + 300);
+            if (outcome == ILeashVault.Outcome.Authorized) {
+                assertLe(hour, cap);
+                (paidAt[i], paid[i]) = (t, amount);
+            } else {
+                assertEq(uint8(outcome), uint8(ILeashVault.Outcome.NeedsApproval));
+                assertGt(seventyMinutes, cap);
+            }
+        }
+    }
+
     function test_optionalGuards_tightenInstantlyLoosenAfterDelay() public {
         vm.startPrank(owner);
         vm.expectRevert(ILeashVault.LoosensRule.selector);
