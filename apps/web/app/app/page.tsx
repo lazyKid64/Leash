@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { Bot } from "lucide-react";
 import { isAddress, type Address } from "viem";
 import { useConnection } from "wagmi";
 import { leashVaultAbi, leashVaultFactoryAbi, usdcAbi } from "shared";
@@ -119,19 +120,20 @@ function WelcomeHero({ onNavigate }: { onNavigate: (href: string) => void }) {
 
           {/* Single-row CTAs matching app-wide Primary & Secondary 3D buttons */}
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Primary onClick={() => onNavigate("/app/playground")}>
-              ⚔ Attack vs Defend
+            <Primary onClick={() => onNavigate("/app/agent")}>
+              <Bot aria-hidden="true" className="size-[18px]" strokeWidth={2} />
+              Talk to your agent
             </Primary>
 
-            <Secondary onClick={() => onNavigate("/app/live")}>
-              Live view →
+            <Secondary onClick={() => onNavigate("/app/playground")}>
+              ⚔ Attack vs Defend
             </Secondary>
 
             <Link
               href="/docs/guides/sdk"
               className="px-2 py-2 font-mono text-xs uppercase tracking-[0.12em] !text-[#9FC7FF] underline-offset-4 hover:underline hover:!text-white"
             >
-              leash-vault-sdk ↗
+              SDK ↗
             </Link>
           </div>
         </div>
