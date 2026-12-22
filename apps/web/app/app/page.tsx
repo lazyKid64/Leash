@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { isAddress, type Address } from "viem";
@@ -8,7 +8,7 @@ import { leashVaultAbi, leashVaultFactoryAbi, usdcAbi } from "shared";
 import { Card, ErrorText, PageHeader, Primary, Secondary } from "@/components/ui/bits";
 import WebhookRelay from "@/components/ui/webhook-relay";
 import { factoryAddress, usdcAddress } from "@/lib/chain";
-import { fmt, toUnits } from "@/lib/money";
+import { toUnits } from "@/lib/money";
 import { useTx } from "@/lib/tx";
 import { useMyVault, useVaultBalance } from "@/lib/vault";
 
@@ -20,14 +20,19 @@ export default function Onboarding() {
   const { vault, loading } = useMyVault();
   const balance = useVaultBalance(vault);
 
+  // The first deposit, made on this page, leads on to the live view. A vault that already has money stays here.
+  const wasEmpty = useRef(false);
   useEffect(() => {
-    if (vault && balance.data !== undefined && balance.data > 0n) router.replace("/app/live");
+    if (!vault || balance.data === undefined) return;
+    if (balance.data === 0n) wasEmpty.current = true;
+    else if (wasEmpty.current) router.replace("/app/live");
   }, [vault, balance.data, router]);
+  const funded = !!vault && balance.data !== undefined && balance.data > 0n;
 
   return (
     <>
-      {!isConnected && <WelcomeHero onNavigate={(href) => router.push(href)} />}
-      {isConnected && (
+      {(!isConnected || funded) && <WelcomeHero onNavigate={(href) => router.push(href)} />}
+      {isConnected && !funded && (
         <>
           <PageHeader title="Welcome to Leash" sub="Give your AI agent a budget, not your wallet." />
           {loading && <span className="text-sm text-sub">Looking for your vault…</span>}
@@ -38,9 +43,6 @@ export default function Onboarding() {
             </div>
           )}
           {vault && balance.data === 0n && <Deposit vault={vault} />}
-          {vault && balance.data !== undefined && balance.data > 0n && (
-            <span className="text-sm text-sub">Vault funded with {fmt(balance.data)}. Opening the live view…</span>
-          )}
         </>
       )}
     </>
