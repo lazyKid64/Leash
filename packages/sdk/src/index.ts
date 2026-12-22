@@ -1,7 +1,6 @@
 import {
   createPublicClient,
   createWalletClient,
-  encodeAbiParameters,
   getAddress,
   http,
   isAddress,
@@ -29,6 +28,7 @@ import {
   blockReason,
   deployments,
   escalationReasons,
+  isBlockedHost,
   leashVaultAbi,
   Outcome,
   type AuthorizeResult,
@@ -52,7 +52,8 @@ export interface LeashSdkConfig {
   indexerUrl?: string;
   relayerUrl?: string;
   relayerApiKey?: string;
-  sessionAddress?: Address;
+  /** Lets the agent call sellers on localhost and private addresses. Local development only. */
+  allowLocal?: boolean;
 }
 
 export interface LeashFetchArgs {
@@ -62,7 +63,6 @@ export interface LeashFetchArgs {
   body?: string;
   intent?: string;
   taskId?: number;
-  sessionAddress?: Address;
   waitForApproval?: boolean;
   waitTimeoutSeconds?: number;
 }
@@ -75,6 +75,7 @@ const EIP712_TYPES = {
     { name: "originHash", type: "bytes32" },
     { name: "resourceHash", type: "bytes32" },
     { name: "validBefore", type: "uint256" },
+    { name: "intent", type: "string" },
     { name: "nonce", type: "uint256" },
     { name: "deadline", type: "uint256" },
   ],
@@ -92,6 +93,7 @@ const EIP712_TYPES = {
     { name: "resourceHash", type: "bytes32" },
     { name: "validBefore", type: "uint256" },
     { name: "terms", type: "EscrowTerms" },
+    { name: "intent", type: "string" },
     { name: "nonce", type: "uint256" },
     { name: "deadline", type: "uint256" },
   ],
@@ -100,16 +102,6 @@ const EIP712_TYPES = {
     { name: "evidenceHash", type: "bytes32" },
     { name: "nonce", type: "uint256" },
     { name: "deadline", type: "uint256" },
-  ],
-} as const;
-
-const SESSION_VOUCHER_TYPES = {
-  SessionVoucher: [
-    { name: "session", type: "address" },
-    { name: "seller", type: "address" },
-    { name: "amount", type: "uint256" },
-    { name: "validBefore", type: "uint256" },
-    { name: "nonce", type: "bytes32" },
   ],
 } as const;
 
@@ -165,7 +157,7 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
   async function sellerKyt(seller: Address) {
     if (!rawConfig.indexerUrl) return null;
     try {
-      const res = await fetch(new URL(`/kyt/seller?seller=${seller}`, rawConfig.indexerUrl), {
+      const res = await fetch(new URL(`/kyt/seller?seller=${seller}&vault=${rawConfig.vault}`, rawConfig.indexerUrl), {
         signal: AbortSignal.timeout(2_500),
       });
       if (!res.ok) return null;
@@ -179,36 +171,6 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
     } catch {
       return null;
     }
-  }
-
-  async function signSessionVoucher(
-    sessionAddr: Address,
-    seller: Address,
-    amount: bigint,
-    validBefore: bigint,
-    nonce: Hex,
-  ): Promise<Hex> {
-    const agentSig = await account.signTypedData({
-      domain: {
-        name: "LeashSession",
-        version: "1",
-        chainId: baseSepolia.id,
-        verifyingContract: sessionAddr,
-      },
-      types: SESSION_VOUCHER_TYPES,
-      primaryType: "SessionVoucher",
-      message: { session: sessionAddr, seller, amount, validBefore, nonce },
-    });
-    return encodeAbiParameters(
-      [
-        { type: "address" },
-        { type: "uint256" },
-        { type: "uint256" },
-        { type: "bytes32" },
-        { type: "bytes" },
-      ],
-      [seller, amount, validBefore, nonce, agentSig],
-    );
   }
 
   function eip712Domain() {
@@ -279,6 +241,7 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
         ]);
         const domain = eip712Domain();
         const deadline = block.timestamp + 120n;
+        const intent = args.intent ?? "";
         if (args.terms) {
           const signature = await account.signTypedData({
             domain,
@@ -292,6 +255,7 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
               resourceHash: args.resourceHash,
               validBefore: args.validBefore,
               terms: args.terms,
+              intent,
               nonce,
               deadline,
             },
@@ -307,6 +271,7 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
               validBefore: args.validBefore,
             },
             terms: args.terms,
+            intent,
             deadline,
             signature,
           });
@@ -323,6 +288,7 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
             originHash: args.originHash,
             resourceHash: args.resourceHash,
             validBefore: args.validBefore,
+            intent,
             nonce,
             deadline,
           },
@@ -337,6 +303,7 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
             resourceHash: args.resourceHash,
             validBefore: args.validBefore,
           },
+          intent,
           deadline,
           signature,
         });
@@ -355,8 +322,19 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
       if (args.terms) {
         const { request } = await publicClient.simulateContract({
           ...vault,
-          functionName: "authorizeEscrow",
-          args: [...params, args.terms],
+          functionName: "authorizeEscrowWithIntent",
+          args: [
+            {
+              taskId: args.taskId,
+              seller: args.seller,
+              amount: args.amount,
+              originHash: args.originHash,
+              resourceHash: args.resourceHash,
+              validBefore: args.validBefore,
+            },
+            args.terms,
+            args.intent ?? "",
+          ],
           account,
         });
         txHash = await walletClient.writeContract(request);
@@ -406,7 +384,7 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
     } catch {
       return { status: "refused", reason: "Not a valid URL." };
     }
-    if (isBlockedHost(url.hostname)) return { status: "refused", reason: `Host ${url.hostname} is blocked by SSRF policy.` };
+    if (isBlockedHost(url.hostname, rawConfig.allowLocal)) return { status: "refused", reason: `Host ${url.hostname} is blocked by SSRF policy.` };
     const method = (args.method ?? "GET").toUpperCase();
     const taskId = args.taskId !== undefined ? BigInt(args.taskId) : defaultTaskId;
     const allowed = (await allowedSellers(taskId)).filter((s) => s.origin === url.origin);
@@ -419,7 +397,7 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
     if (first.status >= 300 && first.status < 400) {
       return { status: "refused", reason: `Seller attempted an HTTP ${first.status} redirect, which is blocked.` };
     }
-    if (first.status !== 402) return sellerResponse(first);
+    if (first.status !== 402) return sellerResponse(first, await first.text());
 
     const header = first.headers.get("PAYMENT-REQUIRED");
     if (!header) return { status: "error", reason: "402 without x402 payment requirements." };
@@ -441,53 +419,12 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
     const seller = getAddress(accepted.payTo);
     const kyt = await sellerKyt(seller);
     if (kyt && kyt.riskLevel === "high") {
-      return { status: "kyt_blocked", seller, kyt, reason: `High KYT risk (${kyt.riskScore}/100).` };
+      return { status: "kyt_blocked", seller, kyt, reason: `High seller risk (${kyt.riskScore}/100) from this vault's own disputes and blocks.` };
     }
 
     const amount = BigInt(accepted.amount);
     let validBefore = block.timestamp + min(BigInt(accepted.maxTimeoutSeconds), MAX_VALIDITY);
     if (terms) validBefore = min(validBefore, BigInt(terms.authorizationExpiry));
-    const sessionAddr = args.sessionAddress ?? rawConfig.sessionAddress;
-
-    // Fast path: sub-second offchain voucher via isolated LeashSession when exact scheme & within threshold.
-    if (sessionAddr && !terms) {
-      const task = await publicClient.readContract({ ...vault, functionName: "tasks", args: [taskId] });
-      const approvalThreshold = task[5];
-      if (amount <= approvalThreshold) {
-        const nonce = keccak256(toBytes(`${sessionAddr}:${Date.now()}:${Math.random()}`));
-        const signature = await signSessionVoucher(sessionAddr, seller, amount, validBefore, nonce);
-        const payment = encodePaymentSignatureHeader({
-          x402Version: 2,
-          resource: required.resource,
-          accepted,
-          payload: {
-            authorization: {
-              from: sessionAddr,
-              to: seller,
-              value: amount.toString(),
-              validAfter: "0",
-              validBefore: validBefore.toString(),
-              nonce,
-            },
-            signature,
-          },
-        });
-        const paid = await fetch(url, {
-          ...init,
-          headers: { ...args.headers, "PAYMENT-SIGNATURE": payment },
-          redirect: "manual",
-        });
-        if (paid.status >= 300 && paid.status < 400) {
-          return {
-            status: "seller_error",
-            reason: `Seller returned an unexpected HTTP ${paid.status} redirect after payment.`,
-          };
-        }
-        const resp = await sellerResponse(paid);
-        return { ...resp, scheme: "session-exact", sessionAddress: sessionAddr, intent: args.intent };
-      }
-    }
-
     const resourceHash = keccak256(toBytes(args.body ? `${method} ${url.href} ${args.body}` : `${method} ${url.href}`));
     let result = await authorizeOnchain({
       taskId,
@@ -515,6 +452,8 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
           intent: args.intent,
           terms,
         });
+      } else if (st === "Rejected" || st === "Expired") {
+        return { status: st.toLowerCase(), requestId: result.requestId, reason: `Owner approval ${st.toLowerCase()}.` };
       }
     }
     if (result.outcome === Outcome.Blocked) {
@@ -559,6 +498,8 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
               },
               signature: "0x01",
               salt: toHex(info.salt, { size: 32 }),
+              // With a receiver authorizer, x402 binds the salt to saltNonce = paymentId.
+              ...(isAddressEqual(terms.receiverAuthorizer, zeroAddress) ? {} : { saltNonce: result.paymentId }),
             };
           })()
         : {
@@ -585,13 +526,15 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
         reason: `Seller returned an unexpected HTTP ${paid.status} redirect after payment.`,
       };
     }
-    const resp = await sellerResponse(paid);
-    const bodyText = typeof resp.body === "string" ? resp.body : "";
+    // Checked and hashed in full; only the copy handed to the agent is shortened.
+    const bodyText = await paid.text();
+    const resp = sellerResponse(paid, bodyText);
     const responseHash = keccak256(toBytes(bodyText));
     const deliveryFailure = verifyDelivery(paid, bodyText);
     let autoDisputed = false;
     let disputeTx: Hex | undefined;
-    if (deliveryFailure) {
+    // Still 402 means the seller never accepted the payment, so there is nothing to dispute: it expires unused.
+    if (deliveryFailure && paid.status !== 402) {
       try {
         disputeTx = await flagDispute(result.paymentId, deliveryFailure);
         autoDisputed = true;
@@ -694,7 +637,6 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
     budget,
     waitForApproval,
     flagDispute,
-    signSessionVoucher,
     allowedSellers,
     sellerKyt,
   };
@@ -800,8 +742,7 @@ function parseEscrowTerms(extra: Record<string, unknown> | undefined, escrow: Ad
   };
 }
 
-async function sellerResponse(res: Response): Promise<Record<string, unknown>> {
-  const text = await res.text();
+function sellerResponse(res: Response, text: string): Record<string, unknown> {
   return {
     status: res.ok ? "ok" : "seller_error",
     httpStatus: res.status,
@@ -831,27 +772,6 @@ function verifyDelivery(res: Response, bodyText: string): string | null {
     }
   }
   return null;
-}
-
-function isBlockedHost(hostname: string): boolean {
-  const h = hostname.toLowerCase();
-  const bare = h.startsWith("[") && h.endsWith("]") ? h.slice(1, -1) : h;
-  if (
-    bare === "metadata.google.internal" ||
-    bare.startsWith("169.254.") ||
-    bare === "::1" ||
-    bare === "0.0.0.0" ||
-    bare.startsWith("fe80:") ||
-    bare.startsWith("::ffff:")
-  ) {
-    return true;
-  }
-  if (process.env.NODE_ENV === "production") {
-    if (bare === "localhost" || bare.startsWith("127.") || bare.startsWith("10.") || bare.startsWith("192.168.")) return true;
-    if (/^172\.(1[6-9]|2\d|3[01])\./.test(bare)) return true;
-    if (bare.startsWith("fc") || bare.startsWith("fd")) return true;
-  }
-  return false;
 }
 
 function min(a: bigint, b: bigint): bigint {

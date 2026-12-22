@@ -1,7 +1,7 @@
 // Seller probe: fetches a seller URL unpaid and reads its x402 v2 requirements (payTo and price).
 import { NextResponse, type NextRequest } from "next/server";
 import { decodePaymentRequiredHeader } from "@x402/core/http";
-import { deployments } from "shared";
+import { deployments, isBlockedHost } from "shared";
 
 const NETWORK = "eip155:84532";
 
@@ -14,24 +14,7 @@ export async function GET(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Give a full http(s) URL." }, { status: 400 });
   }
-  const h = url.hostname.toLowerCase();
-  const bare = h.startsWith("[") && h.endsWith("]") ? h.slice(1, -1) : h;
-  const isPrivate =
-    bare === "metadata.google.internal" ||
-    bare.startsWith("169.254.") ||
-    bare === "::1" ||
-    bare === "0.0.0.0" ||
-    bare.startsWith("fe80:") ||
-    bare.startsWith("::ffff:") ||
-    (process.env.NODE_ENV === "production" &&
-      (bare === "localhost" ||
-        bare.startsWith("127.") ||
-        bare.startsWith("10.") ||
-        bare.startsWith("192.168.") ||
-        /^172\.(1[6-9]|2\d|3[01])\./.test(bare) ||
-        bare.startsWith("fc") ||
-        bare.startsWith("fd")));
-  if (isPrivate) {
+  if (isBlockedHost(url.hostname, process.env.NODE_ENV !== "production")) {
     return NextResponse.json({ error: "Host is blocked by SSRF policy." }, { status: 403 });
   }
 
@@ -54,12 +37,15 @@ export async function GET(req: NextRequest) {
       (a) => a.scheme === "exact" && a.network === NETWORK && a.asset.toLowerCase() === usdc,
     );
     if (!option) return NextResponse.json({ error: "No exact USDC payment on Base Sepolia offered." }, { status: 422 });
-    let confirmedDisputes = 0;
     let kyt: { confirmedDisputes: number; autoBlocks: number; vaultBlocks: number; riskScore: number; riskLevel: string } | null = null;
     const indexer = process.env.LEASH_INDEXER_URL || process.env.NEXT_PUBLIC_INDEXER_URL;
     if (indexer) {
       try {
-        const dRes = await fetch(new URL(`/kyt/seller?seller=${option.payTo}`, indexer), {
+        const kytUrl = new URL("/kyt/seller", indexer);
+        kytUrl.searchParams.set("seller", option.payTo);
+        const vault = req.nextUrl.searchParams.get("vault");
+        if (vault) kytUrl.searchParams.set("vault", vault);
+        const dRes = await fetch(kytUrl, {
           signal: AbortSignal.timeout(2_000),
           cache: "no-store",
         });
@@ -71,7 +57,6 @@ export async function GET(req: NextRequest) {
             riskScore: number;
             riskLevel: string;
           };
-          confirmedDisputes = kyt.confirmedDisputes ?? 0;
         }
       } catch {
         // Indexer is optional during probing.
@@ -82,7 +67,6 @@ export async function GET(req: NextRequest) {
       payTo: option.payTo,
       amount: option.amount,
       description: required.resource?.description ?? null,
-      confirmedDisputes,
       kyt,
     });
   } catch {

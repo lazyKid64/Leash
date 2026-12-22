@@ -3,8 +3,8 @@ import http from "node:http";
 import { describe, it } from "node:test";
 import { encodePaymentRequiredHeader } from "@x402/core/http";
 import { keccak256, toBytes } from "viem";
-import { deployments, Outcome } from "shared";
-import { isBlockedHost, leashFetch, leashSimulate, verifyDelivery } from "../dist/fetch.js";
+import { deployments, isBlockedHost, Outcome, sellerRisk } from "shared";
+import { leashFetch, leashSimulate, verifyDelivery } from "../dist/fetch.js";
 
 const SELLER = "0x1111111111111111111111111111111111111111";
 const VAULT = "0x2222222222222222222222222222222222222222";
@@ -40,6 +40,7 @@ async function startServer(handler) {
 
 function mockChain(origin, overrides = {}) {
   return {
+    allowLocal: true, // the test sellers run on 127.0.0.1
     vault: { address: VAULT },
     deployment: deployments.baseSepolia,
     publicClient: {
@@ -82,17 +83,16 @@ describe("MCP offchain security guards", () => {
     assert.equal(isBlockedHost("[::ffff:127.0.0.1]"), true);
   });
 
-  it("3. blocks RFC-1918 IPv4, loopback range, and IPv6 ULA when NODE_ENV=production", () => {
-    const prev = process.env.NODE_ENV;
-    process.env.NODE_ENV = "production";
-    try {
-      for (const host of ["localhost", "127.0.0.2", "10.0.0.1", "192.168.1.5", "172.16.0.1", "[fc00::1]", "[fd12::1]"]) {
-        assert.equal(isBlockedHost(host), true, `expected ${host} to be blocked in production`);
-      }
-      assert.equal(isBlockedHost("api.example.com"), false);
-    } finally {
-      if (prev === undefined) delete process.env.NODE_ENV;
-      else process.env.NODE_ENV = prev;
+  it("3. blocks loopback and private ranges unless local sellers are allowed, and never by name prefix", () => {
+    for (const host of ["localhost", "localhost.", "x.localhost", "127.0.0.2", "10.0.0.1", "192.168.1.5", "172.16.0.1", "100.64.0.1", "[fc00::1]", "[fd12::1]"]) {
+      assert.equal(isBlockedHost(host), true, `expected ${host} to be blocked`);
+      assert.equal(isBlockedHost(host, true), false, `expected ${host} to be allowed locally`);
+    }
+    for (const host of ["fcbarcelona.com", "fda.gov", "fd-data.example", "10.example.com", "127.example.com", "172.32.0.1"]) {
+      assert.equal(isBlockedHost(host), false, `expected ${host} to be allowed`);
+    }
+    for (const host of ["169.254.169.254", "metadata.google.internal.", "[::ffff:7f00:1]", "0.0.0.0"]) {
+      assert.equal(isBlockedHost(host, true), true, `expected ${host} to be blocked even locally`);
     }
   });
 
@@ -273,5 +273,54 @@ describe("MCP offchain security guards", () => {
     } finally {
       await srv.close();
     }
+  });
+
+  /** A seller that takes any payment and answers with `status` and `body`. */
+  const paidServer = (status, body) =>
+    startServer((req, res) => {
+      if (!req.headers["payment-signature"]) {
+        res.writeHead(402, { "PAYMENT-REQUIRED": make402Header(`http://${req.headers.host}`) });
+        res.end();
+        return;
+      }
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end(body);
+    });
+
+  it("11. a large valid JSON response is shortened for the agent but never disputed", async () => {
+    const body = JSON.stringify({ rows: "x".repeat(150_000) });
+    const srv = await paidServer(200, body);
+    try {
+      const chain = mockChain(srv.origin, {
+        flagDispute: async () => assert.fail("must not dispute a valid response"),
+      });
+      const result = await leashFetch(chain, { url: `${srv.origin}/paid` });
+      assert.equal(result.status, "ok");
+      assert.equal(result.deliveryVerified, true);
+      assert.equal(result.autoDisputed, undefined);
+      assert.match(String(result.body), /truncated\]$/);
+      assert.equal(result.responseHash, keccak256(toBytes(body)));
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it("12. a payment the seller never accepted (still 402) is not disputed", async () => {
+    const srv = await paidServer(402, "{}");
+    try {
+      const chain = mockChain(srv.origin, { flagDispute: async () => assert.fail("must not dispute an unused payment") });
+      const result = await leashFetch(chain, { url: `${srv.origin}/paid` });
+      assert.equal(result.status, "seller_error");
+      assert.equal(result.deliveryVerified, false);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it("13. strangers' vaults can warn about a seller but never block it", () => {
+    const none = { confirmedDisputes: 0, autoBlocks: 0, vaultBlocks: 0 };
+    assert.equal(sellerRisk(none, none).riskLevel, "clean");
+    assert.equal(sellerRisk(none, { confirmedDisputes: 50, autoBlocks: 50, vaultBlocks: 50 }).riskLevel, "caution");
+    assert.equal(sellerRisk({ ...none, confirmedDisputes: 2 }, { ...none, confirmedDisputes: 2 }).riskLevel, "high");
   });
 });

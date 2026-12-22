@@ -32,6 +32,7 @@ const EIP712_TYPES = {
     { name: "originHash", type: "bytes32" },
     { name: "resourceHash", type: "bytes32" },
     { name: "validBefore", type: "uint256" },
+    { name: "intent", type: "string" },
     { name: "nonce", type: "uint256" },
     { name: "deadline", type: "uint256" },
   ],
@@ -49,6 +50,7 @@ const EIP712_TYPES = {
     { name: "resourceHash", type: "bytes32" },
     { name: "validBefore", type: "uint256" },
     { name: "terms", type: "EscrowTerms" },
+    { name: "intent", type: "string" },
     { name: "nonce", type: "uint256" },
     { name: "deadline", type: "uint256" },
   ],
@@ -181,6 +183,7 @@ export function createChain(config: Config) {
           publicClient.getBlock(),
         ]);
         const deadline = block.timestamp + 120n;
+        const intent = args.intent ?? "";
         if (args.terms) {
           const signature = await account.signTypedData({
             domain,
@@ -194,6 +197,7 @@ export function createChain(config: Config) {
               resourceHash: args.resourceHash,
               validBefore: args.validBefore,
               terms: args.terms,
+              intent,
               nonce,
               deadline,
             },
@@ -209,6 +213,7 @@ export function createChain(config: Config) {
               validBefore: args.validBefore,
             },
             terms: args.terms,
+            intent,
             deadline,
             signature,
           });
@@ -225,6 +230,7 @@ export function createChain(config: Config) {
             originHash: args.originHash,
             resourceHash: args.resourceHash,
             validBefore: args.validBefore,
+            intent,
             nonce,
             deadline,
           },
@@ -239,6 +245,7 @@ export function createChain(config: Config) {
             resourceHash: args.resourceHash,
             validBefore: args.validBefore,
           },
+          intent,
           deadline,
           signature,
         });
@@ -258,8 +265,19 @@ export function createChain(config: Config) {
       if (args.terms) {
         const { request } = await publicClient.simulateContract({
           ...vault,
-          functionName: "authorizeEscrow",
-          args: [...params, args.terms],
+          functionName: "authorizeEscrowWithIntent",
+          args: [
+            {
+              taskId,
+              seller: args.seller,
+              amount: args.amount,
+              originHash: args.originHash,
+              resourceHash: args.resourceHash,
+              validBefore: args.validBefore,
+            },
+            args.terms,
+            args.intent ?? "",
+          ],
           account,
         });
         txHash = await walletClient.writeContract(request);
@@ -450,7 +468,7 @@ export function createChain(config: Config) {
   } | null> {
     if (!config.indexerUrl) return null;
     try {
-      const res = await fetch(new URL(`/kyt/seller?seller=${seller}`, config.indexerUrl), {
+      const res = await fetch(new URL(`/kyt/seller?seller=${seller}&vault=${config.vault}`, config.indexerUrl), {
         signal: AbortSignal.timeout(2_500),
       });
       if (!res.ok) return null;
@@ -467,6 +485,7 @@ export function createChain(config: Config) {
   }
 
   return {
+    allowLocal: config.allowLocal,
     publicClient,
     vault,
     deployment,

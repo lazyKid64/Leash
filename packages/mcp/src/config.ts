@@ -8,6 +8,8 @@ export interface Config {
   indexerUrl?: string;
   relayerUrl?: string;
   relayerApiKey?: string;
+  /** Lets the agent call sellers on localhost and private addresses. Local development only. */
+  allowLocal: boolean;
 }
 
 /** Reads the server's environment. Exits with a clear message if a required value is missing or malformed. */
@@ -29,6 +31,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     indexerUrl: env.LEASH_INDEXER_URL || undefined,
     relayerUrl: env.LEASH_RELAYER_URL || undefined,
     relayerApiKey: env.LEASH_RELAYER_API_KEY || env.RELAYER_API_KEY || undefined,
+    allowLocal: env.LEASH_ALLOW_LOCAL === "1",
   };
 }
 

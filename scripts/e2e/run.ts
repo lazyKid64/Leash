@@ -19,7 +19,8 @@ if (missing.length) {
   process.exit(1);
 }
 
-const env: Record<string, string> = { LEASH_INDEXER_URL: INDEXER };
+// The test sellers run on localhost.
+const env: Record<string, string> = { LEASH_INDEXER_URL: INDEXER, LEASH_ALLOW_LOCAL: "1" };
 for (const k of required) env[k] = process.env[k]!;
 if (process.env.PATH) env.PATH = process.env.PATH;
 if (process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;

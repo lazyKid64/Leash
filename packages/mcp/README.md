@@ -6,7 +6,10 @@ A stdio MCP server that lets an AI agent pay x402 sellers through a Leash vault.
 
 | Tool | What it does |
 |---|---|
-| `leash_fetch(url, method?, headers?, body?)` | Fetches a URL on one of the task's sellers. On a 402, asks the vault to authorize the payment, then pays and retries. Returns the seller's response (untrusted data), a block reason, or `waiting_for_owner`. |
+| `leash_fetch(url, method?, headers?, body?, intent?)` | Fetches a URL on one of the task's sellers. On a 402, asks the vault to authorize the payment, then pays and retries. Returns the seller's response (untrusted data), a block reason, or `waiting_for_owner`. |
+| `leash_simulate(url, method?, body?)` | Reads the price and simulates the vault's checks. Sends nothing. |
+| `leash_wait_approval(requestId, timeoutSeconds?)` | Waits until the owner approves or rejects a request, or it expires. |
+| `leash_tasks()` | Lists the vault's tasks this agent works on. |
 | `leash_budget()` | Task budget, spent, reserved and remaining; daily cap and today's usage. |
 | `leash_status(requestId?)` | Task state, plus the status of one approval request. |
 | `leash_flag_dispute(paymentId, reason)` | Records a dispute flag onchain. No money moves. |
@@ -23,8 +26,10 @@ There are no tools to create tasks, change limits, approve, unfreeze, withdraw o
 | `LEASH_AGENT_KEY` | yes | The agent's private key (the key registered on the vault, not your owner key) |
 | `LEASH_RPC` | yes | A Base Sepolia RPC URL |
 | `LEASH_INDEXER_URL` | no | The Leash indexer URL, for `leash_history` and to list the task's sellers (each is still checked onchain). Set it when your RPC limits `eth_getLogs` to a few blocks, as free Alchemy does. |
+| `LEASH_RELAYER_URL` | no | The keeper's relayer. With it, the agent key needs no ETH. |
+| `LEASH_ALLOW_LOCAL` | no | `1` lets the agent call sellers on localhost and private addresses. Only for local development. |
 
-The agent key pays gas for `authorize`, so it needs a little Base Sepolia ETH. It never holds USDC.
+Without a relayer the agent key pays gas for `authorize`, so it needs a little Base Sepolia ETH. It never holds USDC.
 
 ## Build
 

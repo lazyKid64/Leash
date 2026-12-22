@@ -13,7 +13,7 @@ export const tools = {
       method: z.string().optional().describe("HTTP method, default GET"),
       headers: z.record(z.string(), z.string()).optional().describe("Extra request headers"),
       body: z.string().optional().describe("Request body"),
-      intent: z.string().optional().describe("Short human-readable reason why the agent is making this payment"),
+      intent: z.string().max(500).optional().describe("Short human-readable reason why the agent is making this payment"),
       taskId: z.number().int().positive().optional().describe("Optional task id, defaults to LEASH_TASK"),
       waitForApproval: z
         .boolean()
@@ -30,13 +30,13 @@ export const tools = {
   },
   leash_simulate: {
     description:
-      "Dry-run a paid URL against the vault's onchain rules and global KYT risk score without sending a transaction or tripping the circuit breaker.",
+      "Dry-run a paid URL against the vault's onchain rules and the seller's risk score without sending a transaction or tripping the circuit breaker.",
     inputSchema: {
       url: z.string().describe("Full URL on one of this task's seller origins"),
       method: z.string().optional().describe("HTTP method, default GET"),
       headers: z.record(z.string(), z.string()).optional().describe("Extra request headers"),
       body: z.string().optional().describe("Request body"),
-      intent: z.string().optional().describe("Short human-readable reason why the agent is making this payment"),
+      intent: z.string().max(500).optional().describe("Short human-readable reason why the agent is making this payment"),
       taskId: z.number().int().positive().optional().describe("Optional task id, defaults to LEASH_TASK"),
     },
   },

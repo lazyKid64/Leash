@@ -4,7 +4,7 @@ import {
   decodePaymentResponseHeader,
   encodePaymentSignatureHeader,
 } from "@x402/core/http";
-import { BLOCK_CODES, blockReason, escalationReasons, Outcome, type BlockCode, type EscrowTerms } from "shared";
+import { BLOCK_CODES, blockReason, escalationReasons, isBlockedHost, Outcome, type BlockCode, type EscrowTerms } from "shared";
 import type { Chain } from "./chain.js";
 
 const NETWORK = "eip155:84532";
@@ -37,7 +37,7 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
   const taskId = args.taskId !== undefined ? BigInt(args.taskId) : undefined;
 
   // 1. Only origins on this task's seller list, and block metadata/link-local SSRF targets.
-  if (isBlockedHost(url.hostname)) {
+  if (isBlockedHost(url.hostname, chain.allowLocal)) {
     return { status: "refused", reason: `Host ${url.hostname} is blocked by SSRF policy.` };
   }
   const allowed = (await chain.allowedSellers(taskId)).filter((s) => s.origin === url.origin);
@@ -51,7 +51,7 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
   if (first.status >= 300 && first.status < 400) {
     return { status: "refused", reason: `Seller attempted an HTTP ${first.status} redirect, which is blocked.` };
   }
-  if (first.status !== 402) return sellerResponse(first);
+  if (first.status !== 402) return sellerResponse(first, await first.text());
 
   // 3. Pick an option paying an allowed seller in USDC on Base Sepolia: auth-capture (pay on delivery) when the
   //    vault can commit to it exactly, otherwise exact.
@@ -84,7 +84,7 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
     };
   }
 
-  // 4. Global cross-vault KYT check (when indexer is configured).
+  // 4. Seller risk check (when an indexer is configured).
   const seller: Address = getAddress(accepted.payTo);
   const kyt = await chain.sellerKyt(seller);
   if (kyt && kyt.riskLevel === "high") {
@@ -92,7 +92,7 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
       status: "kyt_blocked",
       seller,
       kyt,
-      reason: `Seller ${seller} has a high KYT risk score (${kyt.riskScore}/100: ${kyt.confirmedDisputes} confirmed disputes, ${kyt.autoBlocks} auto-blocks across vaults).`,
+      reason: `Seller ${seller} has a high KYT risk score (${kyt.riskScore}/100: from this vault's own disputes and blocks).`,
     };
   }
 
@@ -113,7 +113,7 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
     terms,
   });
 
-  // 5. Act on the outcome.
+  // 6. Act on the outcome.
   if (result.outcome === Outcome.NeedsApproval && args.waitForApproval) {
     const status = await chain.waitForApproval(result.requestId, args.waitTimeoutSeconds ?? 120);
     if (status === "Granted") {
@@ -187,15 +187,17 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
   if (paid.status >= 300 && paid.status < 400) {
     return { status: "seller_error", reason: `Seller returned an unexpected HTTP ${paid.status} redirect after payment.` };
   }
-  const response = await sellerResponse(paid);
+  // Checked and hashed in full; only the copy handed to the agent is shortened.
+  const bodyText = await paid.text();
+  const response = sellerResponse(paid, bodyText);
   const settlement = paid.headers.get("PAYMENT-RESPONSE");
-  const bodyText = typeof response.body === "string" ? response.body : "";
   const responseHash = keccak256(toBytes(bodyText));
   const deliveryReceipt = keccak256(toBytes(`${result.paymentId}:${resourceHash}:${responseHash}`));
   const deliveryFailure = verifyDelivery(paid, bodyText);
   let autoDisputed = false;
   let disputeTx: Hex | undefined;
-  if (deliveryFailure) {
+  // Still 402 means the seller never accepted the payment, so there is nothing to dispute: it expires unused.
+  if (deliveryFailure && paid.status !== 402) {
     try {
       disputeTx = await chain.flagDispute(result.paymentId, deliveryFailure);
       autoDisputed = true;
@@ -229,7 +231,7 @@ export async function leashSimulate(chain: Chain, args: FetchArgs): Promise<Reco
   }
   const method = (args.method ?? "GET").toUpperCase();
   const taskId = args.taskId !== undefined ? BigInt(args.taskId) : undefined;
-  if (isBlockedHost(url.hostname)) {
+  if (isBlockedHost(url.hostname, chain.allowLocal)) {
     return { status: "refused", reason: `Host ${url.hostname} is blocked by SSRF policy.` };
   }
   const allowed = (await chain.allowedSellers(taskId)).filter((s) => s.origin === url.origin);
@@ -384,8 +386,7 @@ async function escrowPayload(chain: Chain, paymentId: Hex, amount: string, valid
   };
 }
 
-async function sellerResponse(res: Response): Promise<Record<string, unknown>> {
-  const text = await res.text();
+function sellerResponse(res: Response, text: string): Record<string, unknown> {
   return {
     status: res.ok ? "ok" : "seller_error",
     httpStatus: res.status,
@@ -401,27 +402,6 @@ function safeDecode(header: string): unknown {
   } catch {
     return undefined;
   }
-}
-
-export function isBlockedHost(hostname: string): boolean {
-  const h = hostname.toLowerCase();
-  const bare = h.startsWith("[") && h.endsWith("]") ? h.slice(1, -1) : h;
-  if (
-    bare === "metadata.google.internal" ||
-    bare.startsWith("169.254.") ||
-    bare === "::1" ||
-    bare === "0.0.0.0" ||
-    bare.startsWith("fe80:") ||
-    bare.startsWith("::ffff:")
-  ) {
-    return true;
-  }
-  if (process.env.NODE_ENV === "production") {
-    if (bare === "localhost" || bare.startsWith("127.") || bare.startsWith("10.") || bare.startsWith("192.168.")) return true;
-    if (/^172\.(1[6-9]|2\d|3[01])\./.test(bare)) return true;
-    if (bare.startsWith("fc") || bare.startsWith("fd")) return true;
-  }
-  return false;
 }
 
 function min(a: bigint, b: bigint): bigint {
