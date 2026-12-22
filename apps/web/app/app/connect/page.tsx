@@ -26,8 +26,12 @@ const LOCKED = ["Create or edit tasks", "Change limits or seller lists", "Approv
 const AGENT_KEY = "<your agent key>";
 const RPC = "<your Base Sepolia RPC URL>";
 
-function config(agent: AgentId, vault: string, task: string) {
-  const env = { LEASH_VAULT: vault, LEASH_TASK: task, LEASH_AGENT_KEY: AGENT_KEY, LEASH_RPC: RPC, LEASH_INDEXER_URL: indexerUrl };
+/** `localSeller`: the task lists a seller on this machine, which the agent refuses unless told to allow it. */
+function config(agent: AgentId, vault: string, task: string, localSeller: boolean) {
+  const env = {
+    LEASH_VAULT: vault, LEASH_TASK: task, LEASH_AGENT_KEY: AGENT_KEY, LEASH_RPC: RPC, LEASH_INDEXER_URL: indexerUrl,
+    ...(localSeller ? { LEASH_ALLOW_LOCAL: "1" } : {}),
+  };
   if (agent === "sdk") {
     return `import { generateText } from "ai";
 import { openai } from "@ai-sdk/openai";
@@ -38,7 +42,7 @@ const leash = createLeashClient({
   taskId: ${/^\d+$/.test(task) ? task : 1},
   agentKey: "${AGENT_KEY}",
   rpc: "${RPC}",
-  indexerUrl: "${indexerUrl}",
+  indexerUrl: "${indexerUrl}",${localSeller ? "\n  allowLocal: true," : ""}
 });
 
 const { text } = await generateText({
@@ -84,7 +88,8 @@ function Connect({ vault }: { vault: Address }) {
   const [copied, setCopied] = useState(false);
   const open = (tasks.data ?? []).filter((t) => !t.closed);
   const task = open.find((t) => t.taskId === taskId) ?? open[0];
-  const text = config(agent, vault, task?.taskId ?? "<task id>");
+  const localSeller = !!task?.sellers.some((s) => /^https?:\/\/(localhost|127\.)/.test(s.origin));
+  const text = config(agent, vault, task?.taskId ?? "<task id>", localSeller);
   const agentKey = task ? vaultRow.data?.agents[task.agentId] : undefined;
   const file = AGENTS.find((a) => a.id === agent)!.file;
 
