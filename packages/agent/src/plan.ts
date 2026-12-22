@@ -31,7 +31,8 @@ export async function tasks(config: Config): Promise<Task[]> {
 /** Checks the plan, prints it with a link to sign, and waits for the task to appear. Throws with a reason the model can fix. */
 export async function proposePlan(config: Config, plan: PlanArgs, seenOrigins: Set<string>): Promise<Task> {
   const name = clean(String(plan.name ?? "")).trim().slice(0, 60);
-  const budget = Number(plan.budgetUsd);
+  // Rounded up to a whole cent, so a tiny budget never becomes $0.00.
+  const budget = Math.ceil(Number(plan.budgetUsd) * 100 - 1e-6) / 100;
   if (!name) throw new Error("Give the plan a name.");
   if (!Number.isFinite(budget) || budget <= 0) throw new Error("budgetUsd must be a number above 0.");
   if (!Array.isArray(plan.sellers) || plan.sellers.length < 1 || plan.sellers.length > MAX_SELLERS) {

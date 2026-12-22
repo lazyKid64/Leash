@@ -50,7 +50,7 @@ const TOOLS: Tool[] = [
           type: "array",
           items: {
             type: "object",
-            properties: { url: { type: "string" }, why: { type: "string" } },
+            properties: { url: { type: "string", description: "The URL you will buy, with your own query parameters, not the example ones" }, why: { type: "string" } },
             required: ["url", "why"],
           },
         },

@@ -161,7 +161,7 @@ async function sendAlerts(alerts: PendingAlerts) {
   ]);
   for (const key of sentAlerts) if (!active.has(key)) sentAlerts.delete(key);
   for (const a of alerts.approvals) {
-    const usd = (Number(a.amount) / 1e6).toFixed(2);
+    const usd = (Number(a.amount) / 1e6).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 });
     const link = `${webAppUrl}/approve/${a.id}?vault=${a.vault}`;
     await notify(
       `approval:${a.id}`,
