@@ -10,8 +10,9 @@ A payment that passes every block check still needs the owner's approval when an
 | Bit | Reason | Condition |
 |---|---|---|
 | `1` | Above the approval amount | `amount` is above the task's `approvalThreshold`. |
-| `2` | First payment to this seller | The vault has never authorised a payment to this seller, in any task. |
+| `2` | First payment to this seller | The vault has never authorised a payment to this seller, in any task. With **Ask again in each task** on, it also applies to the seller's first payment in each task. |
 | `4` | Too many payments in a minute | The task already made `maxPerMinute` payments in its current one-minute window. |
+| `8` | Above the hourly cap | You set an hourly cap, and this payment would take the last hour over it. |
 
 `authorize` returns `NeedsApproval`, and `code` holds the bits that apply. The MCP server tells the agent `waiting_for_owner`, with the `requestId`, the expiry and the reasons in plain English.
 

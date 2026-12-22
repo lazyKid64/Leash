@@ -18,11 +18,14 @@ These take effect in the same transaction. Each reverts with `LoosensRule` if it
 | `setDailyCapLower(value)` | Lowers the daily cap. |
 | `setDefaultThresholdLower(value)` | Lowers the default approval amount. |
 | `setDefaultMaxPerMinuteLower(value)` | Lowers the default speed limit. |
+| `setHourlyApprovalCap(cap)` | Turns on or lowers the hourly cap. |
+| `setMaxConfirmedDisputes(threshold)` | Turns on or lowers the number of confirmed disputes that block a seller. |
+| `enablePerTaskSellerIsolation()` | Asks for approval on a seller's first payment in every task. |
 | `blockSeller(seller)` | Blocks a seller in every task. |
 | `freeze()` | Stops all payments. |
 | `pauseTask`, `closeTask`, `lowerTask`, `removeTaskSeller`, `lowerTaskSellerPrice` | Tighten one task. |
 
-Each of the first three emits `RuleTightened(key, value)`.
+Each of the first six emits `RuleTightened(key, value)`.
 
 Some owner actions are instant without being tightenings: `approve`, `reject`, `unfreeze`, `unpauseTask`, `reallowTaskSeller`, `rotateAgent`, `confirmDispute`, `setCaptureOperator` and `createTask`.
 
@@ -37,8 +40,15 @@ Some owner actions are instant without being tightenings: `approve`, `reject`, `
 | `DEFAULT_MAX_PER_MINUTE` | New limit | Sets the default speed limit. |
 | `UNBLOCK_SELLER` | Seller address | Removes the seller from the global blocklist. |
 | `ADD_AGENT` | Agent address | Adds a new agent. |
+| `HOURLY_APPROVAL_CAP` | New cap, or 0 for off | Sets the hourly cap. |
+| `PER_TASK_SELLER_ISOLATION` | 0 for off | Sets whether each task asks again. |
+| `MAX_CONFIRMED_DISPUTES` | New number, or 0 for off | Sets the dispute limit. |
 
 For `UNBLOCK_SELLER` and `ADD_AGENT`, a value that is zero or not an address reverts with `InvalidAddress`.
+
+## The hourly cap
+
+The hourly cap is off until you set it. The vault adds up what it authorised in ten-minute buckets, over the current bucket and the six before it. That always covers the last 60 minutes, and at most 70, so the cap can ask you a little early but never late. A payment that would go over it waits for your approval.
 
 ## Cancel and execute
 
@@ -49,4 +59,4 @@ The keeper service executes due changes every 30 seconds. In the app, the **Rule
 
 ## In the app
 
-On the **Rules** page, each hard limit has one input. Entering a lower value calls the instant function. Entering a higher value proposes a delayed change.
+On the **Rules** page, each limit has one input. Entering a lower value calls the instant function. Entering a higher value proposes a delayed change.

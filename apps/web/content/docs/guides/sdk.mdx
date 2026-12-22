@@ -1,16 +1,16 @@
 ---
 title: Use @leash/sdk in TypeScript
-description: Integrate Leash spending limits, AP2 intent binding, and LeashSession vouchers into Vercel AI, OpenAI, or custom TypeScript agents.
+description: Use a Leash vault from Vercel AI, OpenAI or your own TypeScript agent.
 ---
 
-`@leash/sdk` lets any TypeScript agent use a Leash vault directly—without running a separate MCP server process. It supports the **Vercel AI SDK**, **OpenAI function calling**, **AP2 intent binding (`intentHash`)**, and **sub-second `LeashSession` vouchers**.
+`@leash/sdk` lets a TypeScript agent use a Leash vault directly, without running the MCP server. It has adapters for the **Vercel AI SDK** and **OpenAI function calling**.
 
 ## Install
 
-In the Leash monorepo (or from the workspace package):
+The SDK is a workspace package in the Leash repository. It is not published to npm. Add it to another package in the workspace:
 
 ```bash
-pnpm add @leash/sdk
+pnpm add @leash/sdk --workspace
 ```
 
 ## Create a client
@@ -23,9 +23,9 @@ const leash = createLeashClient({
   taskId: 1,
   agentKey: process.env.LEASH_AGENT_KEY as `0x${string}`,
   rpc: process.env.BASE_SEPOLIA_RPC!,
-  indexerUrl: "http://localhost:3001", // optional: enables KYT & fast seller lookup
-  relayerUrl: "http://localhost:3002", // optional: enables gasless *BySig relay
-  sessionAddress: "0xOptionalSession", // optional: enables offchain session vouchers
+  indexerUrl: "http://localhost:42069", // optional: seller risk and a faster seller list
+  relayerUrl: "http://localhost:4023", // optional: the keeper sends the agent's transactions
+  allowLocal: true, // optional: only to use the test sellers on localhost
 });
 ```
 
@@ -57,9 +57,9 @@ const { definitions, executeToolCall } = createOpenAiTools(leash);
 const output = await executeToolCall(call.name, JSON.parse(call.arguments));
 ```
 
-## AP2 intent binding
+## Log a reason
 
-Pass `intent` to `leash.fetch` (or the `leash_fetch` tool). The SDK hashes the intent string and binds `intentHash` onchain alongside the payment, so your ledger and `/app/playground` show **why** every dollar moved:
+Pass `intent` to `leash.fetch` (or the `leash_fetch` tool). The vault logs the text and its hash with the payment, so your ledger shows why the money moved. Do not put anything private in it: it is public onchain.
 
 ```ts
 const res = await leash.fetch({
@@ -68,18 +68,13 @@ const res = await leash.fetch({
 });
 ```
 
-## Sub-second `LeashSession` vouchers
-
-When `sessionAddress` is configured (or passed per call), `leash.fetch` signs an EIP-712 `SessionVoucher` (`session`, `seller`, `amount`, `validBefore`, `nonce`) offchain—allowing sub-second micro-payments against a pre-funded session cap and settling onchain when the session closes.
-
 ## Client methods
 
 | Method | Purpose |
 |---|---|
-| `leash.fetch(args)` | Probe a URL, enforce vault rules / session vouchers, pay 402, verify response |
+| `leash.fetch(args)` | Call a URL, ask the vault, pay the 402, and check the response |
 | `leash.budget(taskId?)` | Read remaining task budget, spent, reserved, and daily cap |
 | `leash.waitForApproval(requestId)` | Poll until owner approves, rejects, or expires |
 | `leash.flagDispute(paymentId, reason)` | Record an onchain dispute flag for owner review |
-| `leash.signSessionVoucher(...)` | Sign an offchain ERC-1271 `SessionVoucher` |
 | `leash.allowedSellers(taskId?)` | List allowlisted sellers and origins for the task |
-| `leash.sellerKyt(seller)` | Query the indexer's cross-vault KYT risk score |
+| `leash.sellerKyt(seller)` | Read the seller's risk from the indexer |

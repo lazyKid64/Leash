@@ -24,7 +24,7 @@ Copy `.env.example` to `.env` at the repository root and fill it in. Every servi
 | `SELLER_STAY_PAYTO` | StayData's payout address. | Test sellers, e2e script |
 | `SELLER_SKY_PAYTO` | SkyFare's payout address. | Test sellers, e2e script |
 | `KEEPER_KEY` | The keeper's key, a 32-byte `0x` value. It pays gas and never holds USDC. | `services/keeper` |
-| `LEASH_VAULT` | The vault address the agent uses. | `leash-mcp`, e2e script |
+| `LEASH_VAULT` | The vault address the agent uses, and the one the keeper sends alerts for. | `leash-mcp`, keeper, e2e script |
 | `LEASH_TASK` | The task id the agent works on. | `leash-mcp`, e2e script |
 | `LEASH_AGENT_KEY` | The agent's private key, a 32-byte `0x` value. | `leash-mcp`, e2e script |
 | `LEASH_RPC` | The RPC URL the agent uses. | `leash-mcp`, e2e script |
@@ -40,7 +40,8 @@ Copy `.env.example` to `.env` at the repository root and fill it in. Every servi
 | `WEB_APP_URL` | Optional. Base URL used in alert approval links (defaults to `http://localhost:3000`). | `services/keeper` |
 | `RELAYER_PORT` | Optional. Port for the keeper's gasless EIP-712 relayer (defaults to `4023`). | `services/keeper` |
 | `RELAYER_API_KEY` | Optional. Bearer/`x-relayer-key` secret protecting `POST /relay/*` endpoints. | `services/keeper` |
-| `LEASH_RELAYER_URL` | Optional. Keeper relayer URL for zero-ETH gasless agent execution. | `leash-mcp` |
+| `LEASH_RELAYER_URL` | Optional. The keeper's relayer URL, so the agent key needs no ETH. | `leash-mcp` |
+| `LEASH_ALLOW_LOCAL` | Optional. `1` lets the agent call sellers on localhost and private addresses. Only for local development. | `leash-mcp`, e2e script |
 
 ## Other settings
 

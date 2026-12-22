@@ -7,7 +7,7 @@ description: The invariants the vault keeps, the attacks the tests cover, the la
 
 The rules live in the vault contract, not in the agent or the MCP server. The agent key can only ask. The vault builds every transfer it approves, so nothing the agent or a seller sends can change who gets paid or how much.
 
-## The 12 invariants
+## The 13 invariants
 
 These must always hold. The fuzzing suite checks them after every random call.
 
@@ -23,6 +23,7 @@ These must always hold. The fuzzing suite checks them after every random call.
 10. A loosened value never applies before its `executeAfter`.
 11. Every digest the vault approves is either an `exact` transfer from the vault to an allowed seller, or a `ReceiveWithAuthorization` to the official collector for the `PaymentInfo` the vault built.
 12. USDC leaves the vault only through an approved authorisation or a withdrawal to `owner()`.
+13. With an hourly cap set, no 60 minutes go over it without the owner's approval, and a seller never refunds more than it was paid.
 
 ## Attacks covered
 
@@ -49,25 +50,19 @@ Each has its own test in `contracts/test/attacks/Attacks.t.sol`:
 
 ## Test results
 
-From `docs/SECURITY_RESULTS.md`, run on 2026-12-05 with Foundry 1.10.1, solc 0.8.28 and Slither 0.11.6:
+From `docs/SECURITY_RESULTS.md`, run on 2026-12-23 with Foundry 1.10.1, solc 0.8.28 and Slither 0.11.6:
 
 | Check | Result |
 |---|---|
-| `forge test` | 176 passed, 0 failed, 0 skipped, across 15 suites |
+| `forge test` | 190 passed, 0 failed, 0 skipped, across 16 suites |
 | Attack tests | 16 of 16 passed |
 | Fork tests (Base Sepolia) | 2 passed |
-| Invariants | All 12 passed. 256 runs, depth 500, 128,000 calls, 0 reverts |
-| Line coverage | `LeashVault.sol` 100% (363/363), `LeashVaultFactory.sol` 100% (9/9) |
-| Slither | 0 high, 5 medium (reviewed: false positives or not exploitable), 16 low, 3 informational |
+| Invariants | All 13 passed. 256 runs, depth 500, 128,000 calls, 0 reverts |
+| MCP server tests | 13 passed |
+| Line coverage | `LeashVault.sol` 98.78% (487/493), `LeashVaultFactory.sol` 100% (9/9) |
+| Slither | 0 high, 5 medium (reviewed: false positives or not exploitable), 19 low, 4 informational |
 
-CI runs the build, the tests and Slither on every push, and fails on any high-severity finding. The **Security** page (`/app/security`) shows the same results with links to the verified contracts, and the **Attack vs Defend** playground (`/app/playground`) lets you trigger simulated exploits against your vault's rules live.
-
-## Additional protections
-
-- **Sub-second `LeashSession` vouchers.** Offchain micro-payments use EIP-712 `SessionVoucher` ERC-1271 signatures validated by an isolated, pre-funded sub-vault clone scoped to allowlisted sellers, the price guard, and an expiry timestamp. Unused USDC sweeps back to the parent vault on close.
-- **AP2 intent binding (`intentHash`).** Every payment can carry an explicit `intentHash` derived from the user's stated goal, linking each settled USDC transfer to its original intent in the ledger.
-- **Smurfing & cross-task isolation.** A rolling 1-hour approval cap (`setHourlyApprovalCap`) escalates split-payment attempts, and `setPerTaskSellerIsolation` keeps first-payment seller escalation scoped per task.
-- **Cross-vault KYT & SSRF guards.** `leash_fetch` and `/api/probe` block 3xx redirects and private/metadata IPs, bind POST bodies into `resourceHash`, verify HTTP/JSON delivery, and check cross-vault seller risk scores.
+CI runs the build, the tests and Slither on every push, and fails on any high-severity finding. The **Security** page (`/app/security`) shows the same results with links to the verified contracts, and the **Attack vs Defend** playground (`/app/playground`) simulates the vault's rules so you can try the attacks.
 
 ## Limits we accept
 
@@ -75,6 +70,10 @@ CI runs the build, the tests and Slither on every push, and fails on any high-se
 - **No upgrades.** The contracts cannot be upgraded. A fix means a new deployment and a new vault.
 - **Freezing does not cancel approved payments.** A payment authorised before a freeze can still be collected until its deadline, at most 10 minutes after it was authorised.
 - **Leash cannot judge content.** With `exact`, a seller is paid when it collects, whatever it sends back. A dispute flag records the problem, but it moves no money.
+- **Refunds are the seller's choice.** A seller can send money back with `refund`, which restores the task budget. Nobody can force it to.
+- **The hourly cap is off by default**, and so are **Ask again in each task** and **Block after disputes**. Turn them on in **Rules**.
+- **The seller risk check is advice, not a guarantee.** It runs in the MCP server and the SDK, not in the contract.
+- **The address filter does not resolve DNS.** A public name on your seller list that points to a private address is not detected.
 - **Pay on delivery trusts the operator you choose.** The operator decides whether to capture or void. It can only pay the seller named in the escrow terms or return money to the vault. Money it does not capture comes back after the capture deadline, at most one hour later.
 - **The test facilitator keeps state in memory.** `services/facilitator` stores its pay-on-delivery authorisations in memory, so a restart forgets them. Unused escrow still comes back through `reclaim`.
 - **The keeper is a convenience.** If it stops, payments stay `Open` or `Escrowed` until someone calls `settle`, `release` or `reclaim`. Anyone can.

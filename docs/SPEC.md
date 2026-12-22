@@ -17,7 +17,8 @@ This file is the source of truth. If something you need is not here, stop and as
 
 ```
 contracts/            Foundry project: LeashVault, LeashVaultFactory, tests, scripts
-packages/shared/      ABIs, deployment addresses, TS types, reason-code text
+packages/shared/      ABIs, deployment addresses, TS types, reason-code text, host filter, seller risk score
+packages/sdk/         @leash/sdk: the same agent flow as the MCP server, for TypeScript agents
 packages/mcp/         leash-mcp: MCP server (stdio), the agent's only wallet
 apps/web/             Owner app (Next.js): landing + app screens
 apps/sellers/         Test x402 sellers (Next.js API routes)
@@ -40,8 +41,9 @@ Package manager: pnpm workspaces. Language: TypeScript (strict) for all JS packa
 ### 3.2 LeashVault: roles
 
 - Owner: the Base Account. Uses a two-step ownership transfer. Owns every rule, task, approval, freeze, withdrawal.
-- Agents: addresses registered in `agentKeyOf[agentId]`. A task points at one `agentId`. An agent may call only `authorize` and `flagDispute`, and only for tasks that point at its id.
-- Anyone: `settle`, `release`, `executeChange`.
+- Agents: addresses registered in `agentKeyOf[agentId]`. A task points at one `agentId`. An agent may call only `authorize`, `authorizeEscrow`, their `WithIntent` versions, `flagDispute` and `bumpAgentNonce`, and only for its own id. Section 12 covers the signed (`*BySig`) versions that anyone may relay.
+- Anyone: `settle`, `release`, `reclaim`, `executeChange`, `executeAddTaskSeller`.
+- The paid seller: `refund`.
 - Calls to `authorize` from an address that is not the task's agent REVERT (they are not logged), so strangers cannot spam the ledger or trip the breaker.
 
 ### 3.3 LeashVault: state
@@ -67,9 +69,13 @@ Approval (key = requestId): taskId, seller, maxAmount, resourceHash, expiresAt,
            status (Pending | Granted | Used | Rejected)
 Change (key = changeId): key, value, executeAfter, status (Pending | Done | Cancelled)
 disputes:  flagged[paymentId], confirmedDisputes[seller]
+guards:    hourlyApprovalCap, perTaskSellerIsolation, maxConfirmedDisputes (0 / false = off),
+           seven 10-minute buckets of authorised spend
+refunded[paymentId]    USDC the seller sent back
+agentNonces[agentId]   for *BySig
 ```
 
-Task-level rules can only be tightened after creation. To loosen a task, the owner creates a new task.
+Task-level rules can only be tightened after creation. To loosen a task, the owner creates a new task. The one exception is adding a seller, which waits the same delay (`proposeAddTaskSeller`, `executeAddTaskSeller`, `cancelAddTaskSeller`).
 
 ### 3.4 `authorize`: the only agent payment function
 
@@ -93,9 +99,10 @@ Checks, in this exact order. The first failing check decides the outcome:
 | 4 | `amount * 10_000 > maxPrice * (10_000 + tolBps)` | Blocked `PRICE_ABOVE_QUOTE` |
 | 5 | `amount > budget - spent - reserved`, or `amount > usdcBalance - totalReserved` | Blocked `OVER_BUDGET` |
 | 6 | `dayUsed[today] + amount > dailyCap` | Blocked `OVER_DAILY_CAP` |
-| 7 | amount > approvalThreshold, OR `!seenSeller[seller]`, OR `minuteCount >= maxPerMinute` in the current 60 s window | NeedsApproval, code = bitmask (1 = over threshold, 2 = new seller, 4 = too fast) |
+| 7 | amount > approvalThreshold, OR `!seenSeller[seller]`, OR `minuteCount >= maxPerMinute` in the current 60 s window | NeedsApproval, code = bitmask (1 = over threshold, 2 = new seller, 4 = too fast, 8 = over the hourly cap) |
 | 8 | all pass | Authorized |
 
+- Step 7 also escalates when `hourlyApprovalCap` is set and this payment would take the last hour over it. The hour is the current 10-minute bucket plus the six before it, so it covers at least 60 and at most 70 minutes. With `perTaskSellerIsolation` on, "new seller" is judged per task.
 - Step 7 is skipped if a Granted, unexpired Approval exists with the same taskId and seller, `amount <= maxAmount`, and the same resourceHash. That approval becomes Used.
 - NeedsApproval creates an Approval (`expiresAt = now + 300`) unless an identical Pending one exists, and emits `ApprovalRequested`. It does not reserve funds and does not count toward the breaker.
 - Blocked: emits `PaymentBlocked(taskId, seller, amount, code)` and returns. It never reverts. Then it runs the breaker (3.6).
@@ -139,6 +146,10 @@ Clear the buffer after it fires.
   - Mark Released.
   - `task.reserved -= amount`, `totalReserved -= amount`, `dayUsed[payment.dayIndex] -= amount`.
   - Emit `PaymentReleased`.
+- `refund(paymentId, amount)`, callable only by the payment's seller: if Settled, and the total refunded stays within the payment's amount:
+  - Pull `amount` USDC from the seller.
+  - `task.spent -= amount`, `dayUsed[payment.dayIndex] -= amount`. The hourly cap is not credited.
+  - Emit `PaymentRefunded(paymentId, amount)`.
 
 ### 3.8 Owner functions
 
@@ -156,9 +167,11 @@ Clear the buffer after it fires.
   - `removeTaskSeller`, `lowerTaskSellerPrice`.
   - `setDailyCapLower`, `setDefaultThresholdLower`, `setDefaultMaxPerMinuteLower`.
   - `blockSeller(seller)`.
+  - `setHourlyApprovalCap(cap)`, `setMaxConfirmedDisputes(threshold)`: turn the guard on or lower it.
+  - `enablePerTaskSellerIsolation()`.
 - Delayed loosening (`DELAY = 600`):
   - `proposeChange(ChangeKey key, uint256 value) returns changeId`.
-  - Keys: `DAILY_CAP`, `DEFAULT_THRESHOLD`, `DEFAULT_MAX_PER_MINUTE`, `UNBLOCK_SELLER` (value = address), `ADD_AGENT` (value = address).
+  - Keys: `DAILY_CAP`, `DEFAULT_THRESHOLD`, `DEFAULT_MAX_PER_MINUTE`, `UNBLOCK_SELLER` (value = address), `ADD_AGENT` (value = address), `HOURLY_APPROVAL_CAP`, `PER_TASK_SELLER_ISOLATION`, `MAX_CONFIRMED_DISPUTES` (0 = off).
   - Emits `ChangeProposed(changeId, key, value, executeAfter)`.
   - `cancelChange(changeId)` is owner-only and instant.
   - `executeChange(changeId)` can be called by anyone once `now >= executeAfter`.
@@ -168,7 +181,7 @@ Clear the buffer after it fires.
 
 ### 3.9 Agent function besides `authorize`
 
-`flagDispute(paymentId, bytes32 evidenceHash)`: records a flag and emits `DisputeFlagged`. It never moves money and never changes scores. Only the owner's `confirmDispute` increments `confirmedDisputes[seller]`.
+`flagDispute(paymentId, bytes32 evidenceHash)`: records a flag and emits `DisputeFlagged`. It never moves money and never changes scores. Only the owner's `confirmDispute` increments `confirmedDisputes[seller]`. When `maxConfirmedDisputes` is set and reached, the seller is blocked globally.
 
 ### 3.10 Events (indexer depends on these exact names)
 
@@ -177,11 +190,13 @@ Clear the buffer after it fires.
 - Payments:
   - `PaymentAuthorized`, `PaymentBlocked`.
   - `ApprovalRequested(requestId, taskId, seller, amount, resourceHash, reasonMask, expiresAt)`, `ApprovalGranted`, `ApprovalRejected`.
-  - `PaymentSettled`, `PaymentReleased`.
+  - `PaymentSettled`, `PaymentReleased`, `PaymentRefunded`.
+  - `PaymentIntent(id, intentHash, intent)`, when the agent gives a reason.
   - Pay on delivery (section 11): `CaptureOperatorSet`, `PaymentEscrowTerms`, `PaymentEscrowed`, `PaymentReclaimed`.
 - Breaker and freezes: `AutoPaused`, `SellerAutoBlocked`, `VaultAutoFrozen`, `Frozen`, `Unfrozen`, `TaskUnpaused`.
 - Rule changes: `ChangeProposed`, `ChangeExecuted`, `ChangeCancelled`, `RuleTightened(key, value)`, `SellerBlocked`.
-- Agents: `AgentAdded`, `AgentRotated`.
+- Agents: `AgentAdded`, `AgentRotated`, `AgentLabeled`, `AgentNonceBumped`.
+- Task sellers added later: `TaskSellerProposed`, `TaskSellerProposalExecuted`, `TaskSellerProposalCancelled`.
 - Disputes: `DisputeFlagged`, `DisputeConfirmed`.
 - Funds: `Deposited` (emitted by a `deposit(amount)` helper that pulls USDC with transferFrom), `Withdrawn`.
 
@@ -213,6 +228,7 @@ The vault exposes public view getters for:
 10. A loosened value never applies before its `executeAfter`.
 11. Every digest with a non-zero `approvedDigest` entry is a USDC TransferWithAuthorization from the vault to an allowed seller.
 12. USDC leaves the vault only via an approved authorisation or a withdrawal to `owner()`.
+13. With an hourly cap set, payments made without an approval never take any 60 minutes over it, and no payment is refunded more than its amount.
 
 ## 5. Tests the contracts must pass
 
@@ -239,12 +255,15 @@ The vault exposes public view getters for:
 - stdio MCP server built with the official TypeScript MCP SDK and viem. Published name: `leash-mcp`.
 - Environment:
   - `LEASH_VAULT`, `LEASH_TASK`, `LEASH_AGENT_KEY`, `LEASH_RPC`.
-  - `LEASH_INDEXER_URL` (optional, for history).
+  - `LEASH_INDEXER_URL` (optional, for history and seller risk), `LEASH_RELAYER_URL` (optional, section 12), `LEASH_ALLOW_LOCAL` (local development only).
 - Tools. Descriptions are fixed strings, and fetched content is never placed in them.
 
 | Tool | What it does |
 |---|---|
-| `leash_fetch(url, method?, headers?, body?)` | See flow below |
+| `leash_fetch(url, method?, headers?, body?, intent?)` | See flow below |
+| `leash_simulate(url, method?, body?)` | Reads the 402 and simulates `authorize` with `eth_call`. Sends nothing. |
+| `leash_wait_approval(requestId, timeoutSeconds?)` | Waits for the owner's decision |
+| `leash_tasks()` | The vault's tasks |
 | `leash_budget()` | Task budget, spent, reserved, remaining; daily cap and today's usage. Read from chain. |
 | `leash_status(requestId?)` | Task state (active, paused, closed), plus the status of one approval request |
 | `leash_flag_dispute(paymentId, reason)` | Calls `flagDispute` with `evidenceHash = keccak256(reason)`; says plainly that no money moves |
@@ -259,6 +278,9 @@ The `leash_fetch` flow:
 5. Blocked: return the plain-English reason. NeedsApproval: return `{status:"waiting_for_owner", requestId, expiresAt}` straight away. Authorized (`authorize` was called with `validBefore = now + min(maxTimeoutSeconds, 600)`): build the x402 `exact` payment payload with `from = vault`, the vault-chosen nonce, `validAfter = 0`, the `validBefore` passed to `authorize`, and a non-empty placeholder signature (the vault is ERC-1271). Retry the request with the payment header.
 6. When the agent calls again after an approval, fetch a fresh 402. The matching approval is consumed inside `authorize`.
 
+- Before any request: refuse hosts that are cloud metadata, link-local or unspecified addresses, and loopback or private addresses unless `LEASH_ALLOW_LOCAL=1`. Refuse redirects. The host is checked as written; DNS is not resolved.
+- Before asking the vault: refuse a seller whose risk is `high` (section 7).
+- After paying: check the full response (2xx, a body, valid JSON if it says JSON). On failure call `flagDispute`, unless the answer is still 402, which means the payment was never taken. Only the copy given to the agent is shortened.
 - Nonce manager plus a per-task queue, so parallel calls do not collide.
 - No tools exist to create tasks, change limits, approve, unfreeze, withdraw or refund. Do not add any.
 
@@ -273,12 +295,17 @@ Tables:
 
 It exposes the read API the web app needs (Ponder's built-in SQL/GraphQL or a small Hono API). Live updates go to the app (Ponder client live queries, or SSE if simpler). The chain is the truth: never mutate state from anywhere but events.
 
+Seller risk (`/kyt/seller`): a 0 to 100 score from confirmed disputes, auto-blocks and vault blocks. Anyone can create a vault, so signals from other vaults are capped at `caution`; only the asking vault's own signals can reach `high`.
+
 ## 8. Keeper (`services/keeper`)
 
 A Node script run on an interval (every 30 s). It:
 - calls `settle` on Open payments whose nonce is used;
 - calls `release` on Open payments past `validBefore`;
-- calls `executeChange` on due changes.
+- calls `executeChange` on due changes;
+- calls `reclaim` on escrowed payments past their capture deadline;
+- sends alerts (webhook or Telegram) for the one vault in `LEASH_VAULT`;
+- relays `*BySig` calls (section 12).
 
 It reads candidates from the indexer and uses its own funded key, `KEEPER_KEY`. Correctness never depends on it: the app also offers these calls.
 
@@ -315,6 +342,8 @@ SkyFare also exposes `/api/fares/premium` priced at $7.00, used to show `PRICE_A
 - Approvals: shows the exact seller, amount, task and expiry from chain; Approve or Reject calls the vault.
 - Rules: shows global limits, pending changes with a countdown and Cancel, propose-raise flows, tighten flows, the breaker state, and the agent keys with Rotate.
 - Plain-English text for every reason code lives in `packages/shared`.
+- Rules also shows the optional guards (hourly cap, per-task approval, block after disputes): on or tighter is instant, off or looser is a pending change.
+- `/app/playground`: a simulation of the vault's rules in the browser. It says so, and it sends nothing onchain.
 - Security page: invariants, latest CI results and verified contract links. Use placeholders until real numbers exist; never invent numbers.
 
 ## 11. Pay on delivery (`auth-capture`)
@@ -329,3 +358,10 @@ Built in Prompt 14 against `base/commerce-payments` v1.1 (`AuthCaptureEscrow`, `
 - `reclaim(paymentId)`, callable by anyone from the capture deadline, pulls back whatever the escrow still holds and credits the task budget and the day with everything that came back (reclaimed, voided or refunded). The payment ends **Returned**, or **Settled** if the seller captured all of it.
 - `paymentInfo(paymentId)` returns the `PaymentInfo` the vault committed to, so the agent and the keeper never rebuild it.
 - The MCP prefers `auth-capture` when a seller offers it on terms the vault can commit to exactly: escrow flow, ERC-3009, no fees, no policy, our escrow, and a capture deadline within an hour. Otherwise it pays with `exact`.
+
+## 12. Gasless calls
+
+- `authorizeBySig(p, intent, deadline, signature)`, `authorizeEscrowBySig(p, terms, intent, deadline, signature)` and `flagDisputeBySig` run the same code as the direct calls, with the agent recovered from an EIP-712 signature (domain `LeashVault`, version `2`, this chain, this vault).
+- The signature covers every argument, the reason included, plus `agentNonces[agentId]` and a deadline. Each nonce works once. `bumpAgentNonce` voids signatures that were not sent yet.
+- The keeper relays them over HTTP (`/relay/*`), only for indexed vaults, with a rate limit and an optional `RELAYER_API_KEY`. The relayer can delay or drop a call; it cannot change one.
+- `authorizeWithIntent` and `authorizeEscrowWithIntent` are the direct versions with a reason. An empty reason is not logged.

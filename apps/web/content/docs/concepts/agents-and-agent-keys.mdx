@@ -9,11 +9,11 @@ An agent is a number (`agentId`) with one key, stored in `agentKeyOf[agentId]`, 
 
 ## What an agent key can do
 
-An agent key can call two functions, and only for tasks that point at its agent:
+An agent key can call these functions, and only for tasks that point at its agent:
 
 | Function | What it does |
 |---|---|
-| `authorize` | Asks the vault to approve one payment (with optional `intentHash`). |
+| `authorize` | Asks the vault to approve one payment. `authorizeWithIntent` also logs the reason. |
 | `authorizeEscrow` | The same, for a pay-on-delivery payment. |
 | `flagDispute(paymentId, evidenceHash)` | Records a dispute flag on one of its task's payments. No money moves. |
 | `bumpAgentNonce(agentId)` | Voids all unsubmitted offchain `*BySig` signatures for `agentId`. |
@@ -32,7 +32,7 @@ If an agent key leaks, the most anyone can spend is what its tasks allow, at you
 
 ## Gas & gasless execution
 
-Agents can either send transactions directly (with a small amount of Base Sepolia ETH) or sign EIP-712 `*BySig` messages offchain and let the keeper relayer pay gas. Agents never hold USDC. For sub-second micro-payments, agents can also sign offchain `LeashSession` vouchers against a capped session.
+Agents can either send transactions directly (with a small amount of Base Sepolia ETH) or sign EIP-712 `*BySig` messages offchain and let the keeper relayer pay gas. Agents never hold USDC.
 
 ## Adding an agent
 

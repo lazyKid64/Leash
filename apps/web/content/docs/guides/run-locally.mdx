@@ -31,6 +31,7 @@ Fill in the keys each service needs:
 | Facilitator | `FACILITATOR_KEY` | A new key with a little Base Sepolia ETH. It becomes the escrow operator. |
 | Indexer | `INDEXER_RPC` | Optional. An RPC with a larger `eth_getLogs` range, as described in the `.env.example` comment. |
 | Keeper | `KEEPER_KEY` | A key with a little Base Sepolia ETH for gas. It never holds USDC. |
+| MCP | `LEASH_ALLOW_LOCAL` | `1`, so the agent may call the test sellers on localhost. Leave it out anywhere else. |
 | Keeper, MCP | `LEASH_INDEXER_URL` | The indexer, `http://localhost:42069` locally. |
 | Owner app | `NEXT_PUBLIC_FACTORY_ADDRESS`, `NEXT_PUBLIC_USDC_ADDRESS` | The factory and USDC addresses, in the `.env.example` comments. |
 | Owner app | `NEXT_PUBLIC_INDEXER_URL` | The indexer, `http://localhost:42069` locally. |

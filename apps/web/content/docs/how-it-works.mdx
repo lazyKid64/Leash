@@ -35,8 +35,9 @@ Then the vault runs these checks. The first one that fails decides the outcome.
 7. **Operator not allowed.** Pay-on-delivery payments only: the escrow operator is not the one you set for this seller. Blocked with `OPERATOR_NOT_ALLOWED` (7).
 8. **Escalation.** If you already granted a matching approval, it is used and the payment is authorised. Otherwise the payment needs your approval when any of these is true:
    - the amount is above the task's approval amount (bit `1`);
-   - the vault has never paid this seller (bit `2`);
-   - the task already made its maximum number of payments in the current minute (bit `4`).
+   - the vault has never paid this seller, or this task has not when **Ask again in each task** is on (bit `2`);
+   - the task already made its maximum number of payments in the current minute (bit `4`);
+   - you set an hourly cap, and this payment would take the last hour over it (bit `8`).
 9. **Authorized.** Every check passed.
 
 Each blocked attempt also feeds the breaker. See [Auto-pause, seller auto-block and freeze](/docs/concepts/auto-pause-and-freeze).
@@ -45,15 +46,14 @@ Each blocked attempt also feeds the breaker. See [Auto-pause, seller auto-block 
 
 The agent never signs a transfer. On `Authorized`, the vault builds the EIP-3009 digest itself: from the vault, to the seller, for the exact amount, with a nonce the vault chose (the `paymentId`). Its `isValidSignature` approves that digest only while the payment is open and before its deadline. See [Payments over x402](/docs/concepts/payments-over-x402).
 
-## Guardrails & Agent Safety
+## Around the vault
 
-- **Gasless agent execution (`*BySig`)**: When `LEASH_RELAYER_URL` is set, `leash-mcp` signs EIP-712 `Authorize`, `AuthorizeEscrow`, and `FlagDispute` messages offchain and submits them through the keeper relayer (`authorizeBySig`, `authorizeEscrowBySig`, `flagDisputeBySig`), so the agent key needs **zero ETH**. `bumpAgentNonce` voids unsubmitted signatures immediately.
-- **Anti-smurfing & per-task isolation**: Owners can set `setHourlyApprovalCap` to catch split payments just below `approvalThreshold`, and `setPerTaskSellerIsolation(true)` so a seller paid on one task still triggers new-seller approval on another.
-- **SSRF & payload binding**: `leash_fetch` blocks HTTP redirects and private/metadata IPs, and hashes `POST` bodies into `resourceHash`.
-- **Dry-run simulation (`leash_simulate`)**: Probes the 402 quote, checks global KYT risk, and simulates `authorize` via `eth_call` without sending a transaction or tripping the circuit breaker.
-- **Global cross-vault KYT**: Before paying, `leash_fetch` queries `/kyt/seller` on the indexer (aggregating confirmed disputes, auto-blocks, and vault blocks across all vaults) and blocks `high` risk sellers.
-- **Proof-gated delivery receipts**: After payment, `leash_fetch` verifies HTTP 2xx, non-empty body, and valid JSON, computes a `deliveryReceipt` hash, and automatically calls `flagDispute` if delivery fails.
-- **Hardware-isolated approvals (I-HITL) & alerts**: Approval requests (`NeedsApproval`) can only be signed by the owner's passkey on `/approve/[requestId]`, isolated from the agent's context. The keeper can push instant webhook or Telegram alerts with the approval link.
-- **Sub-second `LeashSession` vouchers**: For high-frequency micro-payments, agents can sign offchain EIP-712 `SessionVoucher` messages validated via ERC-1271 by an isolated capped sub-vault clone; unused USDC sweeps back to the parent vault on close.
-- **AP2 intent binding (`intentHash`) & agent profiles**: Payments can bind a hashed user intent (`intentHash`) onchain and tag human-readable agent labels in the ledger.
-- **Drop-in `@leash/sdk` & Attack Playground**: Integrate directly into Vercel AI or OpenAI agents with [`@leash/sdk`](/docs/guides/sdk), and test blocked exploits live in `/app/playground`.
+The vault is what protects your money. These parts make it easier to use, and they run outside the contract.
+
+- **Gasless agents.** When `LEASH_RELAYER_URL` is set, the agent signs EIP-712 messages and the keeper sends them (`authorizeBySig`, `authorizeEscrowBySig`, `flagDisputeBySig`), so the agent key needs no ETH. `bumpAgentNonce` voids signatures that were not sent yet.
+- **Reasons in the ledger.** A payment can carry the agent's reason (`intent`). The vault logs it with its hash. The agent signs it, so the relayer cannot change it.
+- **Dry run.** `leash_simulate` reads the price and simulates `authorize` with `eth_call`. It sends nothing and cannot trip the breaker.
+- **Seller risk.** `leash_fetch` refuses a seller your own vault has marked as high risk, through disputes you confirmed or blocks. Reports from other vaults only raise it to `caution`, because anyone can create a vault.
+- **Delivery check.** After paying, `leash_fetch` checks for a 2xx status, a body, and valid JSON when the seller says it is JSON. If that fails it flags a dispute for you. A flag moves no money.
+- **Address filter.** `leash_fetch` refuses redirects, cloud metadata addresses and private addresses. It checks the host as written and does not resolve DNS.
+- **Alerts.** The keeper can send a webhook or Telegram message when your vault needs an approval or pauses itself.

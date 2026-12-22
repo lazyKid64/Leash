@@ -64,3 +64,14 @@ export const GET = withX402(
 ## Pay on delivery
 
 Leash agents also pay with the x402 `auth-capture` scheme when you offer it on terms the vault accepts: the escrow flow, ERC-3009, no fees, no policy, the commerce-payments v1.1 escrow, and a capture deadline at most one hour away. The owner must also set your operator for your address under **Pay on delivery** on the **Rules** page. See [Payments over x402](/docs/concepts/payments-over-x402#pay-on-delivery-auth-capture).
+
+## Refund a payment
+
+You can send back some or all of a payment you collected. Approve the vault to take the USDC, then call `refund` on it from your `payTo` address:
+
+```solidity
+usdc.approve(vault, amount);
+LeashVault(vault).refund(paymentId, amount);
+```
+
+`paymentId` is the transfer's nonce. The vault gives the task its budget back, so the agent can buy again. A plain transfer to the vault returns the money but not the budget. The payment must already be booked with `settle`, which anyone can call.
