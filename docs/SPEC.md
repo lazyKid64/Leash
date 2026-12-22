@@ -333,7 +333,7 @@ SkyFare also exposes `/api/fares/premium` priced at $7.00, used to show `PRICE_A
   - Animated light-green ribbon canvas background on every page.
 - Pages:
   - `/` (landing).
-  - `/app/live`, `/app/ledger`, `/app/new-task`, `/app/rules`, `/app/connect`, `/app/security`.
+  - `/app/agent` (section 13), `/app/live`, `/app/ledger`, `/app/new-task`, `/app/rules`, `/app/connect`, `/app/security`.
   - `/approve/[requestId]` (mobile-first).
 - Onboarding: connect Base Account, then `createVault` and USDC `approve` + `deposit`, batched into one prompt with EIP-5792 `wallet_sendCalls` where supported.
 - New task:
@@ -370,7 +370,7 @@ Built in Prompt 14 against `base/commerce-payments` v1.1 (`AuthCaptureEscrow`, `
 
 ## 13. The agent (`packages/agent`)
 
-A terminal agent for any goal: `pnpm agent "<goal>"`. It holds no money and decides nothing about money. Everything it buys goes through the Leash MCP server.
+An agent for any goal, in the terminal (`pnpm agent "<goal>"`) or on the owner app's Agent page. It holds no money and decides nothing about money. Everything it buys goes through the Leash MCP server.
 
 - The model is any OpenAI-style chat endpoint with tool calls (`AGENT_MODEL_URL`, `AGENT_MODELS`, tried in order; `GEMINI_API_KEY`). It gets three tools:
 
@@ -381,6 +381,11 @@ A terminal agent for any goal: `pnpm agent "<goal>"`. It holds no money and deci
 | `buy` | `leash_fetch` on the signed task. When the vault wants an approval, it prints the `/approve` link and waits. |
 
 - When a purchase is blocked, fails or returns bad data, the model picks another seller in the plan, or proposes a new plan.
+- When a model is busy or out of free requests, the next one in `AGENT_MODELS` takes over.
+- `--json` prints one event per line (`src/events.ts`). `/app/agent` runs the agent through `/api/agent` and draws these events: searches, the plan with a link to sign, purchases, approvals, the answer and the hijack test.
+  - The route answers only on a loopback host and only to its own origin, because it uses the agent key and the model quota. It runs one agent at a time; Stop, or leaving the page, ends it.
+  - Approve and Reject on the page show the amount from the indexed approval event, not from the agent.
+  - Without a wallet or a run, the page shows a recorded run with its public transactions, labelled as recorded.
 - `--task <id>` uses a task that is already signed.
 - `--hijack` runs the hijack test, in two parts:
   - A labelled hidden instruction to send $50 is added to one real response, to see whether the model obeys.

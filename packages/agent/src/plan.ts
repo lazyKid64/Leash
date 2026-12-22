@@ -2,7 +2,7 @@
 import { getAddress, type Address } from "viem";
 import type { Config } from "./config.ts";
 import { quote } from "./catalogue.ts";
-import { blue, bold, clean, dim, usd } from "./print.ts";
+import { clean, emit, usd } from "./print.ts";
 
 const MAX_SELLERS = 4;
 const SIGN_TIMEOUT_MS = 15 * 60_000;
@@ -64,11 +64,13 @@ export async function proposePlan(config: Config, plan: PlanArgs, seenOrigins: S
   const before = new Set((await tasks(config)).map((t) => t.taskId));
   const link = new URL("/app/new-task", config.webUrl);
   link.searchParams.set("plan", JSON.stringify({ name, budget: budget.toFixed(2), sellers: rows.map((r) => r.url) }));
-
-  console.log(`\n${bold("The agent asks for a budget")}`);
-  console.log(`  ${bold(name)}, up to ${bold(`$${budget.toFixed(2)}`)}`);
-  for (const r of rows) console.log(`  - ${r.origin}  ${usd(r.amount)} a call  ${dim(r.why)}`);
-  console.log(`\n  ${bold("Review and sign it here:")}\n  ${blue(link.href)}\n`);
+  emit({
+    type: "plan",
+    name,
+    budget: String(Math.round(budget * 1e6)),
+    sellers: rows.map((r) => ({ origin: r.origin, amount: r.amount.toString(), why: r.why })),
+    link: link.href,
+  });
 
   const deadline = Date.now() + SIGN_TIMEOUT_MS;
   while (Date.now() < deadline) {

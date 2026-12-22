@@ -113,7 +113,9 @@ function NewTask({ vault }: { vault: Address }) {
         tolBps: sellers.map(() => tolBps),
       };
       if (await tx.send([{ address: vault, abi: leashVaultAbi, functionName: "createTask", args: [params] }])) {
-        router.push("/app/live");
+        // Opened from the Agent page: close this tab, so the owner is back where the agent is working.
+        if (proposed && window.opener) window.close();
+        else router.push("/app/live");
       }
     } catch (err) {
       setProblem(err instanceof Error ? err.message : String(err));

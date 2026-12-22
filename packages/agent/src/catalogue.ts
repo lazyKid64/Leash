@@ -53,8 +53,11 @@ export async function quote(rawUrl: string, allowLocal: boolean): Promise<Quote 
   }
 }
 
-/** Services matching `query` that quote a price right now. Descriptions are the sellers' own words. */
-export async function searchSellers(config: Config, query: string) {
+/**
+ * Services matching `query` that quote a price right now, those on the signed plan first. Descriptions are the
+ * sellers' own words.
+ */
+export async function searchSellers(config: Config, query: string, signedOrigins: Set<string>) {
   const url = new URL(config.catalogueUrl);
   url.searchParams.set("query", query);
   url.searchParams.set("network", "base-sepolia");
@@ -88,8 +91,11 @@ export async function searchSellers(config: Config, query: string) {
   const priced = await Promise.all(
     found.map(async (s) => {
       const q = await quote(s.url, config.allowLocal);
-      return q ? [{ ...s, priceUsd: Number(q.amount) / 1e6 }] : [];
+      return q ? [{ ...s, priceUsd: Number(q.amount) / 1e6, inSignedPlan: signedOrigins.has(q.origin) }] : [];
     }),
   );
-  return priced.flat().slice(0, MAX_RESULTS);
+  return priced
+    .flat()
+    .sort((a, b) => Number(b.inSignedPlan) - Number(a.inSignedPlan))
+    .slice(0, MAX_RESULTS);
 }

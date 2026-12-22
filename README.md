@@ -62,8 +62,8 @@ These hold no matter what the agent does. They are fuzzed as invariants in `cont
 | **Seller risk** | Your own confirmed disputes and blocks can stop a seller before the vault is asked. Reports from other vaults only warn. |
 | **Delivery check** | After paying, the agent's client checks the response and flags a bad one for your review. A flag moves no money. |
 | **MCP server and SDK** | `leash-mcp` for Claude Desktop and Cursor, `@leash/sdk` for Vercel AI, OpenAI and plain TypeScript. |
-| **An agent for any goal** | `pnpm agent "<goal>"` finds paid services in a public x402 catalogue, asks you to sign a budget, buys what it needs and replaces sellers that fail. |
-| **Hijack test** | `pnpm agent --hijack` attacks your own vault with the agent's own key. Each blocked theft is a public transaction. |
+| **An agent for any goal** | The Agent page, or `pnpm agent "<goal>"`, finds paid services in a public x402 catalogue, asks you to sign a budget, buys what it needs and replaces sellers that fail. |
+| **Hijack test** | One click on the Agent page, or `pnpm agent --hijack`, attacks your own vault with the agent's own key. Each blocked theft is a public transaction. |
 | **Playground** | `/app/playground` simulates the vault's rules in the browser, so you can try attacks without money. |
 
 ## About
@@ -152,16 +152,18 @@ In the app: connect your Base Account (or MetaMask, for testing: a plain key ins
 
 ## Run the agent
 
-With the services above running, and `LEASH_VAULT`, `LEASH_AGENT_KEY`, `LEASH_RPC`, `WEB_APP_URL` and `GEMINI_API_KEY` set in `.env`:
+With the services above running, and `LEASH_VAULT`, `LEASH_AGENT_KEY`, `LEASH_RPC`, `WEB_APP_URL` and `GEMINI_API_KEY` set in `.env`, open **Agent** in the owner app and give it a goal. Or use the terminal:
 
 ```sh
 pnpm agent "What should I pack for Oslo this week?"
 ```
 
 1. The agent searches a public x402 catalogue and compares live prices.
-2. It prints a link with its plan: a budget and up to four sellers. You check it and sign it as a task.
+2. It shows you its plan: a budget and up to four sellers. You check it and sign it as a task.
 3. It buys through Leash. The first payment to each new seller waits for your approval.
 4. If a seller fails or is blocked, it uses another one, or asks you for a new plan.
+
+The Agent page starts runs only on your own computer, because it uses your agent key. A hosted copy of the app shows a recorded run instead.
 
 Add `--hijack` to attack the vault afterwards with the agent's own key, or run `pnpm agent --hijack --task <id>` for the attack alone. Three blocks in five minutes pause the task, so use a task you can spare.
 

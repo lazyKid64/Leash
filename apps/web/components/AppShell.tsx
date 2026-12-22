@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useConnection } from "wagmi";
 import {
   Activity,
+  Bot,
   BookOpen,
   Home,
   Plug,
@@ -21,6 +22,7 @@ import { useMyVault, useVaultBalance } from "@/lib/vault";
 
 const NAV = [
   { href: "/app", label: "Home", icon: Home },
+  { href: "/app/agent", label: "Agent", icon: Bot },
   { href: "/app/live", label: "Live view", icon: Activity },
   { href: "/app/playground", label: "Playground", icon: Swords },
   { href: "/app/ledger", label: "Ledger", icon: ReceiptText },
@@ -55,7 +57,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Sticky navbar in dark cobalt system */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#010101]/88 text-white backdrop-blur-md">
-        <div className="mx-auto flex h-[60px] max-w-[1710px] items-center gap-5 px-4 lg:px-12">
+        <div className="mx-auto flex h-[60px] max-w-[1710px] items-center gap-2 px-4 sm:gap-5 lg:px-12">
           <Link href="/" className="flex shrink-0 items-center gap-2.5 !text-white hover:!text-white">
             <span className="brand-logo flex">
               <Logo light size={28} />
@@ -85,7 +87,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             aria-expanded={menu}
             onClick={() => setMenu(!menu)}
-            className="flex w-[98px] cursor-pointer items-center justify-center gap-2 rounded-md border border-white/15 bg-white/5 px-3.5 py-2 text-[13px] text-white transition-colors hover:border-[#2C4CFD] xl:hidden"
+            className="flex w-[88px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border border-white/15 bg-white/5 px-2 sm:w-[98px] sm:px-3.5 py-2 text-[13px] text-white transition-colors hover:border-[#2C4CFD] xl:hidden"
           >
             <span aria-hidden="true" className="relative h-3 w-4">
               <span className={`absolute left-0 h-0.5 w-4 rounded-full bg-[#6F8BFF] transition-all duration-200 ${menu ? "top-[5px] rotate-45" : "top-0"}`} />
