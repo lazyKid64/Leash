@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import { Pause, X } from "lucide-react";
 import { isAddress, zeroAddress, type Address } from "viem";
 import { ChangeKey, leashVaultAbi } from "shared";
 import { Card, ErrorText, NeedVault, PageHeader, Primary, Secondary } from "@/components/ui/bits";
 import { short } from "@/lib/chain";
-import { usePendingChanges, useTasks, useVaultRow, type ChangeRow } from "@/lib/indexer";
+import { usePendingChanges, useTasks, useVaultRow, type ChangeRow, type TaskRow } from "@/lib/indexer";
 import { fmt, toUnits } from "@/lib/money";
 import { sellerLabel } from "@/lib/rows";
 import { useTx } from "@/lib/tx";
@@ -90,7 +91,7 @@ function Rules({ vault }: { vault: Address }) {
 
   return (
     <>
-      <PageHeader title="Rules" sub="Your hard limits. Only your wallet can change them, and loosening one waits 10 minutes." />
+      <PageHeader title="Rules" sub="Only your wallet can change these. Tightening a rule is instant, loosening one waits 10 minutes." />
       <ErrorText error={problem ?? tx.error} />
 
       {(changes.data ?? []).map((c) => (
@@ -99,13 +100,12 @@ function Rules({ vault }: { vault: Address }) {
           onExecute={() => call("executeChange", [BigInt(c.changeId)])} />
       ))}
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(460px,100%),1fr))] gap-5">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card>
           <h2 className="m-0 text-[17px] font-bold">Hard limits</h2>
           <LimitRow name="Daily cap" note="Across all tasks, per day" value={dailyCap !== undefined ? fmt(dailyCap) : "…"} unit="$" onSave={(v) => setLimit("cap", v)} busy={tx.pending} />
           <LimitRow name="Default approval threshold" note="Tasks can set it lower, never higher" value={defThreshold !== undefined ? fmt(defThreshold) : "…"} unit="$" onSave={(v) => setLimit("threshold", v)} busy={tx.pending} />
           <LimitRow name="Speed limit" note="Payments per minute, per task; more asks you" value={defPerMinute !== undefined ? `${defPerMinute} / min` : "…"} unit="/min" onSave={(v) => setLimit("perMinute", v)} busy={tx.pending} />
-          <span className="rounded-lg border border-[#00D294]/30 bg-[#00D294]/12 px-2.5 py-2 text-xs text-[#00D294]">Tightening applies instantly. Loosening waits 10 minutes.</span>
         </Card>
 
         <Card>
@@ -114,72 +114,61 @@ function Rules({ vault }: { vault: Address }) {
             value={!guards ? "…" : guards.hourlyApprovalCap === "0" ? "Off" : fmt(guards.hourlyApprovalCap)} unit="$" onSave={(v) => setGuard("hourly", v)} busy={tx.pending} />
           <LimitRow name="Block after disputes" note="Disputes you confirm before a seller is blocked everywhere. 0 is off"
             value={!guards ? "…" : guards.maxConfirmedDisputes === "0" ? "Off" : guards.maxConfirmedDisputes} unit="count" onSave={(v) => setGuard("disputes", v)} busy={tx.pending} />
-          <div className="flex items-center justify-between gap-3 border-t border-line-3 pt-3">
+          <div className="flex flex-1 items-center justify-between gap-3 border-t border-line-3 pt-3">
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-semibold">Ask again in each task</span>
               <span className="text-xs text-sub">A seller&apos;s first payment in every task asks you, not only its first ever</span>
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="text-[15px] font-bold">{!guards ? "…" : guards.perTaskSellerIsolation ? "On" : "Off"}</span>
+              <span className="text-[20px] font-medium tracking-[-0.02em]">{!guards ? "…" : guards.perTaskSellerIsolation ? "On" : "Off"}</span>
               <button type="button" disabled={!guards || tx.pending}
                 onClick={() => guards?.perTaskSellerIsolation
                   ? call("proposeChange", [ChangeKey.PER_TASK_SELLER_ISOLATION, 0n])
                   : call("enablePerTaskSellerIsolation")}
-                className="cursor-pointer rounded-lg border border-white/15 bg-[#121521] px-2.5 py-1.5 text-xs font-medium text-[#9FC7FF] hover:border-[#2C4CFD] hover:text-white">
+                className="cursor-pointer whitespace-nowrap rounded-lg border border-white/15 bg-[#121521] px-2.5 py-1.5 text-xs font-medium text-[#9FC7FF] hover:border-[#2C4CFD] hover:text-white">
                 {guards?.perTaskSellerIsolation ? "Turn off" : "Turn on"}
               </button>
             </div>
           </div>
         </Card>
 
-        <Blocklist blocked={vaultRow.data?.blockedSellers ?? []} busy={tx.pending}
-          onBlock={(a) => call("blockSeller", [a])}
-          onUnblock={(a) => call("proposeChange", [ChangeKey.UNBLOCK_SELLER, BigInt(a)])} />
-
-        <DeliveryOperators operators={vaultRow.data?.captureOperators ?? {}} busy={tx.pending}
-          onSet={(seller, operator) => call("setCaptureOperator", [seller, operator])} />
-
-        <Card>
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="m-0 text-[17px] font-bold">Price guard</h2>
-            <span className="rounded-md border border-[#00D294]/30 bg-[#00D294]/14 px-2 py-1 font-mono text-[11px] font-medium text-[#00D294]">On</span>
-          </div>
-          <span className="text-[13px] text-ink-2">A cap is not a price. Payments above a seller&apos;s expected price are blocked, even under your limits.</span>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[380px] border-collapse text-[13px]">
-              <thead><tr className="text-left text-xs text-sub"><th className="py-2 font-semibold">Seller</th><th className="py-2 font-semibold">Task</th><th className="py-2 font-semibold">Expected</th><th className="py-2 font-semibold">Tolerance</th><th className="py-2 font-semibold">State</th></tr></thead>
-              <tbody>
-                {active.flatMap((t) => t.sellers.map((s) => (
-                  <tr key={`${t.id}-${s.seller}`} className="border-t border-line-3">
-                    <td className="py-2.5 font-semibold">{sellerLabel(s)}</td>
-                    <td className="py-2.5">{t.name}</td>
-                    <td className="py-2.5">{fmt(s.maxPrice)}</td>
-                    <td className="py-2.5">+{s.tolBps / 100}%</td>
-                    <td className="py-2.5">{s.allowed ? "allowed" : s.autoBlocked ? "auto-blocked" : "removed"}</td>
-                  </tr>
-                )))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+        <PriceGuard tasks={active} />
 
         <Card>
           <div className="flex items-center justify-between gap-2">
             <h2 className="m-0 text-[17px] font-bold">Auto-pause</h2>
             <span className="rounded-md border border-[#00D294]/30 bg-[#00D294]/14 px-2 py-1 font-mono text-[11px] font-medium text-[#00D294]">Armed</span>
           </div>
-          <span className="text-[15px] leading-loose">
+          <div className="flex items-center gap-2 pt-1" aria-hidden="true">
+            {[1, 2, 3].map((n) => (
+              <span key={n} className="flex h-9 flex-1 items-center justify-center rounded-lg border border-[#EF4444]/40 bg-[#EF4444]/12 text-[#FF8A65]">
+                <X className="size-4" strokeWidth={2.5} />
+              </span>
+            ))}
+            <span className="flex h-9 flex-[1.6] items-center justify-center gap-2 rounded-lg bg-[#2C4CFD] text-[13px] font-medium">
+              <Pause className="size-4 fill-current" strokeWidth={0} />
+              <span className="whitespace-nowrap">Paused</span>
+            </span>
+          </div>
+          <span className="text-[15px] leading-relaxed">
             Pause a task after <b className="text-teal">{breakerBlocks?.toString() ?? "…"}</b> blocked attempts in{" "}
             <b className="text-teal">{breakerWindow !== undefined ? Number(breakerWindow) / 60 : "…"}</b> minutes.
           </span>
           <span className="text-xs text-sub">
             One seller causing all 3 blocks is blocked for that task instead. Blocks across 2+ tasks pause the whole vault.
           </span>
-          <div className="flex flex-col gap-1 border-t border-line-3 pt-2.5 text-[13px]">
+          <div className="flex flex-col gap-1 mt-auto border-t border-line-3 pt-2.5 text-[13px]">
             <span className="text-sub">Recent auto-pauses</span>
             {autoEvents.length === 0 ? <span>None right now.</span> : autoEvents.map((e) => <span key={e}>{e}</span>)}
           </div>
         </Card>
+
+        <DeliveryOperators operators={vaultRow.data?.captureOperators ?? {}} busy={tx.pending}
+          onSet={(seller, operator) => call("setCaptureOperator", [seller, operator])} />
+
+        <Blocklist blocked={vaultRow.data?.blockedSellers ?? []} busy={tx.pending}
+          onBlock={(a) => call("blockSeller", [a])}
+          onUnblock={(a) => call("proposeChange", [ChangeKey.UNBLOCK_SELLER, BigInt(a)])} />
 
         <Agents agents={vaultRow.data?.agents ?? {}} busy={tx.pending}
           onRotate={(id, key) => call("rotateAgent", [BigInt(id), key])}
@@ -193,11 +182,69 @@ function Rules({ vault }: { vault: Address }) {
   );
 }
 
+const SELLER_STATE = {
+  allowed: "border-[#00D294]/30 bg-[#00D294]/14 text-[#00D294]",
+  "auto-blocked": "border-[#EF4444]/40 bg-[#EF4444]/14 text-[#FF8A65]",
+  removed: "border-white/15 bg-white/5 text-[#94A3B8]",
+};
+
+/** Every open task's sellers, with the price above which the vault refuses to pay. */
+function PriceGuard({ tasks }: { tasks: TaskRow[] }) {
+  return (
+    <Card className="col-span-full">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="m-0 text-[17px] font-bold">Price guard</h2>
+        <span className="rounded-md border border-[#00D294]/30 bg-[#00D294]/14 px-2 py-1 font-mono text-[11px] font-medium text-[#00D294]">On</span>
+      </div>
+      <span className="text-[13px] text-ink-2">A cap is not a price. Payments above a seller&apos;s expected price are blocked, even under your limits.</span>
+      {tasks.length === 0 && <span className="text-[13px] text-sub">No open tasks, so there are no sellers to pay.</span>}
+      {tasks.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-[13.5px]">
+            <thead>
+              <tr className="text-left text-xs text-sub">
+                <th className="py-2 pr-4 font-semibold max-sm:w-full">Seller</th>
+                <th className="py-2 pr-4 text-right font-semibold max-sm:hidden">Expected</th>
+                <th className="py-2 pr-4 text-right font-semibold">Blocked above</th>
+                <th className="py-2 text-right font-semibold">State</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tasks.map((t) => (
+                <Fragment key={t.id}>
+                  <tr>
+                    <th colSpan={4} scope="colgroup" className="rounded-md bg-[#0B43A2]/22 px-3 py-2 text-left text-[13px] font-medium text-[#D7E5FF]">{t.name}</th>
+                  </tr>
+                  {t.sellers.map((s) => {
+                    const state = s.allowed ? "allowed" : s.autoBlocked ? "auto-blocked" : "removed";
+                    return (
+                      <tr key={s.seller} className="border-t border-line-3 first-of-type:border-t-0">
+                        <td className="py-2.5 pl-3 pr-4 font-medium [overflow-wrap:anywhere]">
+                          {sellerLabel(s)} <span className="ml-1.5 font-mono text-[11.5px] font-normal text-sub max-sm:hidden">{short(s.seller)}</span>
+                        </td>
+                        <td className="py-2.5 pr-4 text-right tabular-nums max-sm:hidden">{fmt(s.maxPrice)}</td>
+                        <td className="py-2.5 pr-4 text-right tabular-nums">{fmt((BigInt(s.maxPrice) * BigInt(10_000 + s.tolBps)) / 10_000n)}</td>
+                        <td className="py-2.5 text-right">
+                          <span className={`whitespace-nowrap rounded-md border px-2 py-1 font-mono text-[11px] font-medium ${SELLER_STATE[state]}`}>{state}</span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function LimitRow({ name, note, value, unit, onSave, busy }: { name: string; note: string; value: string; unit: string; onSave: (v: string) => void; busy: boolean }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-line-3 pt-3">
+    <div className="flex flex-1 items-center justify-between gap-3 border-t border-line-3 pt-3">
       <div className="flex flex-col gap-0.5"><span className="text-sm font-semibold">{name}</span><span className="text-xs text-sub">{note}</span></div>
       {editing ? (
         <div className="flex items-center gap-2">
@@ -207,7 +254,7 @@ function LimitRow({ name, note, value, unit, onSave, busy }: { name: string; not
         </div>
       ) : (
         <div className="flex items-center gap-2.5">
-          <span className="text-[15px] font-bold">{value}</span>
+          <span className="text-[20px] font-medium tracking-[-0.02em] tabular-nums">{value}</span>
           <button type="button" onClick={() => setEditing(true)} className="cursor-pointer rounded-lg border border-white/15 bg-[#121521] px-2.5 py-1.5 text-xs font-medium text-[#9FC7FF] hover:border-[#2C4CFD] hover:text-white">Edit</button>
         </div>
       )}
@@ -256,7 +303,7 @@ function Blocklist({ blocked, busy, onBlock, onUnblock }: { blocked: Address[]; 
           <button type="button" disabled={busy} onClick={() => onUnblock(a)} className="cursor-pointer text-xs font-semibold text-teal">Unblock</button>
         </div>
       ))}
-      <div className="flex gap-2">
+      <div className="mt-auto flex gap-2 pt-1">
         <input aria-label="Seller address to block" className={`${input} min-w-0 flex-1`} value={addr} onChange={(e) => setAddr(e.target.value.trim())} placeholder="0x seller address" />
         <Secondary disabled={busy || !isAddress(addr)} onClick={() => onBlock(addr as Address)}>Block</Secondary>
       </div>
@@ -281,9 +328,9 @@ function DeliveryOperators({ operators, busy, onSet }: { operators: Record<strin
           <button type="button" disabled={busy} onClick={() => onSet(s as Address, zeroAddress)} className="cursor-pointer text-xs font-semibold text-teal">Remove</button>
         </div>
       ))}
-      <div className="flex flex-wrap gap-2">
-        <input aria-label="Seller address" className={`${input} min-w-0 flex-1`} value={seller} onChange={(e) => setSeller(e.target.value.trim())} placeholder="0x seller address" />
-        <input aria-label="Operator address" className={`${input} min-w-0 flex-1`} value={operator} onChange={(e) => setOperator(e.target.value.trim())} placeholder="0x operator address" />
+      <div className="mt-auto flex flex-wrap gap-2 pt-1">
+        <input aria-label="Seller address" className={`${input} min-w-0 flex-1 max-sm:basis-full`} value={seller} onChange={(e) => setSeller(e.target.value.trim())} placeholder="0x seller address" />
+        <input aria-label="Operator address" className={`${input} min-w-0 flex-1 max-sm:basis-full`} value={operator} onChange={(e) => setOperator(e.target.value.trim())} placeholder="0x operator address" />
         <Secondary disabled={busy || !isAddress(seller) || !isAddress(operator)} onClick={() => onSet(seller as Address, operator as Address)}>Set</Secondary>
       </div>
     </Card>
@@ -311,7 +358,7 @@ function Agents({ agents, busy, onRotate, onAdd }: { agents: Record<string, Addr
           )}
         </div>
       ))}
-      <div className="flex gap-2">
+      <div className="mt-auto flex gap-2 pt-1">
         <input aria-label="New agent address" className={`${input} min-w-0 flex-1`} value={newAgent} onChange={(e) => setNewAgent(e.target.value.trim())} placeholder="0x agent address" />
         <Secondary disabled={busy || !isAddress(newAgent)} onClick={() => onAdd(newAgent as Address)}>Add agent</Secondary>
       </div>
