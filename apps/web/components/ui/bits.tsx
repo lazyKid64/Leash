@@ -95,7 +95,8 @@ export function ConnectButton() {
 
 type DemoWhy = "no-wallet" | "no-vault" | "no-indexer";
 
-export function NeedVault({ children }: { children: (vault: `0x${string}`) => React.ReactNode }) {
+/** `plain` leaves out the demo banner and the closing card, for a page that explains its own demo. */
+export function NeedVault({ children, plain }: { children: (vault: `0x${string}`) => React.ReactNode; plain?: boolean }) {
   const { isConnected } = useConnection();
   const { vault, loading, error } = useMyVault();
   if (isConnected && loading) return <span className="text-sm text-[#7E8CA8]">Loading your vault…</span>;
@@ -103,9 +104,9 @@ export function NeedVault({ children }: { children: (vault: `0x${string}`) => Re
   const why: DemoWhy = !isConnected ? "no-wallet" : error ? "no-indexer" : "no-vault";
   return (
     <DemoProvider value={true}>
-      <DemoBanner why={why} />
+      {!plain && <DemoBanner why={why} />}
       {children(DEMO_VAULT)}
-      <DemoCallToAction why={why} />
+      {!plain && <DemoCallToAction why={why} />}
     </DemoProvider>
   );
 }

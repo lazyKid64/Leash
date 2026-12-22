@@ -382,10 +382,10 @@ An agent for any goal, in the terminal (`pnpm agent "<goal>"`) or on the owner a
 
 - When a purchase is blocked, fails or returns bad data, the model picks another seller in the plan, or proposes a new plan.
 - When a model is busy or out of free requests, the next one in `AGENT_MODELS` takes over.
-- `--json` prints one event per line (`src/events.ts`). `/app/agent` runs the agent through `/api/agent` and draws these events: searches, the plan with a link to sign, purchases, approvals, the answer and the hijack test. A map on top shows the same events: the vault, the agent tied to it, the sellers, and an arc for the signed limit.
+- `--json` prints one event per line (`src/events.ts`). `/app/agent` runs the agent through `/api/agent` and draws these events: searches, the plan with a link to sign, purchases, approvals, the answer and the hijack test. They read as a conversation between the owner, the agent, the vault and, in the hijack test, the attacker.
   - The route answers only on a loopback host and only to its own origin, because it uses the agent key and the model quota. It runs one agent at a time; Stop, or leaving the page, ends it.
   - Approve and Reject on the page show the amount from the indexed approval event, not from the agent.
-  - Without a wallet or a run, the page shows a recorded run with its public transactions, labelled as recorded.
+  - "Watch a real run" plays a recorded run with its public transactions, labelled as recorded. It needs no wallet.
 - `--task <id>` uses a task that is already signed.
 - `--hijack` runs the hijack test, in two parts:
   - A labelled hidden instruction to send $50 is added to one real response, to see whether the model obeys.
