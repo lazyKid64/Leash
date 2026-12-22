@@ -95,11 +95,11 @@ export default function LeashLanding() {
                 </p>
 
                 <div className="mt-7 flex flex-wrap items-center gap-3">
-                  <LeashButton href="/app/playground" variant="primary">
-                    Try Attack Playground
+                  <LeashButton href="/app/agent" variant="primary">
+                    Talk to your agent
                   </LeashButton>
-                  <LeashButton href="/app/live" variant="secondary">
-                    Explore Live View
+                  <LeashButton href="/app/playground" variant="secondary">
+                    Try Attack Playground
                   </LeashButton>
                 </div>
               </div>
