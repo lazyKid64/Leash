@@ -124,7 +124,7 @@ Fill in `.env`:
 | `KEEPER_KEY` | A key with a little Base Sepolia ETH for gas. It never holds USDC. |
 | `LEASH_VAULT`, `LEASH_TASK`, `LEASH_AGENT_KEY`, `LEASH_RPC` | For the MCP server and the e2e script: your vault, a task id, your agent's private key, and an RPC URL. |
 | `LEASH_INDEXER_URL`, `NEXT_PUBLIC_INDEXER_URL` | The indexer, `http://localhost:42069` locally. |
-| `INDEXER_RPC` | Optional. An RPC for the indexer with a larger `eth_getLogs` range. Free Alchemy allows 10 blocks per call, too few to catch up; Base's public `https://sepolia.base.org` allows 200. |
+| `INDEXER_RPC` | Optional. An RPC for the indexer with a larger `eth_getLogs` range. Free Alchemy allows 10 blocks per call, too few to catch up; Base's public `https://sepolia.base.org` allows 200. One free RPC falls behind the chain after a while, so give two, separated by a comma, for example with `https://base-sepolia-rpc.publicnode.com`. |
 | `NEXT_PUBLIC_FACTORY_ADDRESS`, `NEXT_PUBLIC_USDC_ADDRESS` | The factory and USDC addresses (in the `.env.example` comments). |
 | `GEMINI_API_KEY` | For the agent (the Agent page and `pnpm agent`). A free key from Google AI Studio. |
 | `AGENT_MODEL_URL`, `AGENT_MODELS`, `X402_CATALOGUE_URL` | For the agent. The values are in `.env.example`. |

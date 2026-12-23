@@ -9,12 +9,15 @@ try {
   // Fall back to the process environment (for example on a host).
 }
 
+// INDEXER_RPC is for RPCs with a larger eth_getLogs range than BASE_SEPOLIA_RPC. Base Sepolia makes about five blocks
+// a second, more than one free RPC serves for long, so it takes several, separated by commas.
+const rpc = (process.env.INDEXER_RPC || process.env.BASE_SEPOLIA_RPC)?.split(",").map((url) => url.trim());
+
 const { factory: factoryAddress, deployBlock } = deployments.baseSepolia;
 
 export default createConfig({
   chains: {
-    // INDEXER_RPC lets the indexer use an RPC with a larger eth_getLogs range than BASE_SEPOLIA_RPC.
-    baseSepolia: { id: 84532, rpc: process.env.INDEXER_RPC || process.env.BASE_SEPOLIA_RPC },
+    baseSepolia: { id: 84532, rpc },
   },
   contracts: {
     LeashVaultFactory: {

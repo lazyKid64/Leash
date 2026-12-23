@@ -29,7 +29,7 @@ Copy `.env.example` to `.env` at the repository root and fill it in. Every servi
 | `LEASH_AGENT_KEY` | The agent's private key, a 32-byte `0x` value. | `leash-vault-mcp`, e2e script |
 | `LEASH_RPC` | The RPC URL the agent uses. | `leash-vault-mcp`, e2e script |
 | `LEASH_INDEXER_URL` | The indexer URL. Optional for `leash-vault-mcp`. | `leash-vault-mcp` (`leash_history` and the seller list), keeper, e2e script |
-| `INDEXER_RPC` | Optional. An RPC with a larger `eth_getLogs` range, for the indexer. | `services/indexer/ponder.config.ts` |
+| `INDEXER_RPC` | Optional. One or more RPCs with a larger `eth_getLogs` range, for the indexer, separated by commas. Use two free ones: a single one falls behind the chain. | `services/indexer/ponder.config.ts` |
 | `NEXT_PUBLIC_FACTORY_ADDRESS` | The factory address. Falls back to the one in `packages/shared/deployments`. | Owner app (`apps/web/lib/chain.ts`) |
 | `NEXT_PUBLIC_USDC_ADDRESS` | The USDC address. Falls back to the one in `packages/shared/deployments`. | Owner app |
 | `NEXT_PUBLIC_INDEXER_URL` | The indexer URL. Defaults to `http://localhost:42069`. | Owner app, keeper (when `LEASH_INDEXER_URL` is empty), e2e script |
