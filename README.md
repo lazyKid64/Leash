@@ -11,6 +11,11 @@
 </p>
 
 <p align="center">
+  <a href="https://leash-vault-pearl.vercel.app"><b>Open the live app</b></a> ·
+  <a href="https://leash-vault-pearl.vercel.app/app/playground">Try the Playground, no wallet needed</a>
+</p>
+
+<p align="center">
   <a href="#how-a-payment-flows">How it works</a> ·
   <a href="#features">Features</a> ·
   <a href="#what-the-vault-guarantees">Guarantees</a> ·
