@@ -1,7 +1,8 @@
 // A public demo of the agent, so visitors can try it without a wallet. Run from the repo root:
 //   node packages/agent/src/serve.ts
-// It uses its own small vault, agent key and AI key, never the owner's. Every run is --locked to one signed task, so
-// the most visitors can spend is that task's budget. Stop the service to turn the demo off.
+// It uses its own agent key, and every run is --locked to one signed task of that agent. The vault lets an agent spend
+// only from its own tasks, so the most visitors can spend is that task's budget, even if this key leaks. Stop the
+// service to turn the demo off.
 import { spawn } from "node:child_process";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createInterface } from "node:readline";
@@ -13,7 +14,7 @@ const NO_AI_PAUSE_MS = 60 * 60_000;
 
 const config = loadConfig();
 const task = process.env.DEMO_TASK ?? "";
-if (!/^\d+$/.test(task)) throw new Error("Set DEMO_TASK to the id of the demo vault's signed task.");
+if (!/^\d+$/.test(task)) throw new Error("Set DEMO_TASK to the id of the demo agent's signed task.");
 const perDay = Number(process.env.DEMO_RUNS_PER_DAY || 25);
 const perVisitor = Number(process.env.DEMO_RUNS_PER_VISITOR || 2);
 const port = Number(process.env.PORT || 4024);

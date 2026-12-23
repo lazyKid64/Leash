@@ -389,7 +389,7 @@ An agent for any goal, in the terminal (`pnpm agent "<goal>"`) or on the owner a
 - `--task <id>` uses a task that is already signed.
 - `--locked` (with `--task`) is for runs with no owner around. The agent sees and opens only the task's sellers, can't propose a plan, never waits for an approval, and logs a fixed reason onchain instead of the model's words.
 - `src/serve.ts` is a public demo of the agent for a hosted app (`NEXT_PUBLIC_DEMO_AGENT_URL`), so visitors can try it without a wallet.
-  - It uses its own small vault, agent key and AI key. Every run is `--locked` to one signed task, so visitors can never spend more than that task's budget.
+  - It uses its own agent key, added to the owner's vault as another agent or to a separate vault. Every run is `--locked` to one signed task of that agent, so visitors can never spend more than that task's budget, even if the key leaks.
   - One run at a time, a limit per visitor and a limit per day (UTC). It pauses for an hour when no AI model has free requests left. A run stops after three minutes or when the visitor leaves.
   - There is no hijack test: three blocks would pause the task for everyone.
 - `--hijack` runs the hijack test, in two parts:

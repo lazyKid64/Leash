@@ -46,7 +46,7 @@ function Agent({ vault }: { vault: Address }) {
     queryFn: async () => (await (await fetch("/api/agent")).json()) as { reason: string | null; vault: Address | null },
   });
 
-  // Where the owner's agent can't run, visitors get the demo agent, which has its own small vault.
+  // Where the owner's agent can't run, visitors get the demo agent, which has its own key and one small budget.
   const shared = useQuery({
     queryKey: ["demo-agent"],
     enabled: !!demoAgentUrl && !!server.data?.reason,
@@ -116,7 +116,7 @@ function Agent({ vault }: { vault: Address }) {
           </h1>
           <p className="m-0 max-w-[52ch] text-balance text-center text-[16.5px] leading-relaxed text-[#B9D2FF]">
             {visiting
-              ? "Try our demo agent. It buys answers with test money from its own small vault. No wallet needed."
+              ? "Try our demo agent. It buys answers with test money, inside a small budget its owner signed. No wallet needed."
               : "It finds paid services and asks you for a budget. Your vault pays them, and nobody else."}
           </p>
           <div className="w-full pt-2">{composer}</div>

@@ -28,11 +28,11 @@ Keep the page open while the agent works. Leaving it stops the run, and an unfin
 
 ## Host a public demo
 
-On a hosted copy of the app, visitors can try a demo agent without a wallet. Give it its own vault, agent key and AI key, never yours.
+On a hosted copy of the app, visitors can try a demo agent without a wallet. Give it its own agent key and AI key, never the ones your agent uses.
 
-1. Create a vault with little money in it, and sign one task with the sellers visitors may use.
+1. Add the demo agent to your vault in **Rules**, or create a separate vault for it. Sign one small task for that agent, with the sellers visitors may use.
 2. Run the agent once on that task and approve the first payment to each seller.
-3. Host `node packages/agent/src/serve.ts` from the repo root with the agent's variables for the demo vault, and `DEMO_TASK`. Build the `shared` and `mcp` packages first.
+3. Host `node packages/agent/src/serve.ts` from the repo root with the demo agent's variables and `DEMO_TASK`. Build the `shared` and `mcp` packages first.
 4. Set `NEXT_PUBLIC_DEMO_AGENT_URL` to its address in the app, and rebuild the app.
 
 Each run stays inside the signed task: the agent can't propose a plan, ask for an approval or open another address. `DEMO_RUNS_PER_DAY` and `DEMO_RUNS_PER_VISITOR` limit use. Stop the service to turn the demo off.

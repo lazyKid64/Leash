@@ -175,7 +175,7 @@ pnpm agent "What should I pack for Oslo this week?"
 3. It buys through Leash. The first payment to each new seller waits for your approval.
 4. If a seller fails or is blocked, it uses another one, or asks you for a new plan.
 
-The Agent page starts runs only on your own computer, because it uses your agent key. A hosted copy of the app shows a recorded run instead, or runs a public demo agent (`packages/agent/src/serve.ts`) that has its own small vault and can only use one signed task.
+The Agent page starts runs only on your own computer, because it uses your agent key. A hosted copy of the app shows a recorded run instead, or runs a public demo agent (`packages/agent/src/serve.ts`) that has its own key and can only use one signed task.
 
 Add `--hijack` to attack the vault afterwards with the agent's own key, or run `pnpm agent --hijack --task <id>` for the attack alone. Three blocks in five minutes pause the task, so use a task you can spare.
 
