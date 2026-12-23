@@ -2,6 +2,7 @@
   "name": "leash",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.26.0",
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "agent": "node packages/agent/src/index.ts",

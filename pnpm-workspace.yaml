@@ -4,6 +4,11 @@ packages:
   - "services/*"
 allowBuilds:
   esbuild: true
+# Security fixes for packages that ponder and viem pin to older versions.
+overrides:
+  "ponder>vite": ^8.4.5
+  "ponder>@hono/node-server": ^1.19.20
+  ws: ^8.23.4
 minimumReleaseAgeExclude:
   - framer-motion@15.0.1
   - motion-dom@15.0.1

@@ -1,15 +1,12 @@
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { db } from "ponder:api";
-import schema, { approval, change, dispute, payment, task, taskSeller, taskSellerProposal, vault } from "ponder:schema";
-import { and, client, desc, eq, gt, inArray, lte } from "ponder";
+import { approval, change, dispute, payment, task, taskSeller, taskSellerProposal, vault } from "ponder:schema";
+import { and, desc, eq, gt, inArray, lte } from "ponder";
 import { getAddress, isAddress, type Hex } from "viem";
 import { sellerRisk } from "shared";
 
 const app = new Hono();
-
-// Live queries for @ponder/client.
-app.use("/sql/*", client({ db, schema }));
 
 const json = (value: unknown) =>
   new Response(JSON.stringify(value, (_k, v) => (typeof v === "bigint" ? v.toString() : v)), {

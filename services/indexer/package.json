@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "hono": "^4.13.23",
+    "hono": "^4.13.26",
     "ponder": "0.18.9",
     "shared": "workspace:*",
     "viem": "2.58.8"

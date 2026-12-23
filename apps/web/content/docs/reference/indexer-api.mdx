@@ -31,7 +31,6 @@ The indexer (`services/indexer`) is a Ponder app. It finds vaults through the fa
 | `/task-seller-proposals/pending` | `vault`, `due` | Pending delayed task-seller additions. |
 | `/disputes/seller` | `seller` (required) | Confirmed dispute count for a seller across vaults. |
 | `/kyt/seller` | `seller` (required), `vault` | The seller's dispute and block counts across vaults, a `riskScore` (0 to 100) and a `riskLevel` (`clean`, `caution`, `high`). Only signals from `vault` can reach `high`; those from other vaults stop at `caution`. |
-| `/sql/*` | | Ponder's live-query endpoint for `@ponder/client`. |
 
 ### `/ledger`
 
