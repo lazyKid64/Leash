@@ -81,7 +81,7 @@ The owner creates a vault and gives each job a task with a budget, an expiry, a 
 - **`services/indexer/`**: Ponder indexer. Finds vaults through the factory, stores events, serves the read API, SSE ledger stream, and seller risk (`/kyt/seller`).
 - **`services/facilitator/`**: self-hosted x402 facilitator for pay on delivery (`auth-capture`), holding escrow in `commerce-payments` until delivery is verified (see `docs/AUTH_CAPTURE.md`).
 - **`services/keeper/`**: settles collected payments, releases expired ones, reclaims uncaptured escrow, executes due rule changes, relays gasless `*BySig` agent calls (with rate-limiting & optional `RELAYER_API_KEY`), and sends alerts for `LEASH_VAULT`.
-- **`apps/web/`**: the owner app (Next.js, Tailwind, shadcn/ui, wagmi with Base Account): the playground (`/app/playground`), live view, ledger, new task, rules, connect agent (MCP + `leash-vault-sdk`), security, docs, and mobile passkey approval (`/approve/[requestId]`).
+- **`apps/web/`**: the owner app (Next.js, Tailwind, shadcn/ui, wagmi with Base Account): the playground (`/app/playground`), live view, ledger, new task, rules, the Agent page (`/app/agent`), connect agent (MCP + `leash-vault-sdk`), security, docs, and mobile passkey approval (`/approve/[requestId]`).
 
 ## Deployed contracts
 
@@ -121,8 +121,8 @@ Fill in `.env`:
 | `LEASH_INDEXER_URL`, `NEXT_PUBLIC_INDEXER_URL` | The indexer, `http://localhost:42069` locally. |
 | `INDEXER_RPC` | Optional. An RPC for the indexer with a larger `eth_getLogs` range. Free Alchemy allows 10 blocks per call, too few to catch up; Base's public `https://sepolia.base.org` allows 200. |
 | `NEXT_PUBLIC_FACTORY_ADDRESS`, `NEXT_PUBLIC_USDC_ADDRESS` | The factory and USDC addresses (in the `.env.example` comments). |
-| `GEMINI_API_KEY` | Only for `pnpm agent`. A free key from Google AI Studio. |
-| `AGENT_MODEL_URL`, `AGENT_MODELS`, `X402_CATALOGUE_URL` | Only for `pnpm agent`. The values are in `.env.example`. |
+| `GEMINI_API_KEY` | For the agent (the Agent page and `pnpm agent`). A free key from Google AI Studio. |
+| `AGENT_MODEL_URL`, `AGENT_MODELS`, `X402_CATALOGUE_URL` | For the agent. The values are in `.env.example`. |
 | `NEXT_PUBLIC_PAYMASTER_URL` | Optional. A paymaster URL to sponsor the owner's transactions. |
 
 </details>
@@ -138,7 +138,13 @@ pnpm --filter shared build
 pnpm --filter mcp build
 ```
 
-Then start each service in its own terminal:
+Then start everything with one command:
+
+```sh
+pnpm dev
+```
+
+The app is at http://localhost:3000 and only answers on this machine. Or start each service in its own terminal:
 
 ```sh
 pnpm --filter sellers dev      # test sellers on http://localhost:4021
@@ -330,11 +336,13 @@ More detail is in [`packages/mcp/README.md`](packages/mcp/README.md).
 ## Checks
 
 ```sh
-cd contracts && forge test          # unit, attack, invariant and (with BASE_SEPOLIA_RPC) fork tests
+cd contracts && forge test          # unit, attack, invariant and fork tests
 pnpm test                           # agent-side guards in the MCP server
 pnpm -r typecheck
 node scripts/e2e/run.ts             # end-to-end on Base Sepolia; you approve two payments on your phone
 ```
+
+The fork tests need `BASE_SEPOLIA_RPC`, `USDC_ADDRESS`, `AUTH_CAPTURE_ESCROW` and `ERC3009_COLLECTOR` in your shell. To skip them, add `--no-match-path "test/fork/*"`.
 
 ## Background and credits
 

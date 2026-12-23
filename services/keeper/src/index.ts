@@ -422,10 +422,11 @@ createServer(async (req, res) => {
     log(`relay error: ${msg}`);
     sendJson(res, 500, { error: msg });
   }
-}).listen(relayerPort, () => {
+  // Without a key anyone who can reach it could spend the keeper's gas, so then only this machine can.
+}).listen(relayerPort, relayerApiKey ? undefined : "127.0.0.1", () => {
   log(`keeper relayer listening on http://localhost:${relayerPort}`);
   if (!relayerApiKey) {
-    log("WARNING: RELAYER_API_KEY is unset; set it before exposing the relayer publicly");
+    log("RELAYER_API_KEY is unset, so the relayer only accepts calls from this machine");
   }
 });
 

@@ -1,6 +1,7 @@
 // Runs the agent (packages/agent) for the Agent page and streams its events, one JSON object per line.
-// Only for the owner's own machine: the agent uses the agent key and the model quota from .env, so requests from
-// any other host, or from another website, are refused.
+// Only for the owner's own machine: the agent uses the agent key and the model quota from .env. The scripts bind the
+// app to 127.0.0.1, which keeps other devices out. The Host and Origin checks below stop other websites; a header
+// alone could be forged by another device, so LEASH_AGENT_KEY and GEMINI_API_KEY must not be set on a public server.
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { NextResponse, type NextRequest } from "next/server";

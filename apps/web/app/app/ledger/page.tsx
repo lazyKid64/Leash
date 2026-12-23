@@ -47,7 +47,8 @@ function Ledger({ vault }: { vault: Address }) {
     const head = ["time", "seller", "task", "agent", "status", "why", "intent", "amount_usdc", "tx"];
     const lines = visible.map((r) =>
       [new Date(Number(r.timestamp) * 1000).toISOString(), sellerLabel(r), taskName(r.taskId), agentName(r.taskId), r.view, r.why, r.intent ?? "", fmt(r.amount).slice(1), r.txHash]
-        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+        // A leading quote mark stops a spreadsheet from running a seller's or agent's text as a formula.
+        .map((v) => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`)
         .join(","),
     );
     const blob = new Blob([[head.join(","), ...lines].join("\n")], { type: "text/csv" });
