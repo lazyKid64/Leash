@@ -1,6 +1,6 @@
 # Auth-capture (pay on delivery): research
 
-Prompt 14, Step 1. Research only: no contract or app code changed. Checked on 2026-12-04.
+Research done before the feature was built, checked on 2026-12-04. Section 7 covers what was built.
 
 Sources read:
 

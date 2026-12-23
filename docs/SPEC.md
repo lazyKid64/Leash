@@ -351,7 +351,7 @@ SkyFare also exposes `/api/fares/premium` priced at $7.00, used to show `PRICE_A
 
 ## 11. Pay on delivery (`auth-capture`)
 
-Built in Prompt 14 against `base/commerce-payments` v1.1 (`AuthCaptureEscrow`, `ERC3009PaymentCollector`); research and addresses in `docs/AUTH_CAPTURE.md`.
+Built against `base/commerce-payments` v1.1 (`AuthCaptureEscrow`, `ERC3009PaymentCollector`); research and addresses in `docs/AUTH_CAPTURE.md`.
 
 - `authorizeEscrow(taskId, seller, amount, originHash, resourceHash, validBefore, terms)` is `authorize` for the `auth-capture` scheme. It runs the same checks in the same order, then one more: the operator in `terms` must be the one the owner registered for that seller (`setCaptureOperator`), else it is blocked with code 7, `OPERATOR_NOT_ALLOWED`.
   - The operator is the x402 `captureAuthorizer`: the address that alone can authorize, capture, void and refund in the escrow. For our test sellers it is the self-hosted facilitator (`services/facilitator`), because the public facilitator does not offer `auth-capture`.
