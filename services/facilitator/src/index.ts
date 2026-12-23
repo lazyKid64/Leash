@@ -97,4 +97,5 @@ createServer(async (req, res) => {
     log(`${req.method} ${req.url} failed: ${err instanceof Error ? err.message : String(err)}`);
     send(res, 500, { error: "facilitator error" });
   }
-}).listen(port, () => log(`facilitator ${account.address} on http://localhost:${port}`));
+  // It has no login and its key pays gas, so only this machine can reach it.
+}).listen(port, "127.0.0.1", () => log(`facilitator ${account.address} on http://localhost:${port}`));
