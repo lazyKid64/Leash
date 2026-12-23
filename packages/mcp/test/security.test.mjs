@@ -3,7 +3,7 @@ import http from "node:http";
 import { describe, it } from "node:test";
 import { encodePaymentRequiredHeader } from "@x402/core/http";
 import { keccak256, toBytes } from "viem";
-import { deployments, isBlockedHost, Outcome, sellerRisk } from "shared";
+import { deployments, fetchSeller, isBlockedHost, Outcome, sellerRisk } from "shared";
 import { leashFetch, leashSimulate, verifyDelivery } from "../dist/fetch.js";
 
 const SELLER = "0x1111111111111111111111111111111111111111";
@@ -322,5 +322,49 @@ describe("MCP offchain security guards", () => {
     assert.equal(sellerRisk(none, none).riskLevel, "clean");
     assert.equal(sellerRisk(none, { confirmedDisputes: 50, autoBlocks: 50, vaultBlocks: 50 }).riskLevel, "caution");
     assert.equal(sellerRisk({ ...none, confirmedDisputes: 2 }, { ...none, confirmedDisputes: 2 }).riskLevel, "high");
+  });
+
+  it("14. a seller that never finishes is cut off by the time limit", async () => {
+    const srv = await startServer((req, res) => {
+      res.writeHead(200);
+      const drip = setInterval(() => res.write("."), 50);
+      res.on("close", () => clearInterval(drip));
+    });
+    try {
+      await assert.rejects(fetchSeller(new URL(srv.origin), {}, 400), { name: "TimeoutError" });
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it("15. an oversized answer after payment is cut off, and the agent still gets the payment id", async () => {
+    let sent = 0;
+    const srv = await startServer((req, res) => {
+      if (!req.headers["payment-signature"]) {
+        res.writeHead(402, { "PAYMENT-REQUIRED": make402Header(`http://${req.headers.host}`) });
+        res.end();
+        return;
+      }
+      res.writeHead(200);
+      const chunk = Buffer.alloc(1_000_000, "x");
+      const more = () => {
+        while (!res.destroyed && sent < 200) {
+          sent++;
+          if (!res.write(chunk)) return res.once("drain", more);
+        }
+        res.end();
+      };
+      more();
+    });
+    try {
+      const result = await leashFetch(mockChain(srv.origin), { url: `${srv.origin}/paid` });
+      assert.equal(result.status, "seller_error");
+      assert.match(String(result.reason), /larger than 5 MB/);
+      assert.equal(result.paymentId, `0x${"ab".repeat(32)}`);
+      assert.equal(result.body, undefined);
+      assert.ok(sent < 50, `read ${sent} MB before stopping`);
+    } finally {
+      await srv.close();
+    }
   });
 });

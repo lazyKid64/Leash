@@ -8,6 +8,31 @@ import { sellerRisk } from "shared";
 
 const app = new Hono();
 
+// Limits for a public host, so one visitor can't use up the server. Railway sets x-real-ip itself; without it
+// (on the owner's machine) nothing is limited.
+const REQUESTS_PER_MINUTE = 600;
+const STREAMS_PER_VISITOR = 10;
+const MAX_STREAMS = 100;
+let minute = 0;
+const requests = new Map<string, number>();
+const streams = new Map<string, number>();
+const tooMany = (reason: string) => new Response(reason, { status: 429, headers: { "access-control-allow-origin": "*" } });
+
+app.use(async (c, next) => {
+  const visitor = c.req.header("x-real-ip");
+  if (visitor) {
+    const now = Math.floor(Date.now() / 60_000);
+    if (now !== minute) {
+      minute = now;
+      requests.clear();
+    }
+    const count = (requests.get(visitor) ?? 0) + 1;
+    requests.set(visitor, count);
+    if (count > REQUESTS_PER_MINUTE) return tooMany("Too many requests. Try again in a minute.");
+  }
+  await next();
+});
+
 const json = (value: unknown) =>
   new Response(JSON.stringify(value, (_k, v) => (typeof v === "bigint" ? v.toString() : v)), {
     headers: { "content-type": "application/json", "access-control-allow-origin": "*" },
@@ -176,8 +201,18 @@ app.get("/payments/escrowed", async () =>
 app.get("/ledger/stream", (c) => {
   const v = addr(c.req.query("vault"));
   if (!v) return c.text("vault must be an address", 400);
+  const visitor = c.req.header("x-real-ip") ?? "";
+  const open = streams.get(visitor) ?? 0;
+  const all = [...streams.values()].reduce((sum, n) => sum + n, 0);
+  if (visitor && (open >= STREAMS_PER_VISITOR || all >= MAX_STREAMS)) return tooMany("Too many live connections.");
+  streams.set(visitor, open + 1);
   c.header("access-control-allow-origin", "*");
   return streamSSE(c, async (stream) => {
+    stream.onAbort(() => {
+      const left = (streams.get(visitor) ?? 1) - 1;
+      if (left > 0) streams.set(visitor, left);
+      else streams.delete(visitor);
+    });
     let since = BigInt(Math.floor(Date.now() / 1000));
     let seen = new Set<string>();
     while (!stream.aborted) {

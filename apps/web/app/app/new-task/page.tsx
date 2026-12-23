@@ -7,7 +7,7 @@ import { leashVaultAbi } from "shared";
 import { ErrorText, NeedVault, PageHeader, Primary, Secondary } from "@/components/ui/bits";
 import { useVaultRow, type KytRow } from "@/lib/indexer";
 import { fmt, toUnits } from "@/lib/money";
-import { useTx } from "@/lib/tx";
+import { useSignsWithPasskey, useTx } from "@/lib/tx";
 import { useVaultConfig } from "@/lib/vault";
 
 interface SellerDraft {
@@ -30,6 +30,7 @@ export default function NewTaskPage() {
 function NewTask({ vault }: { vault: Address }) {
   const router = useRouter();
   const tx = useTx();
+  const passkey = useSignsWithPasskey();
   const cfg = useVaultConfig(vault);
   const vaultRow = useVaultRow(vault);
   const [f, setF] = useState(blank);
@@ -239,7 +240,7 @@ function NewTask({ vault }: { vault: Address }) {
 
         <div className="flex flex-wrap items-center gap-3 border-t border-white/10 pt-6">
           <Primary onClick={submit} disabled={tx.pending} faceClassName="rounded-[8px] px-5 py-2.5 text-[14.5px]">
-            {tx.pending ? "Confirming…" : "Confirm with passkey"}
+            {tx.pending ? "Confirming…" : passkey ? "Confirm with passkey" : "Confirm in your wallet"}
           </Primary>
           <Secondary onClick={() => router.push("/app/live")} faceClassName="rounded-[8px] px-5 py-2.5 text-[14.5px]">
             Cancel

@@ -60,18 +60,25 @@ ponder.on("LeashVault:TaskCreated", async ({ event, context }) => {
 
 ponder.on("LeashVault:TaskSellerAdded", async ({ event, context }) => {
   const a = event.args;
-  await context.db.insert(taskSeller).values({
-    id: sellerKey(event.log.address, a.taskId, a.seller),
-    vault: event.log.address,
-    taskId: a.taskId,
-    seller: a.seller,
+  const terms = {
     origin: a.origin,
     originHash: a.originHash,
     maxPrice: a.maxPrice,
     tolBps: a.tolBps,
     allowed: true,
     autoBlocked: false,
-  });
+  };
+  // An owner can remove a seller and add it again, so the row may exist already.
+  await context.db
+    .insert(taskSeller)
+    .values({
+      id: sellerKey(event.log.address, a.taskId, a.seller),
+      vault: event.log.address,
+      taskId: a.taskId,
+      seller: a.seller,
+      ...terms,
+    })
+    .onConflictDoUpdate(terms);
 });
 
 ponder.on("LeashVault:TaskLowered", async ({ event, context }) => {

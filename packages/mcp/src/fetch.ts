@@ -4,7 +4,7 @@ import {
   decodePaymentResponseHeader,
   encodePaymentSignatureHeader,
 } from "@x402/core/http";
-import { BLOCK_CODES, blockReason, escalationReasons, isBlockedHost, Outcome, VAULT_SIGNATURE, type BlockCode, type EscrowTerms } from "shared";
+import { BLOCK_CODES, blockReason, escalationReasons, fetchSeller, isBlockedHost, Outcome, SELLER_TIMEOUT_MS, VAULT_SIGNATURE, type BlockCode, type EscrowTerms } from "shared";
 import type { Chain } from "./chain.js";
 
 const NETWORK = "eip155:84532";
@@ -45,13 +45,13 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
     return { status: "refused", reason: `${url.origin} is not on this task's seller list. No request was made.` };
   }
 
-  // 2. Unpaid request (manual redirects prevent 302 -> internal/metadata SSRF).
-  const init: RequestInit = { method, headers: args.headers, body: args.body, redirect: "manual" };
-  const first = await fetch(url, init);
+  // 2. Unpaid request (fetchSeller never follows a redirect, which prevents 302 -> internal/metadata SSRF).
+  const init: RequestInit = { method, headers: args.headers, body: args.body };
+  const { res: first, text: firstText } = await fetchSeller(url, init, SELLER_TIMEOUT_MS.unpaid);
   if (first.status >= 300 && first.status < 400) {
     return { status: "refused", reason: `Seller attempted an HTTP ${first.status} redirect, which is blocked.` };
   }
-  if (first.status !== 402) return sellerResponse(first, await first.text());
+  if (first.status !== 402) return sellerResponse(first, firstText);
 
   // 3. Pick an option paying an allowed seller in USDC on Base Sepolia: auth-capture (pay on delivery) when the
   //    vault can commit to it exactly, otherwise exact.
@@ -152,8 +152,8 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
       requestId: result.requestId,
       expiresAt: Number(result.expiresAt ?? 0n),
       reasons: escalationReasons(result.code),
-      approvalChannel: "owner_passkey_isolated",
-      note: "The owner must approve this payment out-of-band with their passkey. Call leash_fetch again with the same request after approval.",
+      approvalChannel: "owner",
+      note: "Only the vault's owner can approve this payment, in the Leash app. Call leash_fetch again with the same request after approval.",
     };
   }
 
@@ -176,19 +176,30 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
           signature: VAULT_SIGNATURE,
         },
   });
-  const paidInit = { ...init, headers: { ...args.headers, "PAYMENT-SIGNATURE": payment }, redirect: "manual" as const };
-  let paid = await fetch(url, paidInit);
-  if (paid.status === 402) {
-    // The facilitator may read from a node that has not seen the authorize block yet. Same signed payment, same
-    // nonce: it can settle at most once, so one retry after a short wait is safe.
-    await new Promise((resolve) => setTimeout(resolve, 3_000));
-    paid = await fetch(url, paidInit);
+  const paidInit = { ...init, headers: { ...args.headers, "PAYMENT-SIGNATURE": payment } };
+  let answer: Awaited<ReturnType<typeof fetchSeller>>;
+  try {
+    answer = await fetchSeller(url, paidInit, SELLER_TIMEOUT_MS.paid);
+    if (answer.res.status === 402) {
+      // The facilitator may read from a node that has not seen the authorize block yet. Same signed payment, same
+      // nonce: it can settle at most once, so one retry after a short wait is safe.
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+      answer = await fetchSeller(url, paidInit, SELLER_TIMEOUT_MS.paid);
+    }
+  } catch (err) {
+    return {
+      status: "seller_error",
+      reason: `The seller did not finish its answer (${err instanceof Error ? err.message : String(err)}). It may have collected the payment. Check the ledger before you pay again.`,
+      paymentId: result.paymentId,
+      tx: result.txHash,
+      deliveryVerified: false,
+    };
   }
+  const { res: paid, text: bodyText } = answer;
   if (paid.status >= 300 && paid.status < 400) {
     return { status: "seller_error", reason: `Seller returned an unexpected HTTP ${paid.status} redirect after payment.` };
   }
   // Checked and hashed in full; only the copy handed to the agent is shortened.
-  const bodyText = await paid.text();
   const response = sellerResponse(paid, bodyText);
   const settlement = paid.headers.get("PAYMENT-RESPONSE");
   const responseHash = keccak256(toBytes(bodyText));
@@ -239,7 +250,7 @@ export async function leashSimulate(chain: Chain, args: FetchArgs): Promise<Reco
     return { status: "would_refuse", reason: `${url.origin} is not on this task's seller list.` };
   }
 
-  const first = await fetch(url, { method, headers: args.headers, body: args.body, redirect: "manual" });
+  const { res: first } = await fetchSeller(url, { method, headers: args.headers, body: args.body }, SELLER_TIMEOUT_MS.unpaid);
   if (first.status >= 300 && first.status < 400) {
     return { status: "would_refuse", reason: `Seller attempted an HTTP ${first.status} redirect, which is blocked.` };
   }

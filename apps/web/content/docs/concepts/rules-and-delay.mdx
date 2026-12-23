@@ -16,8 +16,8 @@ These take effect in the same transaction. Each reverts with `LoosensRule` if it
 | Function | Effect |
 |---|---|
 | `setDailyCapLower(value)` | Lowers the daily cap. |
-| `setDefaultThresholdLower(value)` | Lowers the default approval amount. |
-| `setDefaultMaxPerMinuteLower(value)` | Lowers the default speed limit. |
+| `setDefaultThresholdLower(value)` | Lowers the default approval amount for new tasks. Use `lowerTask` for a task that exists. |
+| `setDefaultMaxPerMinuteLower(value)` | Lowers the default speed limit for new tasks. Use `lowerTask` for a task that exists. |
 | `setHourlyApprovalCap(cap)` | Turns on or lowers the hourly cap. |
 | `setMaxConfirmedDisputes(threshold)` | Turns on or lowers the number of confirmed disputes that block a seller. |
 | `enablePerTaskSellerIsolation()` | Asks for approval on a seller's first payment in every task. |
@@ -54,6 +54,8 @@ The hourly cap is off until you set it. The vault adds up what it authorised in 
 
 - `cancelChange(changeId)`: owner only, instant, while the change is pending.
 - `executeChange(changeId)`: anyone, once `executeAfter` has passed. Before that it reverts with `ChangeNotDue`.
+
+A pending change never expires. If you raise a cap, leave the change pending and lower the cap later, anyone can still execute the old change. Cancel changes you no longer want. When you change a rule on the **Rules** page, the app cancels older pending changes to the same rule.
 
 The keeper service executes due changes every 30 seconds. In the app, the **Rules** page shows each pending change with a countdown, a cancel button, and **Execute** once it is due.
 

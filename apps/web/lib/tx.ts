@@ -15,6 +15,9 @@ export interface Call {
   args?: readonly unknown[];
 }
 
+/** Whether the connected wallet signs with a passkey (Base Account), so buttons only say "passkey" when it's true. */
+export const useSignsWithPasskey = () => useConnection().connector?.id === "baseAccount";
+
 /**
  * Sends one or more contract calls. Base Account uses EIP-5792 wallet_sendCalls (one prompt, atomic), with the
  * paymaster capability when NEXT_PUBLIC_PAYMASTER_URL is set. Other wallets (MetaMask) send one transaction per

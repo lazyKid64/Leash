@@ -28,7 +28,9 @@ import {
   blockReason,
   deployments,
   escalationReasons,
+  fetchSeller,
   isBlockedHost,
+  SELLER_TIMEOUT_MS,
   leashVaultAbi,
   Outcome,
   VAULT_SIGNATURE,
@@ -393,12 +395,12 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
       return { status: "refused", reason: `${url.origin} is not on this task's seller list.` };
     }
 
-    const init: RequestInit = { method, headers: args.headers, body: args.body, redirect: "manual" };
-    const first = await fetch(url, init);
+    const init: RequestInit = { method, headers: args.headers, body: args.body };
+    const { res: first, text: firstText } = await fetchSeller(url, init, SELLER_TIMEOUT_MS.unpaid);
     if (first.status >= 300 && first.status < 400) {
       return { status: "refused", reason: `Seller attempted an HTTP ${first.status} redirect, which is blocked.` };
     }
-    if (first.status !== 402) return sellerResponse(first, await first.text());
+    if (first.status !== 402) return sellerResponse(first, firstText);
 
     const header = first.headers.get("PAYMENT-REQUIRED");
     if (!header) return { status: "error", reason: "402 without x402 payment requirements." };
@@ -471,7 +473,7 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
         requestId: result.requestId,
         expiresAt: Number(result.expiresAt ?? 0n),
         reasons: escalationReasons(result.code),
-        approvalChannel: "owner_passkey_isolated",
+        approvalChannel: "owner",
       };
     }
 
@@ -515,12 +517,24 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
             signature: VAULT_SIGNATURE,
           },
     });
-    const paidInit = { ...init, headers: { ...args.headers, "PAYMENT-SIGNATURE": payment }, redirect: "manual" as const };
-    let paid = await fetch(url, paidInit);
-    if (paid.status === 402) {
-      await new Promise((r) => setTimeout(r, 3_000));
-      paid = await fetch(url, paidInit);
+    const paidInit = { ...init, headers: { ...args.headers, "PAYMENT-SIGNATURE": payment } };
+    let answer: Awaited<ReturnType<typeof fetchSeller>>;
+    try {
+      answer = await fetchSeller(url, paidInit, SELLER_TIMEOUT_MS.paid);
+      if (answer.res.status === 402) {
+        await new Promise((r) => setTimeout(r, 3_000));
+        answer = await fetchSeller(url, paidInit, SELLER_TIMEOUT_MS.paid);
+      }
+    } catch (err) {
+      return {
+        status: "seller_error",
+        reason: `The seller did not finish its answer (${err instanceof Error ? err.message : String(err)}). It may have collected the payment. Check the ledger before you pay again.`,
+        paymentId: result.paymentId,
+        tx: result.txHash,
+        deliveryVerified: false,
+      };
     }
+    const { res: paid, text: bodyText } = answer;
     if (paid.status >= 300 && paid.status < 400) {
       return {
         status: "seller_error",
@@ -528,7 +542,6 @@ export function createLeashClient(rawConfig: LeashSdkConfig) {
       };
     }
     // Checked and hashed in full; only the copy handed to the agent is shortened.
-    const bodyText = await paid.text();
     const resp = sellerResponse(paid, bodyText);
     const responseHash = keccak256(toBytes(bodyText));
     const deliveryFailure = verifyDelivery(paid, bodyText);

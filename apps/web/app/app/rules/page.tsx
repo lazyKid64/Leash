@@ -38,6 +38,17 @@ function Rules({ vault }: { vault: Address }) {
   const [problem, setProblem] = useState<string | null>(null);
   const call = (functionName: string, args: readonly unknown[] = []) =>
     tx.send([{ address: vault, abi: leashVaultAbi, functionName, args }]);
+  /**
+   * Changes a rule, then cancels older pending changes to it. A pending change never expires and anyone can apply
+   * it once due, so an old one could undo this one.
+   */
+  const replace = (key: number, functionName: string, args: readonly unknown[], only?: bigint) => {
+    const old = (changes.data ?? []).filter((c) => ChangeKey[c.key as keyof typeof ChangeKey] === key && (only === undefined || BigInt(c.value) === only));
+    return tx.send([
+      { address: vault, abi: leashVaultAbi, functionName, args },
+      ...old.map((c) => ({ address: vault, abi: leashVaultAbi, functionName: "cancelChange", args: [BigInt(c.changeId)] })),
+    ]);
+  };
 
   const [dailyCap, defThreshold, defPerMinute, breakerBlocks, breakerWindow] = cfg.data ?? [];
 
@@ -49,12 +60,12 @@ function Rules({ vault }: { vault: Address }) {
       const current = kind === "cap" ? dailyCap : kind === "threshold" ? defThreshold : defPerMinute;
       if (current === undefined) return;
       if (value === current) return;
+      const key = kind === "cap" ? ChangeKey.DAILY_CAP : kind === "threshold" ? ChangeKey.DEFAULT_THRESHOLD : ChangeKey.DEFAULT_MAX_PER_MINUTE;
       if (value < current) {
         const fn = kind === "cap" ? "setDailyCapLower" : kind === "threshold" ? "setDefaultThresholdLower" : "setDefaultMaxPerMinuteLower";
-        await call(fn, [value]);
+        await replace(key, fn, [value]);
       } else {
-        const key = kind === "cap" ? ChangeKey.DAILY_CAP : kind === "threshold" ? ChangeKey.DEFAULT_THRESHOLD : ChangeKey.DEFAULT_MAX_PER_MINUTE;
-        await call("proposeChange", [key, value]);
+        await replace(key, "proposeChange", [key, value]);
       }
     } catch (err) {
       setProblem(err instanceof Error ? err.message : String(err));
@@ -70,11 +81,11 @@ function Rules({ vault }: { vault: Address }) {
       const value = kind === "hourly" ? toUnits(raw) : BigInt(raw);
       const current = BigInt(kind === "hourly" ? vaultRow.data.hourlyApprovalCap : vaultRow.data.maxConfirmedDisputes);
       if (value === current) return;
+      const key = kind === "hourly" ? ChangeKey.HOURLY_APPROVAL_CAP : ChangeKey.MAX_CONFIRMED_DISPUTES;
       if (value !== 0n && (current === 0n || value < current)) {
-        await call(kind === "hourly" ? "setHourlyApprovalCap" : "setMaxConfirmedDisputes", [value]);
+        await replace(key, kind === "hourly" ? "setHourlyApprovalCap" : "setMaxConfirmedDisputes", [value]);
       } else {
-        const key = kind === "hourly" ? ChangeKey.HOURLY_APPROVAL_CAP : ChangeKey.MAX_CONFIRMED_DISPUTES;
-        await call("proposeChange", [key, value]);
+        await replace(key, "proposeChange", [key, value]);
       }
     } catch (err) {
       setProblem(err instanceof Error ? err.message : String(err));
@@ -104,8 +115,8 @@ function Rules({ vault }: { vault: Address }) {
         <Card>
           <h2 className="m-0 text-[17px] font-bold">Hard limits</h2>
           <LimitRow name="Daily cap" note="Across all tasks, per day" value={dailyCap !== undefined ? fmt(dailyCap) : "…"} unit="$" onSave={(v) => setLimit("cap", v)} busy={tx.pending} />
-          <LimitRow name="Default approval threshold" note="Tasks can set it lower, never higher" value={defThreshold !== undefined ? fmt(defThreshold) : "…"} unit="$" onSave={(v) => setLimit("threshold", v)} busy={tx.pending} />
-          <LimitRow name="Speed limit" note="Payments per minute, per task; more asks you" value={defPerMinute !== undefined ? `${defPerMinute} / min` : "…"} unit="/min" onSave={(v) => setLimit("perMinute", v)} busy={tx.pending} />
+          <LimitRow name="Default approval threshold" note="For new tasks. They can set it lower, never higher" value={defThreshold !== undefined ? fmt(defThreshold) : "…"} unit="$" onSave={(v) => setLimit("threshold", v)} busy={tx.pending} />
+          <LimitRow name="Speed limit" note="For new tasks. Payments per minute, per task; more asks you" value={defPerMinute !== undefined ? `${defPerMinute} / min` : "…"} unit="/min" onSave={(v) => setLimit("perMinute", v)} busy={tx.pending} />
         </Card>
 
         <Card>
@@ -166,7 +177,7 @@ function Rules({ vault }: { vault: Address }) {
           onSet={(seller, operator) => call("setCaptureOperator", [seller, operator])} />
 
         <Blocklist blocked={vaultRow.data?.blockedSellers ?? []} busy={tx.pending}
-          onBlock={(a) => call("blockSeller", [a])}
+          onBlock={(a) => replace(ChangeKey.UNBLOCK_SELLER, "blockSeller", [a], BigInt(a))}
           onUnblock={(a) => call("proposeChange", [ChangeKey.UNBLOCK_SELLER, BigInt(a)])} />
 
         <Agents agents={vaultRow.data?.agents ?? {}} busy={tx.pending}
@@ -280,7 +291,7 @@ function PendingChange({ change, now, busy, onCancel, onExecute }: { change: Cha
       <div className="flex flex-[1_1_360px] flex-col gap-0.5">
         <span className="text-sm font-medium text-[#FBBF24]">Pending change: {label[change.key] ?? change.key} → {value}</span>
         <span className="text-[13px] text-[#FDE68A]/85">
-          Loosening waits 10 minutes. {due ? "Due now." : `Applies at ${at} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left.`}
+          Loosening waits 10 minutes. {due ? "Due now. It stays open until you cancel it, and anyone can apply it." : `Applies at ${at} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left.`}
         </span>
       </div>
       {due && <Primary onClick={onExecute} disabled={busy}>Execute</Primary>}

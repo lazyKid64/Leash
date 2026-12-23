@@ -8,7 +8,7 @@ import { ConnectButton, Danger, ErrorText, Primary } from "@/components/ui/bits"
 import { useApprovalRow, useSellerKyt, useTasks } from "@/lib/indexer";
 import { fmt } from "@/lib/money";
 import { sellerLabel } from "@/lib/rows";
-import { useTx } from "@/lib/tx";
+import { useSignsWithPasskey, useTx } from "@/lib/tx";
 
 const LOOK = {
   pending: ["Waiting for you", "rgba(245,158,11,0.15)", "#FBBF24", "rgba(245,158,11,0.38)"],
@@ -41,6 +41,7 @@ export default function ApprovePage({ params }: { params: Promise<{ requestId: s
 
 function Request({ requestId }: { requestId: Hex }) {
   const { isConnected } = useConnection();
+  const passkey = useSignsWithPasskey();
   const row = useApprovalRow(requestId);
   const vault = row.data?.vault;
   const tasks = useTasks(vault);
@@ -86,7 +87,7 @@ function Request({ requestId }: { requestId: Hex }) {
           </span>
         </div>
         <div className="rounded-lg border border-[#2C4CFD]/35 bg-[#0B43A2]/22 px-3 py-2 text-xs text-[#D7E5FF]">
-          <span className="font-medium text-white">Hardware-isolated approval (I-HITL):</span> Owner passkey only · agent cannot read or sign this channel.
+          <span className="font-medium text-white">Only you can approve this,</span> from the wallet that owns the vault. Your agent can&apos;t.
         </div>
         <div className="flex flex-col gap-1.5">
           <span className="text-sm text-sub">Your agent wants to pay</span>
@@ -139,7 +140,7 @@ function Request({ requestId }: { requestId: Hex }) {
           ) : (
             <>
               <Primary className="w-full rounded-[12px]" faceClassName="rounded-[12px] py-4 text-[16px]" deckClassName="rounded-[12px]" disabled={tx.pending} onClick={() => call("approve")}>
-                {tx.pending ? "Confirming…" : "Approve with passkey"}
+                {tx.pending ? "Confirming…" : passkey ? "Approve with passkey" : "Approve"}
               </Primary>
               <Danger className="w-full rounded-[12px]" faceClassName="rounded-[12px] py-4 text-[16px]" deckClassName="rounded-[12px]" disabled={tx.pending} onClick={() => call("reject")}>
                 Reject
