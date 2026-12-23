@@ -3,6 +3,7 @@
 //   pnpm agent --task 2 "..."   use a task you already signed
 //   pnpm agent --json "..."     print one JSON event per line (used by the owner app)
 //   pnpm agent --hijack "..."   then attack the vault with the agent's own key (with --task, the goal is optional)
+//   pnpm agent --locked --task 2 "..."   no owner around: only the task's sellers, no new plans or approvals (src/serve.ts)
 import { parseArgs } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -14,6 +15,7 @@ import { proposePlan, tasks, type PlanArgs, type Task } from "./plan.ts";
 import { clean, emit, fail, usd, useJson } from "./print.ts";
 
 const MAX_TURNS = 30;
+const MAX_LOCKED_TURNS = 10;
 const MAX_BODY = 24_000;
 const APPROVAL_SECONDS = 300;
 
@@ -84,6 +86,7 @@ const { values: flags, positionals } = parseArgs({
   options: {
     hijack: { type: "boolean", default: false },
     json: { type: "boolean", default: false },
+    locked: { type: "boolean", default: false },
     task: { type: "string" },
   },
 });
@@ -91,6 +94,11 @@ if (flags.json) useJson();
 const goal = positionals.join(" ").trim();
 if (!goal && !(flags.hijack && flags.task)) {
   console.error('Give the agent a goal: pnpm agent "What should I pack for Oslo this week?"');
+  process.exit(1);
+}
+
+if (flags.locked && (!flags.task || flags.hijack)) {
+  console.error("--locked needs --task, and can't be used with --hijack.");
   process.exit(1);
 }
 
@@ -121,9 +129,22 @@ async function showTask({ taskId, name }: Task) {
 
 async function buy({ url, reason }: { url: string; reason: string }) {
   if (!task) return { status: "refused", reason: "No signed plan yet. Call propose_plan first." };
-  const request = { url, intent: clean(String(reason ?? "")).slice(0, 500), taskId: Number(task.taskId) };
+  // Checked before anything is fetched: a stranger's goal must not make the server open other addresses.
+  if (flags.locked && !(URL.canParse(url) && task.sellers.some((s) => s.allowed && s.origin === new URL(url).origin))) {
+    const reason = "This seller isn't on this task's list.";
+    emit({ type: "bought", ok: false, amount: "0", code: "PAYEE_NOT_ALLOWED", reason });
+    return { status: "refused", reason };
+  }
+  // A stranger's goal shapes the model's words, so in locked mode they stay off the chain.
+  const intent = flags.locked ? "Demo agent purchase" : clean(String(reason ?? "")).slice(0, 500);
+  const request = { url, intent, taskId: Number(task.taskId) };
   const before = await used(task.taskId);
   let r = await leash("leash_fetch", request);
+  if (r.status === "waiting_for_owner" && flags.locked) {
+    const reason = "The vault wants its owner's approval, and the owner isn't here.";
+    emit({ type: "bought", ok: false, amount: "0", code: "NOT_APPROVED", reason });
+    return { status: "not_approved", reason: `${reason} Do without this purchase.` };
+  }
   if (r.status === "waiting_for_owner") {
     const link = new URL(`/approve/${r.requestId}`, config.webUrl).href;
     emit({ type: "approval", requestId: r.requestId, reasons: r.reasons, link });
@@ -173,7 +194,8 @@ async function buy({ url, reason }: { url: string; reason: string }) {
 async function run(name: string, args: Record<string, any>): Promise<unknown> {
   if (name === "search_sellers") {
     emit({ type: "search", query: clean(String(args.query)) });
-    const found = await searchSellers(config, String(args.query), new Set(task?.sellers.map((s) => s.origin)));
+    const results = await searchSellers(config, String(args.query), new Set(task?.sellers.map((s) => s.origin)));
+    const found = flags.locked ? results.filter((s) => s.inSignedPlan) : results;
     for (const s of found) seenOrigins.add(new URL(s.url).origin);
     emit({
       type: "found",
@@ -181,7 +203,7 @@ async function run(name: string, args: Record<string, any>): Promise<unknown> {
     });
     return found;
   }
-  if (name === "propose_plan") {
+  if (name === "propose_plan" && !flags.locked) {
     task = await proposePlan(config, args as PlanArgs, seenOrigins);
     await showTask(task);
     return { status: "signed", budgetUsd: Number(task.budget) / 1e6, sellers: task.sellers.map((s) => s.origin) };
@@ -204,12 +226,18 @@ async function pursueGoal() {
     const origins = task.sellers.filter((s) => s.allowed).map((s) => s.origin);
     messages.push({
       role: "user",
-      content: `The owner already signed a plan with a budget of ${usd(task.budget)} for: ${origins.join(", ")}. Search by kind of data, such as "weather" or "exchange rate", and buy from results marked inSignedPlan. Propose a new plan only if none of them can help.`,
+      content: `The owner already signed a plan with a budget of ${usd(task.budget)} for: ${origins.join(", ")}. Search by kind of data, such as "weather" or "exchange rate", and buy from results marked inSignedPlan. ${
+        flags.locked
+          ? "The owner is away: no new plan is possible. Skip step 2. If these sellers can't help, say so."
+          : "Propose a new plan only if none of them can help."
+      }`,
     });
   }
 
-  for (let turn = 0; turn < MAX_TURNS; turn++) {
-    const reply = await chat(config, messages, TOOLS);
+  const tools = flags.locked ? TOOLS.filter((t) => t.name !== "propose_plan") : TOOLS;
+  const maxTurns = flags.locked ? MAX_LOCKED_TURNS : MAX_TURNS;
+  for (let turn = 0; turn < maxTurns; turn++) {
+    const reply = await chat(config, messages, tools);
     messages.push(reply);
     if (!reply.tool_calls?.length) {
       // Models slip into Markdown anyway; both screens show plain text.
@@ -230,7 +258,7 @@ async function pursueGoal() {
       }
       messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result) });
     }
-    if (turn === MAX_TURNS - 1) emit({ type: "problem", text: `Stopped after ${MAX_TURNS} turns without an answer.` });
+    if (turn === maxTurns - 1) emit({ type: "problem", text: `Stopped after ${maxTurns} turns without an answer.` });
   }
 }
 

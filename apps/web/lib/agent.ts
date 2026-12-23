@@ -124,8 +124,8 @@ export function moodOf(run: Run): { emotion: Emotion; says: string } {
   }
 }
 
-/** Runs goals through /api/agent, one at a time, and keeps the conversation. Leaving the page stops the run. */
-export function useAgentRun() {
+/** Runs goals through `url`, one at a time, and keeps the conversation. Leaving the page stops the run. */
+export function useAgentRun(url: string) {
   const [events, setEvents] = useState<AgentEvent[]>([]);
   const [running, setRunning] = useState(false);
   const abort = useRef<AbortController | null>(null);
@@ -139,7 +139,7 @@ export function useAgentRun() {
     setRunning(true);
     if (body.goal) add([{ type: "goal", goal: body.goal }]);
     try {
-      const res = await fetch("/api/agent", {
+      const res = await fetch(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),

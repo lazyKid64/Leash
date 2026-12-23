@@ -10,7 +10,7 @@ import { HeroParticleMountain } from "@/components/landing/LeashCanvas";
 import { Logo } from "@/components/Logo";
 import { ConnectButton, ErrorText, NeedVault, Primary, Secondary } from "@/components/ui/bits";
 import { moodOf, RECORDED_RUN, toRun, useAgentRun, type Step } from "@/lib/agent";
-import { explorer } from "@/lib/chain";
+import { demoAgentUrl, explorer } from "@/lib/chain";
 import { useDemo } from "@/lib/demo";
 import { useLiveUpdates, usePendingApprovals, useTasks, type TaskRow } from "@/lib/indexer";
 import { fmt } from "@/lib/money";
@@ -35,7 +35,6 @@ function Agent({ vault }: { vault: Address }) {
   useLiveUpdates(vault);
   const demo = useDemo();
   const { isConnected } = useConnection();
-  const agent = useAgentRun();
   const recording = useRecording();
   const tasks = useTasks(vault);
   const [goal, setGoal] = useState("");
@@ -47,6 +46,15 @@ function Agent({ vault }: { vault: Address }) {
     queryFn: async () => (await (await fetch("/api/agent")).json()) as { reason: string | null; vault: Address | null },
   });
 
+  // Where the owner's agent can't run, visitors get the demo agent, which has its own small vault.
+  const shared = useQuery({
+    queryKey: ["demo-agent"],
+    enabled: !!demoAgentUrl && !!server.data?.reason,
+    queryFn: async () => (await (await fetch(demoAgentUrl!)).json()) as { reason: string | null },
+  });
+  const visiting = !!server.data?.reason && !!shared.data;
+  const agent = useAgentRun(visiting ? demoAgentUrl! : "/api/agent");
+
   const events = recording.on ? recording.events : agent.events;
   const run = toRun(events);
   const busy = recording.on ? !recording.done : agent.running;
@@ -57,16 +65,18 @@ function Agent({ vault }: { vault: Address }) {
   const open = demo ? [] : (tasks.data ?? []).filter((t) => !t.closed && !t.paused && Number(t.expiry) > now);
   const wrongVault = !demo && server.data?.vault && server.data.vault.toLowerCase() !== vault.toLowerCase();
   // The server's reason comes first: where the agent can't run at all, connecting a wallet wouldn't help.
-  const cantRun =
-    server.data?.reason ??
-    (demo
-      ? "Connect your wallet and create a vault to give it your own goal."
-      : wrongVault
-        ? "LEASH_VAULT in .env is not the vault of the wallet you connected."
-        : null);
+  const cantRun = visiting
+    ? shared.data!.reason
+    : (server.data?.reason ??
+      (demo
+        ? "Connect your wallet and create a vault to give it your own goal."
+        : wrongVault
+          ? "LEASH_VAULT in .env is not the vault of the wallet you connected."
+          : null));
 
   const composer = (
     <Composer
+      visiting={visiting}
       goal={goal}
       setGoal={(v) => {
         setGoal(v);
@@ -81,9 +91,11 @@ function Agent({ vault }: { vault: Address }) {
       again={agent.events.length > 0}
       onStop={agent.stop}
       onSend={() => {
-        if (server.isLoading) return;
+        if (server.isLoading || shared.isLoading) return;
         if (cantRun) return setRefused(true);
-        void agent.start({ goal: goal.trim(), taskId: taskId || undefined, hijack });
+        void agent.start({ goal: goal.trim(), taskId: taskId || undefined, hijack }).then(() => {
+          if (visiting) void shared.refetch();
+        });
         setGoal("");
       }}
     />
@@ -103,9 +115,17 @@ function Agent({ vault }: { vault: Address }) {
             What should your agent do?
           </h1>
           <p className="m-0 max-w-[52ch] text-balance text-center text-[16.5px] leading-relaxed text-[#B9D2FF]">
-            It finds paid services and asks you for a budget. Your vault pays them, and nobody else.
+            {visiting
+              ? "Try our demo agent. It buys answers with test money from its own small vault. No wallet needed."
+              : "It finds paid services and asks you for a budget. Your vault pays them, and nobody else."}
           </p>
           <div className="w-full pt-2">{composer}</div>
+          {visiting && !cantRun && (
+            <span className="max-w-[60ch] text-balance text-center text-[14px] text-[#B8C4DC]">
+              Ask about weather, currencies, crypto prices or news. Your question goes to an AI service, so don&apos;t type
+              anything private.
+            </span>
+          )}
           {cantRun && (
             <span role="status" className={`text-center ${refused ? "text-[16px] font-medium text-[#FDE68A]" : "text-[14px] text-[#B8C4DC]"}`}>
               {refused && "Not sent. "}
@@ -114,7 +134,7 @@ function Agent({ vault }: { vault: Address }) {
             </span>
           )}
           <div className="flex flex-wrap items-center justify-center gap-3">
-            {!isConnected && <ConnectButton />}
+            {!isConnected && !visiting && <ConnectButton />}
             <Secondary type="button" onClick={recording.play}>
               <span className="flex items-center gap-2">
                 <Play aria-hidden="true" className="size-4" strokeWidth={2} />
@@ -152,7 +172,7 @@ function Agent({ vault }: { vault: Address }) {
             active={busy && i === run.steps.length - 1}
             live={!recording.on}
           >
-            {!recording.on && !busy && i === run.steps.length - 1 && run.taskId && (
+            {!recording.on && !visiting && !busy && i === run.steps.length - 1 && run.taskId && (
               <Secondary
                 type="button"
                 className="self-start"
@@ -189,7 +209,7 @@ function Agent({ vault }: { vault: Address }) {
           <>
             {composer}
             <div className="flex justify-between gap-4 px-1 text-[13px] text-[#8A98B5]">
-              <span>{agent.running ? "Keep this page open while it works." : "Each goal starts fresh. It doesn't remember the last one."}</span>
+              <span className={!agent.running && cantRun ? "text-[#FDE68A]" : ""}>{!agent.running && cantRun ? cantRun : agent.running ? "Keep this page open while it works." : "Each goal starts fresh. It doesn't remember the last one."}</span>
               {!agent.running && (
                 <button type="button" onClick={agent.clear} className="cursor-pointer whitespace-nowrap text-[#9FC7FF] hover:text-white">
                   Clear
@@ -247,6 +267,8 @@ function useFollow(count: number, on: boolean) {
 }
 
 function Composer(p: {
+  /** Using the demo agent: its budget is fixed, and the hijack test could pause it for everyone. */
+  visiting: boolean;
   goal: string;
   setGoal: (v: string) => void;
   tasks: TaskRow[];
@@ -271,7 +293,7 @@ function Composer(p: {
       <textarea
         aria-label="Goal"
         value={p.goal}
-        maxLength={500}
+        maxLength={p.visiting ? 300 : 500}
         rows={1}
         disabled={p.running}
         onChange={(e) => p.setGoal(e.target.value)}
@@ -285,7 +307,7 @@ function Composer(p: {
         className="max-h-[180px] min-h-[30px] w-full resize-none bg-transparent px-2.5 pt-1.5 text-[17px] leading-relaxed text-white [field-sizing:content] placeholder:text-[#7E8CA8] focus:outline-none"
       />
       <div className="flex items-center gap-2">
-        <label className="relative flex min-w-0 items-center gap-2 rounded-full border border-white/15 py-1.5 pl-3 pr-8 text-[13.5px] text-[#D7E5FF] transition-colors focus-within:border-[#9FC7FF] hover:border-[#6F8BFF]">
+        {!p.visiting && <><label className="relative flex min-w-0 items-center gap-2 rounded-full border border-white/15 py-1.5 pl-3 pr-8 text-[13.5px] text-[#D7E5FF] transition-colors focus-within:border-[#9FC7FF] hover:border-[#6F8BFF]">
           <Wallet aria-hidden="true" className="hidden size-4 shrink-0 sm:block" strokeWidth={1.8} />
           <select
             aria-label="Budget"
@@ -315,7 +337,7 @@ function Composer(p: {
         >
           <ShieldAlert aria-hidden="true" className="size-4" strokeWidth={1.8} />
           Hijack test
-        </button>
+        </button></>}
         {p.running ? (
           <button
             type="button"

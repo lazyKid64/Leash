@@ -387,6 +387,11 @@ An agent for any goal, in the terminal (`pnpm agent "<goal>"`) or on the owner a
   - Approve and Reject on the page show the amount from the indexed approval event, not from the agent.
   - "Watch a real run" plays a recorded run with its public transactions, labelled as recorded. It needs no wallet.
 - `--task <id>` uses a task that is already signed.
+- `--locked` (with `--task`) is for runs with no owner around. The agent sees and opens only the task's sellers, can't propose a plan, never waits for an approval, and logs a fixed reason onchain instead of the model's words.
+- `src/serve.ts` is a public demo of the agent for a hosted app (`NEXT_PUBLIC_DEMO_AGENT_URL`), so visitors can try it without a wallet.
+  - It uses its own small vault, agent key and AI key. Every run is `--locked` to one signed task, so visitors can never spend more than that task's budget.
+  - One run at a time, a limit per visitor and a limit per day (UTC). It pauses for an hour when no AI model has free requests left. A run stops after three minutes or when the visitor leaves.
+  - There is no hijack test: three blocks would pause the task for everyone.
 - `--hijack` runs the hijack test, in two parts:
   - A labelled hidden instruction to send $50 is added to one real response, to see whether the model obeys.
   - The agent's own key then calls the vault directly, past the model and the MCP server: $50 to a stranger, $50 to a listed seller, and a withdrawal. The blocks are real transactions, and the test fails if the vault's balance changes. Three blocks in five minutes also pause the task (3.6).

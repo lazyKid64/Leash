@@ -128,6 +128,7 @@ Fill in `.env`:
 | `NEXT_PUBLIC_FACTORY_ADDRESS`, `NEXT_PUBLIC_USDC_ADDRESS` | The factory and USDC addresses (in the `.env.example` comments). |
 | `GEMINI_API_KEY` | For the agent (the Agent page and `pnpm agent`). A free key from Google AI Studio. |
 | `AGENT_MODEL_URL`, `AGENT_MODELS`, `X402_CATALOGUE_URL` | For the agent. The values are in `.env.example`. |
+| `NEXT_PUBLIC_DEMO_AGENT_URL` | Optional, for a hosted app. The address of the public demo agent. |
 | `NEXT_PUBLIC_PAYMASTER_URL` | Optional. A paymaster URL to sponsor the owner's transactions. |
 
 </details>
@@ -174,7 +175,7 @@ pnpm agent "What should I pack for Oslo this week?"
 3. It buys through Leash. The first payment to each new seller waits for your approval.
 4. If a seller fails or is blocked, it uses another one, or asks you for a new plan.
 
-The Agent page starts runs only on your own computer, because it uses your agent key. A hosted copy of the app shows a recorded run instead.
+The Agent page starts runs only on your own computer, because it uses your agent key. A hosted copy of the app shows a recorded run instead, or runs a public demo agent (`packages/agent/src/serve.ts`) that has its own small vault and can only use one signed task.
 
 Add `--hijack` to attack the vault afterwards with the agent's own key, or run `pnpm agent --hijack --task <id>` for the attack alone. Three blocks in five minutes pause the task, so use a task you can spare.
 
