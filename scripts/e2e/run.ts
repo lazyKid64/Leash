@@ -1,4 +1,4 @@
-// End-to-end check on Base Sepolia (BUILD_PROMPTS Prompt 13). Starts packages/mcp over stdio with the MCP SDK
+// End-to-end check on Base Sepolia. Starts packages/mcp over stdio with the MCP SDK
 // client and calls its tools in order, asserting each result. Two steps wait for you to approve on your phone.
 //
 // Needs in .env: LEASH_VAULT, LEASH_TASK, LEASH_AGENT_KEY, LEASH_RPC (and the services running: sellers,

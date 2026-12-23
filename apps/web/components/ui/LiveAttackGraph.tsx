@@ -288,7 +288,7 @@ export function LiveAttackGraph({
     {
       x: 464,
       y: 192,
-      label: "Passkey I-HITL",
+      label: "Owner approval",
       badge: counts.escalations,
       badgeColor: r3Active && active.tone === "red" ? "#EF4444" : "#F59E0B",
       stroke: r3Stroke(true),

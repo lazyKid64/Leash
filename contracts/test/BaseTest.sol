@@ -50,7 +50,7 @@ abstract contract BaseTest is Test {
         vm.warp(1_700_000_000);
         usdc = new MockUSDC();
         escrow = new AuthCaptureEscrow();
-        // No Multicall3: only ERC-6492 signatures use it, and the vault's placeholder signature is 1 byte.
+        // No Multicall3: only ERC-6492 signatures use it, and the vault ignores the signature bytes.
         collector = new ERC3009PaymentCollector(address(escrow), address(0));
         implementation = new LeashVault(address(escrow), address(collector));
         factory = new LeashVaultFactory(address(usdc), address(implementation));

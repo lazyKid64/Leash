@@ -188,7 +188,7 @@ So the placeholder signature already used for `exact` (`0x01`) carries over.
    - Otherwise reserved funds stay locked.
 6. **Refunds after capture** come from the operator to the vault until `refundExpiry`. They are extra inflows the ledger should show as "Returned". The SPEC doesn't mention them.
 7. **Solidity version.**
-   - commerce-payments is `pragma ^0.8.28`, while Leash is pinned to 0.8.24 (`foundry.toml`).
+   - commerce-payments is `pragma ^0.8.28`, while Leash was pinned to 0.8.24 when this was written. It now uses 0.8.28 (`foundry.toml`).
    - Importing `AuthCaptureEscrow.PaymentInfo` means moving Leash to 0.8.28 and rerunning the full suite. The redeploy is required anyway.
    - The alternative is copying the struct and type hash into Leash, with a test that checks the hash against the vendored escrow.
 8. **Two deployments.**

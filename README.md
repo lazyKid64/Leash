@@ -16,6 +16,7 @@
 </p>
 
 <p align="center">
+  <a href="#try-it-in-two-minutes">Try it</a> ·
   <a href="#how-a-payment-flows">How it works</a> ·
   <a href="#features">Features</a> ·
   <a href="#what-the-vault-guarantees">Guarantees</a> ·
@@ -24,6 +25,16 @@
   <a href="#use-leash-as-an-mcp-server">MCP server</a> ·
   <a href="#setup">Setup</a>
 </p>
+
+## Try it in two minutes
+
+No wallet needed:
+
+1. **[Attack it](https://leash-vault-pearl.vercel.app/app/playground).** Play a hijacked agent in the Playground and watch the vault's rules answer each payment.
+2. **[Watch a real run](https://leash-vault-pearl.vercel.app/app/agent).** The Agent page replays an agent buying real data, then the hijack test. Each payment and each block links to its public transaction.
+3. **[Read the proof](https://leash-vault-pearl.vercel.app/app/security).** The Security page lists the invariants, the tests and the threat model.
+
+To run your own agent, see [Setup](#setup).
 
 ## How a payment flows
 
@@ -59,6 +70,8 @@ These hold no matter what the agent does. They are fuzzed as invariants in `cont
 | **Task budgets** | Each task has a budget, an expiry, a seller list and an expected price per seller. The vault checks all of them, and the daily cap, on every payment. |
 | **Passkey approvals** | A payment above your approval amount, a first payment to a seller, or a burst waits for your passkey on `/approve/[requestId]`. The keeper can alert you by webhook or Telegram. |
 | **Optional guards** | A rolling hourly cap that catches a big spend split into small ones, approval for each seller in each task, and a block after a number of confirmed disputes. All are off by default and set in **Rules**. |
+| **Several agents** | One vault can hold several agents. Each has its own key and can spend only from its own tasks, so a stolen key reaches nothing else. |
+| **Stop and recover** | Freeze the vault, pause a task or replace a leaked agent key at once. Withdrawals go only to you. |
 | **Auto-pause** | Three blocked attempts in five minutes pause the task, or block the seller that caused them. |
 | **Seller refunds** | A seller can send a payment back with `refund`. The task budget and that day's cap get the same amount back, so the agent can buy a replacement. |
 | **Pay on delivery** | For sellers that support x402 `auth-capture`, the money waits in escrow and comes back if it is not captured. |

@@ -25,8 +25,9 @@ apps/web/             Owner app (Next.js): landing + app screens
 apps/sellers/         Test x402 sellers (Next.js API routes)
 services/indexer/     Ponder indexer over factory + vaults
 services/keeper/      Small script: settle/release payments, execute delayed changes
+services/facilitator/ Self-hosted x402 facilitator for pay on delivery (section 11)
 design/               HTML mockups (reference only, see CLAUDE.md)
-docs/                 SPEC.md (this file), SPIKE.md (spike result)
+docs/                 SPEC.md (this file), SPIKE.md (spike result), AUTH_CAPTURE.md, SECURITY_RESULTS.md
 ```
 
 Package manager: pnpm workspaces. Language: TypeScript (strict) for all JS packages. Solidity ^0.8.24 with OpenZeppelin Contracts (and Contracts Upgradeable for initializer-based clones).
