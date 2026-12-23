@@ -98,4 +98,4 @@ pnpm -r typecheck
 node scripts/e2e/run.ts
 ```
 
-`forge test` runs the unit, invariant and attack tests, and the fork tests, which need `BASE_SEPOLIA_RPC`, `USDC_ADDRESS`, `AUTH_CAPTURE_ESCROW` and `ERC3009_COLLECTOR` in your shell. Add `--no-match-path "test/fork/*"` to skip them. `scripts/e2e/run.ts` runs a payment flow end to end on Base Sepolia. You approve two payments on your phone while it runs.
+`forge test` runs the unit, invariant and attack tests, and the fork tests, which need `BASE_SEPOLIA_RPC`, `USDC_ADDRESS`, `AUTH_CAPTURE_ESCROW` and `ERC3009_COLLECTOR` in your shell. Add `--no-match-path "test/fork/*"` to skip them. `scripts/e2e/run.ts` runs a payment flow end to end on Base Sepolia. You approve two payments in the app while it runs.

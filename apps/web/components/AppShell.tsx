@@ -100,7 +100,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {isMetaMask && (
           <div className="border-t border-[#FBBF24]/25 bg-[#FBBF24]/10 px-6 py-1.5 text-center text-xs font-medium text-[#FBBF24]">
-            Testing with MetaMask. For real use, sign in with a Base Account passkey.
+            Testnet only. Use a wallet that holds no real money.
           </div>
         )}
 

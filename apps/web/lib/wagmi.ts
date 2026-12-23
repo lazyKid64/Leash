@@ -5,8 +5,8 @@ import { injected } from "wagmi/connectors/injected";
 
 export const config = createConfig({
   chains: [baseSepolia],
-  // Base Account is the owner wallet (SPEC). MetaMask is a second option for testing: a plain key, no passkey.
-  connectors: [baseAccount({ appName: "Leash", appLogoUrl: null }), injected({ target: "metaMask" })],
+  // MetaMask first: it is the one tested end to end. Base Account signs with a passkey.
+  connectors: [injected({ target: "metaMask" }), baseAccount({ appName: "Leash", appLogoUrl: null })],
   multiInjectedProviderDiscovery: false,
   transports: { [baseSepolia.id]: http() },
   ssr: true,

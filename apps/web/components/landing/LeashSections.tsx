@@ -148,7 +148,7 @@ const ATTEMPTS = [
   { label: "Forecast, $0.10", stop: CHECKS.length, outcome: "Paid", note: "Every check passes. The vault approves this one transfer." },
   { label: "Injected payee", stop: 2, outcome: "Blocked", note: "PAYEE_NOT_ALLOWED. The seller is not on the list." },
   { label: "Price up 40%", stop: 3, outcome: "Blocked", note: "PRICE_ABOVE_QUOTE. Above the expected price and its tolerance." },
-  { label: "Hotel, $2.50", stop: 6, outcome: "Waits for you", note: "Above the $2.00 approval amount, so your phone decides." },
+  { label: "Hotel, $2.50", stop: 6, outcome: "Waits for you", note: "Above the $2.00 approval amount, so you decide." },
 ];
 
 const OUTCOME_COLOR: Record<string, string> = { Paid: "#00d294", Blocked: "#ff6b57", "Waits for you": "#fbbf24" };
@@ -664,8 +664,8 @@ export function ProofSection() {
       tab: "Smurfing",
       metric: "1 hour",
       label: "rolling cap you set",
-      sub: "Escalates to passkey",
-      quote: "“Splitting a $5.00 drain into ten $0.50 calls slips past simple per-transaction limits. Leash tracks cumulative hourly spend and escalates straight to your passkey.”",
+      sub: "Escalates to you",
+      quote: "“Splitting a $5.00 drain into ten $0.50 calls slips past simple per-transaction limits. Leash tracks cumulative hourly spend and escalates straight to you.”",
       by: "Rolling Hourly Cap",
       role: "Contract test · optional guard, off by default",
     },
@@ -872,7 +872,7 @@ export function DeployTiersSection({ results }: { results: SecurityResults }) {
               <h3 className="whitespace-nowrap text-[28px] font-normal tracking-[-0.02em] text-white lg:max-xl:text-[21px]">Base Sepolia Vault</h3>
               <span className="whitespace-nowrap font-mono text-[11px] text-[#6f8bff]">02 — RECOMMENDED</span>
             </div>
-            <p className="mt-1 text-sm text-white/55">Full onchain stack with passkeys &amp; gasless relay.</p>
+            <p className="mt-1 text-sm text-white/55">Full onchain stack with owner approvals &amp; gasless relay.</p>
             <div className="mt-8 grid gap-6 sm:grid-cols-[0.85fr_1.15fr] sm:items-start">
               <div>
                 <div className="text-[44px] font-normal leading-none tracking-[-0.03em] text-white">Testnet</div>
@@ -891,7 +891,7 @@ export function DeployTiersSection({ results }: { results: SecurityResults }) {
                 <li><span className="mr-2 text-[#6f8bff]">+</span> Reasons and agent labels in the ledger</li>
                 <li><span className="mr-2 text-[#6f8bff]">+</span> Seller refunds restore the budget</li>
                 <li><span className="mr-2 text-[#6f8bff]">+</span> Attack vs Defend playground</li>
-                <li><span className="mr-2 text-[#6f8bff]">+</span> Phone approvals with a passkey</li>
+                <li><span className="mr-2 text-[#6f8bff]">+</span> Your approval for risky payments</li>
               </ul>
             </div>
           </div>

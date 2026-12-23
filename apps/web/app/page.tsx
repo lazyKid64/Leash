@@ -91,7 +91,7 @@ export default function LeashLanding() {
                   className="mt-4 max-w-[600px] text-[16px] leading-[1.45] text-[#9fc7ff]"
                   style={{ textShadow: "0 2px 4px rgba(0,0,0,0.5)" }}
                 >
-                  Give AI agents their own Base Sepolia USDC wallet to pay for APIs, data, and services per request over x402 — with onchain spending limits, seller allowlists, passkey approvals above a threshold, and a full payment ledger.
+                  Give AI agents their own Base Sepolia USDC wallet to pay for APIs, data, and services per request over x402 — with onchain spending limits, seller allowlists, your approval above a threshold, and a full payment ledger.
                 </p>
 
                 <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -143,7 +143,7 @@ export default function LeashLanding() {
                     <div className="p-4">
                       <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-white">Escalate</div>
                       <p className="mt-2 text-[12px] leading-[1.55] text-white/60">
-                        Route over-threshold payments, new sellers, and bursts to your phone passkey.
+                        Over-threshold payments, new sellers, and bursts wait for your approval.
                       </p>
                     </div>
                     <div className="p-4">

@@ -54,7 +54,7 @@ const THREATS: [string, string, string[]][] = [
   ["Hijacked agent keeps trying", "Task pauses after 3 blocked attempts in 5 minutes", OK],
   ["Seller tries to pause you", "A seller causing repeated blocks is blocked for the task, not the whole vault", OK],
   ["Phished withdrawal", "Withdrawals only go to your own account", OK],
-  ["Stolen owner key", "Base Account signs with a passkey. MetaMask is offered for testing and is a plain key: keep it safe", TESTING],
+  ["Stolen owner key", "The owner's wallet controls the vault, so keep its key safe. Base Account, which signs with a passkey, is in beta", TESTING],
   ["Smurfing (split payments)", "The task budget and daily cap always limit it. Turn on the hourly cap in Rules to be asked sooner", OPTIONAL],
   ["Seller trusted in one task, used in another", "Turn on \"Ask again in each task\" in Rules to approve a seller's first payment in every task", OPTIONAL],
   ["Gasless signature replay", "EIP-712 domain + chainId + per-agent nonces on *BySig, with instant bumpAgentNonce cancellation", OK],

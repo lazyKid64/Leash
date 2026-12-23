@@ -6,7 +6,7 @@ import { Logo } from "./Logo";
 
 /**
  * Clean centered login modal (inspired by Privy-style wallet modals) with deduplicated connectors:
- * Base Account (passkey) and MetaMask (testing).
+ * MetaMask, and Base Account (passkey, beta).
  */
 export function ConnectModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const connectors = useConnectors();
@@ -61,7 +61,7 @@ export function ConnectModal({ open, onClose }: { open: boolean; onClose: () => 
           <h2 id="connect-modal-title" className="mt-4 text-2xl font-medium tracking-tight text-white">
             LOG IN TO LEASH
           </h2>
-          <p className="mt-1.5 text-sm text-[#9FC7FF]">Connect a wallet or sign in with a passkey.</p>
+          <p className="mt-1.5 text-sm text-[#9FC7FF]">Connect the wallet that owns your vault.</p>
         </div>
 
         <div className="mt-6 flex flex-col gap-3">
@@ -96,7 +96,7 @@ export function ConnectModal({ open, onClose }: { open: boolean; onClose: () => 
                 <span className="flex flex-1 flex-col">
                   <span>{isBase ? "BASE ACCOUNT" : `CONTINUE WITH ${c.name.toUpperCase()}`}</span>
                   <span className={`text-[11px] font-normal ${isBase ? "text-[#9FC7FF]" : "text-[#475569]"}`}>
-                    {isBase ? "Passkey smart account · Recommended" : "Browser wallet · Testing"}
+                    {isBase ? "Smart account with a passkey · Beta" : "Browser wallet"}
                   </span>
                 </span>
               </button>

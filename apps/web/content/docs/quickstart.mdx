@@ -11,9 +11,9 @@ You need:
 
 ## 1. Connect your wallet
 
-Open the app at `/app`. On **Welcome to Leash**, connect your Base Account. Your passkey signs every rule change.
+Open the app at `/app`. On **Welcome to Leash**, connect MetaMask. It signs every rule change, and asks you to confirm each transaction separately. Use a wallet that holds no real money.
 
-MetaMask also works, for testing. It is a plain key with no passkey, and it asks you to confirm each transaction separately.
+Base Account, a smart account that signs with a passkey, is also supported. It has not been tested end to end yet.
 
 ## 2. Create your vault
 
@@ -41,7 +41,7 @@ Open **New task**. The form reads as one sentence: "Let my agent spend up to $ â
 1. Pick the **Agent**.
 2. Under **Sellers it may pay**, paste a seller URL and click **+ Add seller**. The app fetches the URL without paying and reads the seller's address and price from its `402` answer.
 3. Check the **Expected price per call** for each seller, and the tolerance (10% by default). The form shows the price above which payments are blocked.
-4. Click **Confirm with passkey**.
+4. Click **Confirm in your wallet**.
 
 The budget cannot be above your daily cap. The approval amount and the speed limit cannot be above your defaults. See [Tasks and budgets](/docs/concepts/tasks-and-budgets).
 
@@ -63,10 +63,10 @@ Ask your agent to fetch a paid URL from one of the task's sellers. It calls `lea
 
 The vault has never paid this seller, so the first payment always needs your approval. The agent gets `waiting_for_owner` with a `requestId`.
 
-## 7. Approve on your phone
+## 7. Approve the payment
 
 The **Live view** shows "Waiting for you" with the amount and seller. Click **Open approval**. The approval page shows the seller, the amount, the task and the time left.
 
-Click **Approve with passkey** before it expires. Requests expire 5 minutes after they are made.
+Click **Approve** before it expires. Requests expire 5 minutes after they are made.
 
 Then tell the agent to try again. It calls `leash_fetch` with the same request, the vault uses your approval, and the payment goes through. It shows in the **Ledger**.

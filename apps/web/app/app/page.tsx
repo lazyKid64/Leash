@@ -93,7 +93,7 @@ function WelcomeHero({ onNavigate }: { onNavigate: (href: string) => void }) {
 
           <p className="mt-4 max-w-[500px] text-[15px] leading-relaxed text-[#B8C4DC]">
             Give your agent an onchain USDC wallet to pay for APIs and services per request over x402—with spending caps,
-            seller allowlists, passkey approvals above an amount you set, and a live payment log.
+            seller allowlists, your approval above an amount you set, and a live payment log.
           </p>
 
           {/* Dark cobalt Onchain Policy Engine box */}
@@ -109,7 +109,7 @@ function WelcomeHero({ onNavigate }: { onNavigate: (href: string) => void }) {
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="whitespace-nowrap text-[#6F8BFF]">02 · AUTH</span>
-                <span className="text-right text-[#B8C4DC]">Gasless agents · passkey approvals</span>
+                <span className="text-right text-[#B8C4DC]">Gasless agents · owner approvals</span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="whitespace-nowrap text-[#6F8BFF]">03 · DEFEND</span>

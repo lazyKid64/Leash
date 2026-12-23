@@ -78,5 +78,5 @@ CI runs the build, the tests and Slither on every push, and fails on any high-se
 - **Pay on delivery trusts the operator you choose.** The operator decides whether to capture or void. It can only pay the seller named in the escrow terms or return money to the vault. Money it does not capture comes back after the capture deadline, at most one hour later.
 - **The test facilitator keeps state in memory.** `services/facilitator` stores its pay-on-delivery authorisations in memory, so a restart forgets them. Unused escrow still comes back through `reclaim`.
 - **The keeper is a convenience.** If it stops, payments stay `Open` or `Escrowed` until someone calls `settle`, `release` or `reclaim`. Anyone can.
-- **MetaMask is for testing.** It is a plain key, not a passkey. Keep it safe.
+- **The owner's wallet controls everything.** Whoever has its key can withdraw to it and change the rules. MetaMask holds a plain key, so keep it safe. Base Account signs with a passkey instead, but has not been tested end to end yet.
 - **Invariant runs are partial.** The breaker, freezes and approvals that the fuzzer triggers often stop new payments for the rest of a run. The unit and attack tests cover those paths directly.

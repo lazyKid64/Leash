@@ -12,7 +12,7 @@ interface SimLog {
   status: Status;
   detail: string;
   code: string;
-  viaPasskey?: boolean;
+  byOwner?: boolean;
   pendingApproval?: boolean;
 }
 
@@ -271,7 +271,7 @@ function evaluateAction(state: SimState, action: SimAction): SimState {
             status: "Waiting",
             code: "NEEDS_APPROVAL",
             detail: reasons.join(" · "),
-            viaPasskey: true,
+            byOwner: true,
             pendingApproval: true,
           },
           ...updatedLogs,
@@ -293,9 +293,9 @@ function evaluateAction(state: SimState, action: SimAction): SimState {
         status: "Paid",
         code: bypassApproval ? "OWNER_APPROVED" : "AUTHORIZED",
         detail: bypassApproval
-          ? "Owner approved via isolated passkey channel. Single-use EIP-3009 digest signed."
+          ? "The owner approved it. Single-use EIP-3009 digest signed."
           : "All onchain checks passed. Single-use EIP-3009 digest signed.",
-        viaPasskey: bypassApproval || undefined,
+        byOwner: bypassApproval || undefined,
       },
       ...state.logs,
     ],
@@ -387,8 +387,8 @@ export default function PlaygroundPage() {
               ...target,
               status: "Blocked",
               code: "REJECTED",
-              detail: "Owner rejected via isolated passkey channel. No money moved.",
-              viaPasskey: true,
+              detail: "The owner rejected it. No money moved.",
+              byOwner: true,
               pendingApproval: false,
             },
             ...remaining,
@@ -406,7 +406,7 @@ export default function PlaygroundPage() {
               status: "Blocked",
               code: "FROZEN (1)",
               detail: "Task is auto-paused by the 3-strike circuit breaker.",
-              viaPasskey: true,
+              byOwner: true,
               pendingApproval: false,
             },
             ...remaining,
@@ -424,7 +424,7 @@ export default function PlaygroundPage() {
               status: "Blocked",
               code: "FROZEN (1)",
               detail: `${target.seller} was auto-blocked after 3 consecutive blocks.`,
-              viaPasskey: true,
+              byOwner: true,
               pendingApproval: false,
             },
             ...remaining,
@@ -442,7 +442,7 @@ export default function PlaygroundPage() {
               status: "Blocked",
               code: "OVER_BUDGET (5)",
               detail: `Exceeds remaining task budget (${fmtCents(BUDGET_CENTS - prev.spentCents)} left).`,
-              viaPasskey: true,
+              byOwner: true,
               pendingApproval: false,
             },
             ...remaining,
@@ -461,8 +461,8 @@ export default function PlaygroundPage() {
             intent: `${target.intent} (owner approved)`,
             status: "Paid",
             code: "OWNER_APPROVED",
-            detail: "Owner approved via isolated passkey channel. Single-use EIP-3009 digest signed.",
-            viaPasskey: true,
+            detail: "The owner approved it. Single-use EIP-3009 digest signed.",
+            byOwner: true,
             pendingApproval: false,
           },
           ...remaining,
@@ -484,7 +484,7 @@ export default function PlaygroundPage() {
       ) {
         acc.allowlistOrBreakerBlocks += 1;
       }
-      if (l.viaPasskey) acc.escalations += 1;
+      if (l.byOwner) acc.escalations += 1;
       if (l.status === "Paid") acc.paid += 1;
       if (l.status === "Blocked") acc.totalBlocked += 1;
       return acc;
@@ -574,7 +574,7 @@ export default function PlaygroundPage() {
           <ScenarioButton
             tag="Escalate · Over threshold"
             title="Pay StayData $2.50 (threshold $2.00)"
-            desc="Within $2.75 price guard, but above $2.00 passkey threshold."
+            desc="Within $2.75 price guard, but above the $2.00 approval amount."
             amber
             onClick={() => runCheck("stays.example", 250, "Book refundable hotel deposit")}
           />
@@ -619,7 +619,7 @@ export default function PlaygroundPage() {
           {pendingLog && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FBBF24]/35 bg-[#FBBF24]/12 p-3.5 text-sm text-[#FBBF24]">
               <span>
-                <strong>Needs your passkey:</strong> Approve {fmtCents(pendingLog.amountCents)} to {pendingLog.seller}?
+                <strong>Needs your approval:</strong> Approve {fmtCents(pendingLog.amountCents)} to {pendingLog.seller}?
               </span>
               <div className="flex gap-2">
                 <Primary small

@@ -21,7 +21,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Leash",
-  description: "Onchain USDC wallet for AI agents to pay APIs per request over x402 — with onchain budgets, allowlists, passkey approvals, and a live payment ledger.",
+  description: "Onchain USDC wallet for AI agents to pay APIs per request over x402 — with onchain budgets, allowlists, owner approvals, and a live payment ledger.",
   icons: { icon: "/leash-logo.svg" },
 };
 

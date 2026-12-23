@@ -28,7 +28,7 @@ The vault stores an `Approval` and emits `ApprovalRequested(requestId, taskId, s
 
 ## Approving
 
-The owner calls `approve(requestId)` or `reject(requestId)`. In the app, **Open approval** on the **Live view** opens the approval page, with **Approve with passkey** and a reject button.
+The owner calls `approve(requestId)` or `reject(requestId)`. In the app, **Open approval** on the **Live view** opens the approval page, with **Approve** and **Reject**.
 
 `approve` reverts with `ApprovalNotPending` if the request was already handled, and with `ApprovalExpired` after it expires.
 

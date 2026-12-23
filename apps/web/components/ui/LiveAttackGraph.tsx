@@ -71,7 +71,7 @@ function resolveActive(latest?: AttackGraphLatest): {
     return {
       row: 3,
       tone: "emerald",
-      pillText: "AUTHORIZED · PASSKEY",
+      pillText: "AUTHORIZED · OWNER",
       pillClass: "border-[#00D294]/40 bg-[#00D294]/12 text-[#00D294]",
     };
   }
@@ -100,7 +100,7 @@ function resolveActive(latest?: AttackGraphLatest): {
     return {
       row: 3,
       tone: "amber",
-      pillText: "ESCALATED · PASSKEY",
+      pillText: "ESCALATED · OWNER",
       pillClass: "border-[#F59E0B]/40 bg-[#F59E0B]/12 text-[#FBBF24]",
     };
   }

@@ -153,7 +153,7 @@ function Checks() {
   );
 }
 
-/** 04: big, new or fast payments wait for the owner's fingerprint, and expire. */
+/** 04: big, new or fast payments wait for the owner, and expire. */
 function Approve() {
   return (
     <Frame>

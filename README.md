@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>An onchain USDC wallet for AI agents to pay for APIs, data, and services per request.</b><br>
-  Give your agent a budget, not your wallet — spending limits, seller allowlists, threshold passkey approvals, and a live payment ledger enforced onchain.<br>
+  Give your agent a budget, not your wallet — spending limits, seller allowlists, owner approvals above a threshold, and a live payment ledger enforced onchain.<br>
   Plug in via <a href="#use-leash-as-an-mcp-server">MCP</a> (Claude Desktop, Cursor) or <a href="#use-leash-vault-sdk-in-typescript"><code>leash-vault-sdk</code></a> (Vercel AI, OpenAI).
 </p>
 
@@ -47,7 +47,7 @@ The agent never holds your USDC. It asks the vault, and the vault decides:
 | | Outcome | When |
 |---|---|---|
 | 🟢 | **Paid** | Every check passes. The vault signs for this one payment, and the seller collects it. |
-| 🟡 | **Waits for you** | The payment is above the approval amount, goes to a seller this vault has never paid, or comes too fast. You approve it from your phone, and the agent asks again. |
+| 🟡 | **Waits for you** | The payment is above the approval amount, goes to a seller this vault has never paid, or comes too fast. You approve it in the app, and the agent asks again. |
 | 🔴 | **Blocked** | The vault is frozen or the task is paused, the task has ended, the seller is not on the list, the price is above what you expect, or it would break the budget or the daily cap. The reason is logged, and nothing is paid. |
 
 ## What the vault guarantees
@@ -68,7 +68,7 @@ These hold no matter what the agent does. They are fuzzed as invariants in `cont
 | Feature | What it does |
 |---|---|
 | **Task budgets** | Each task has a budget, an expiry, a seller list and an expected price per seller. The vault checks all of them, and the daily cap, on every payment. |
-| **Passkey approvals** | A payment above your approval amount, a first payment to a seller, or a burst waits for your passkey on `/approve/[requestId]`. The keeper can alert you by webhook or Telegram. |
+| **Owner approvals** | A payment above your approval amount, a first payment to a seller, or a burst waits for you to sign with your wallet on `/approve/[requestId]`. The keeper can alert you by webhook or Telegram. |
 | **Optional guards** | A rolling hourly cap that catches a big spend split into small ones, approval for each seller in each task, and a block after a number of confirmed disputes. All are off by default and set in **Rules**. |
 | **Several agents** | One vault can hold several agents. Each has its own key and can spend only from its own tasks, so a stolen key reaches nothing else. |
 | **Stop and recover** | Freeze the vault, pause a task or replace a leaked agent key at once. Withdrawals go only to you. |
@@ -86,7 +86,7 @@ These hold no matter what the agent does. They are fuzzed as invariants in `cont
 
 ## About
 
-The owner creates a vault and gives each job a task with a budget, an expiry, a list of sellers and an expected price per seller. The agent pays x402 sellers through the Leash MCP server, but every payment goes through `LeashVault.authorize`, which checks the task's rules onchain. Small payments to listed sellers go through. Anything that breaks a rule is blocked, with the reason logged. Payments over the approval amount, first payments to a seller, and bursts wait for the owner to approve them from their phone. Runs on Base Sepolia with test USDC.
+The owner creates a vault and gives each job a task with a budget, an expiry, a list of sellers and an expected price per seller. The agent pays x402 sellers through the Leash MCP server, but every payment goes through `LeashVault.authorize`, which checks the task's rules onchain. Small payments to listed sellers go through. Anything that breaks a rule is blocked, with the reason logged. Payments over the approval amount, first payments to a seller, and bursts wait for the owner to approve them. Runs on Base Sepolia with test USDC.
 
 ## Architecture
 
@@ -99,7 +99,7 @@ The owner creates a vault and gives each job a task with a budget, an expiry, a 
 - **`services/indexer/`**: Ponder indexer. Finds vaults through the factory, stores events, serves the read API, SSE ledger stream, and seller risk (`/kyt/seller`).
 - **`services/facilitator/`**: self-hosted x402 facilitator for pay on delivery (`auth-capture`), holding escrow in `commerce-payments` until delivery is verified (see `docs/AUTH_CAPTURE.md`).
 - **`services/keeper/`**: settles collected payments, releases expired ones, reclaims uncaptured escrow, executes due rule changes, relays gasless `*BySig` agent calls (with rate-limiting & optional `RELAYER_API_KEY`), and sends alerts for `LEASH_VAULT`.
-- **`apps/web/`**: the owner app (Next.js, Tailwind, shadcn/ui, wagmi with Base Account): the playground (`/app/playground`), live view, ledger, new task, rules, the Agent page (`/app/agent`), connect agent (MCP + `leash-vault-sdk`), security, docs, and mobile passkey approval (`/approve/[requestId]`).
+- **`apps/web/`**: the owner app (Next.js, Tailwind, shadcn/ui, wagmi with Base Account): the playground (`/app/playground`), live view, ledger, new task, rules, the Agent page (`/app/agent`), connect agent (MCP + `leash-vault-sdk`), security, docs, and the approval page (`/approve/[requestId]`).
 
 ## Deployed contracts
 
@@ -173,7 +173,7 @@ pnpm --filter facilitator build && pnpm --filter facilitator start   # auth-capt
 pnpm --filter web dev          # owner app on http://localhost:3000
 ```
 
-In the app: connect your Base Account (or MetaMask, for testing: a plain key instead of a passkey, and one prompt per transaction), create a vault with your agent's public address, deposit test USDC, and create a task. Add sellers by URL (for example `http://localhost:4021/api/clima/forecast`); the app reads each seller's price and address from its 402 response. `http://localhost:4021/api/clima/history` is paid on delivery: before an agent can use it, set the facilitator's address as that seller's operator under **Rules → Pay on delivery**.
+In the app: connect MetaMask (Base Account, which signs with a passkey, is also supported, but not yet tested end to end), create a vault with your agent's public address, deposit test USDC, and create a task. Add sellers by URL (for example `http://localhost:4021/api/clima/forecast`); the app reads each seller's price and address from its 402 response. `http://localhost:4021/api/clima/history` is paid on delivery: before an agent can use it, set the facilitator's address as that seller's operator under **Rules → Pay on delivery**.
 
 ## Run the agent
 
@@ -348,7 +348,7 @@ const result = await client.callTool({
 
 ### 4. Ask it to pay for something
 
-Restart your agent and give it a job that needs a paid API from the task's sellers, for example one of the local test sellers at `http://localhost:4021/api/clima/forecast`. Those run on localhost, so the agent also needs `LEASH_ALLOW_LOCAL=1`. It calls `leash_fetch`, and you watch the payment land in the app's **Live view**. If a payment needs your approval, you approve it there or from your phone, and the agent asks again.
+Restart your agent and give it a job that needs a paid API from the task's sellers, for example one of the local test sellers at `http://localhost:4021/api/clima/forecast`. Those run on localhost, so the agent also needs `LEASH_ALLOW_LOCAL=1`. It calls `leash_fetch`, and you watch the payment land in the app's **Live view**. If a payment needs your approval, you approve it there, and the agent asks again.
 
 More detail is in [`packages/mcp/README.md`](packages/mcp/README.md).
 
@@ -358,7 +358,7 @@ More detail is in [`packages/mcp/README.md`](packages/mcp/README.md).
 cd contracts && forge test          # unit, attack, invariant and fork tests
 pnpm test                           # agent-side guards in the MCP server
 pnpm -r typecheck
-node scripts/e2e/run.ts             # end-to-end on Base Sepolia; you approve two payments on your phone
+node scripts/e2e/run.ts             # end-to-end on Base Sepolia; you approve two payments in the app
 ```
 
 The fork tests need `BASE_SEPOLIA_RPC`, `USDC_ADDRESS`, `AUTH_CAPTURE_ESCROW` and `ERC3009_COLLECTOR` in your shell. To skip them, add `--no-match-path "test/fork/*"`.
