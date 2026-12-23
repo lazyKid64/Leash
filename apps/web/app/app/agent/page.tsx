@@ -41,6 +41,7 @@ function Agent({ vault }: { vault: Address }) {
   const [goal, setGoal] = useState("");
   const [taskId, setTaskId] = useState("");
   const [hijack, setHijack] = useState(false);
+  const [refused, setRefused] = useState(false);
   const server = useQuery({
     queryKey: ["agent-server"],
     queryFn: async () => (await (await fetch("/api/agent")).json()) as { reason: string | null; vault: Address | null },
@@ -55,24 +56,33 @@ function Agent({ vault }: { vault: Address }) {
   const now = Math.floor(Date.now() / 1000);
   const open = demo ? [] : (tasks.data ?? []).filter((t) => !t.closed && !t.paused && Number(t.expiry) > now);
   const wrongVault = !demo && server.data?.vault && server.data.vault.toLowerCase() !== vault.toLowerCase();
-  const cantRun = demo
-    ? "Connect your wallet and create a vault to give it your own goal."
-    : (server.data?.reason ?? (wrongVault ? "LEASH_VAULT in .env is not the vault of the wallet you connected." : null));
+  // The server's reason comes first: where the agent can't run at all, connecting a wallet wouldn't help.
+  const cantRun =
+    server.data?.reason ??
+    (demo
+      ? "Connect your wallet and create a vault to give it your own goal."
+      : wrongVault
+        ? "LEASH_VAULT in .env is not the vault of the wallet you connected."
+        : null);
 
   const composer = (
     <Composer
       goal={goal}
-      setGoal={setGoal}
+      setGoal={(v) => {
+        setGoal(v);
+        setRefused(false);
+      }}
       tasks={open}
       taskId={taskId}
       setTaskId={setTaskId}
       hijack={hijack}
       setHijack={setHijack}
       running={agent.running}
-      blocked={!!cantRun || server.isLoading}
       again={agent.events.length > 0}
       onStop={agent.stop}
       onSend={() => {
+        if (server.isLoading) return;
+        if (cantRun) return setRefused(true);
         void agent.start({ goal: goal.trim(), taskId: taskId || undefined, hijack });
         setGoal("");
       }}
@@ -87,7 +97,7 @@ function Agent({ vault }: { vault: Address }) {
         </div>
         <div className="flex w-full max-w-[760px] flex-col items-center gap-5">
           <div className="-mb-5 h-[230px] w-full sm:h-[270px]">
-            <AgentFigure emotion={hijack ? "worried" : goal.trim() ? "happy" : "idle"} className="h-full w-full" />
+            <AgentFigure emotion={refused ? "sorry" : hijack ? "worried" : goal.trim() ? "happy" : "idle"} className="h-full w-full" />
           </div>
           <h1 className="m-0 text-balance text-center text-[36px] font-medium leading-[1.08] tracking-[-0.035em] sm:text-[52px]">
             What should your agent do?
@@ -96,7 +106,13 @@ function Agent({ vault }: { vault: Address }) {
             It finds paid services and asks you for a budget. Your vault pays them, and nobody else.
           </p>
           <div className="w-full pt-2">{composer}</div>
-          {cantRun && <span className="text-center text-[14px] text-[#B8C4DC]">{cantRun}</span>}
+          {cantRun && (
+            <span role="status" className={`text-center ${refused ? "text-[16px] font-medium text-[#FDE68A]" : "text-[14px] text-[#B8C4DC]"}`}>
+              {refused && "Not sent. "}
+              {cantRun}
+              {refused && " Watch a real run to see how it works."}
+            </span>
+          )}
           <div className="flex flex-wrap items-center justify-center gap-3">
             {!isConnected && <ConnectButton />}
             <Secondary type="button" onClick={recording.play}>
@@ -239,12 +255,11 @@ function Composer(p: {
   hijack: boolean;
   setHijack: (v: boolean) => void;
   running: boolean;
-  blocked: boolean;
   again: boolean;
   onSend: () => void;
   onStop: () => void;
 }) {
-  const ready = !!p.goal.trim() && !p.blocked && !p.running;
+  const ready = !!p.goal.trim() && !p.running;
   return (
     <form
       onSubmit={(e) => {
