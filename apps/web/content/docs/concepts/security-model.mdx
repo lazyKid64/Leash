@@ -66,6 +66,7 @@ CI runs the build, the tests and Slither on every push, and fails on any high-se
 
 ## Limits we accept
 
+- **Payments are not private.** The task name, each seller's site, the agent's reasons, the amounts and the addresses are public onchain and cannot be deleted. The page an agent buys is stored as a hash, but someone who guesses the exact URL can confirm it. Do not put names or private details in a task name or a reason.
 - **Testnet only.** Leash runs on Base Sepolia with test USDC.
 - **No upgrades.** The contracts cannot be upgraded. A fix means a new deployment and a new vault.
 - **Freezing does not cancel approved payments.** A payment authorised before a freeze can still be collected until its deadline, at most 10 minutes after it was authorised.

@@ -53,7 +53,7 @@ const TOOLS: Tool[] = [
     parameters: {
       type: "object",
       properties: {
-        name: { type: "string", description: "Short name for the job" },
+        name: { type: "string", description: "Short name for the job. Public onchain: leave out names and private details" },
         budgetUsd: { type: "number", description: "The most this job may spend, in US dollars" },
         sellers: {
           type: "array",
@@ -74,7 +74,7 @@ const TOOLS: Tool[] = [
       type: "object",
       properties: {
         url: { type: "string", description: "Full URL, with query parameters" },
-        reason: { type: "string", description: "Why this purchase is needed. Logged onchain." },
+        reason: { type: "string", description: "Why this purchase is needed. Public onchain for good: leave out names and private details." },
       },
       required: ["url", "reason"],
     },

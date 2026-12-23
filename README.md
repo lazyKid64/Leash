@@ -63,7 +63,7 @@ These hold no matter what the agent does. They are fuzzed as invariants in `cont
 | **Seller refunds** | A seller can send a payment back with `refund`. The task budget and that day's cap get the same amount back, so the agent can buy a replacement. |
 | **Pay on delivery** | For sellers that support x402 `auth-capture`, the money waits in escrow and comes back if it is not captured. |
 | **Gasless agents** | The agent signs an EIP-712 message and the keeper sends the transaction, so the agent key needs no ETH. |
-| **Reasons in the ledger** | A payment can carry the agent's reason, signed by the agent and logged onchain. |
+| **Reasons in the ledger** | A payment can carry the agent's reason, signed by the agent and logged onchain. Reasons, task names and seller sites are public, so keep private details out of them. |
 | **Seller risk** | Your own confirmed disputes and blocks can stop a seller before the vault is asked. Reports from other vaults only warn. |
 | **Delivery check** | After paying, the agent's client checks the response and flags a bad one for your review. A flag moves no money. |
 | **MCP server and SDK** | `leash-vault-mcp` for Claude Desktop and Cursor, `leash-vault-sdk` for Vercel AI, OpenAI and plain TypeScript. |

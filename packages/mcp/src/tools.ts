@@ -13,7 +13,7 @@ export const tools = {
       method: z.string().optional().describe("HTTP method, default GET"),
       headers: z.record(z.string(), z.string()).optional().describe("Extra request headers"),
       body: z.string().optional().describe("Request body"),
-      intent: z.string().max(500).optional().describe("Short human-readable reason why the agent is making this payment"),
+      intent: z.string().max(500).optional().describe("Short human-readable reason why the agent is making this payment. It is public onchain for good: leave out names and private details"),
       taskId: z.number().int().positive().optional().describe("Optional task id, defaults to LEASH_TASK"),
       waitForApproval: z
         .boolean()
@@ -36,7 +36,7 @@ export const tools = {
       method: z.string().optional().describe("HTTP method, default GET"),
       headers: z.record(z.string(), z.string()).optional().describe("Extra request headers"),
       body: z.string().optional().describe("Request body"),
-      intent: z.string().max(500).optional().describe("Short human-readable reason why the agent is making this payment"),
+      intent: z.string().max(500).optional().describe("Short human-readable reason why the agent is making this payment. It is public onchain for good: leave out names and private details"),
       taskId: z.number().int().positive().optional().describe("Optional task id, defaults to LEASH_TASK"),
     },
   },

@@ -164,6 +164,10 @@ function NewTask({ vault }: { vault: Address }) {
               </select>
             </Field>
           </div>
+          <span className="text-[13px] leading-snug text-[#8A98B5]">
+            The task name, the sellers&apos; sites and your agent&apos;s reasons are public onchain, for good. Leave out names and
+            anything private.
+          </span>
         </Step>
 
         <Step n={2} title="Limits">
