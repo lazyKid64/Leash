@@ -29,8 +29,8 @@
 </p>
 
 <p align="center">
-  <a href="https://youtu.be/Fyzy9P4SP3A"><img src="docs/assets/demo-thumbnail.jpg" alt="Watch the Leash demo: an AI agent is hijacked, and nothing is stolen." width="640"></a><br>
-  <a href="https://youtu.be/Fyzy9P4SP3A"><b>Watch the demo</b></a> (under 5 minutes)
+  <a href="https://youtu.be/86abjY3_l2s"><img src="docs/assets/demo-thumbnail.jpg" alt="Watch the Leash demo: an AI agent is hijacked, and nothing is stolen." width="640"></a><br>
+  <a href="https://youtu.be/86abjY3_l2s"><b>Watch the 3-minute demo</b></a> · <a href="https://youtu.be/Fyzy9P4SP3A">Full version (5 minutes)</a>
 </p>
 
 ## Why Leash
