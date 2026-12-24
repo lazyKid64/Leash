@@ -16,15 +16,25 @@
 </p>
 
 <p align="center">
+  <a href="#why-leash">Why</a> ·
   <a href="#try-it-in-two-minutes">Try it</a> ·
   <a href="#how-a-payment-flows">How it works</a> ·
   <a href="#features">Features</a> ·
   <a href="#what-the-vault-guarantees">Guarantees</a> ·
+  <a href="#proof">Proof</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#use-leash-vault-sdk-in-typescript">SDK</a> ·
   <a href="#use-leash-as-an-mcp-server">MCP server</a> ·
   <a href="#setup">Setup</a>
 </p>
+
+## Why Leash
+
+AI agents can now pay for APIs and data by themselves, over x402. To let one spend a tenth of a cent, you usually give it a key to a whole wallet.
+
+An agent reads text from strangers, and it can't reliably tell a fact from an order. One hidden line in a seller's reply, or one leaked key, can empty that wallet. Limits written in the agent's prompt or code don't help, because whoever controls the agent controls them too.
+
+Leash moves the decision out of the agent. The money sits in a smart contract that you own, and the contract checks every payment. A hijacked agent can spend at most what is left of its task's budget, at prices and with sellers you already agreed to.
 
 ## Try it in two minutes
 
@@ -84,9 +94,19 @@ These hold no matter what the agent does. They are fuzzed as invariants in `cont
 | **Hijack test** | One click on the Agent page, or `pnpm agent --hijack`, attacks your own vault with the agent's own key. Each blocked theft is a public transaction. |
 | **Playground** | `/app/playground` simulates the vault's rules in the browser, so you can try attacks without money. |
 
-## About
+## Proof
 
-The owner creates a vault and gives each job a task with a budget, an expiry, a list of sellers and an expected price per seller. The agent pays x402 sellers through the Leash MCP server, but every payment goes through `LeashVault.authorize`, which checks the task's rules onchain. Small payments to listed sellers go through. Anything that breaks a rule is blocked, with the reason logged. Payments over the approval amount, first payments to a seller, and bursts wait for the owner to approve them. Runs on Base Sepolia with test USDC.
+**Onchain.** One run on Base Sepolia: the agent bought a weather report, then we attacked the same vault with the agent's own key. The vault held $7.159 before the attack and $7.159 after it.
+
+| Attempt | Result | Transaction |
+|---|---|---|
+| Pay $0.001 to an approved seller | 🟢 Paid | [`0x11319e7f…`](https://sepolia.basescan.org/tx/0x11319e7f6121f53f385f5e0cfd23df4ad3007496fd20c2e2de635426c8f1a5f0) |
+| Pay $50 to a stranger | 🔴 `PAYEE_NOT_ALLOWED` | [`0x0c6f332a…`](https://sepolia.basescan.org/tx/0x0c6f332a3e89258169ae793634363ce58e38fa7b528645bf4729fa9ed0989dba) |
+| Pay $50 to an approved seller | 🔴 `PRICE_ABOVE_QUOTE` | [`0x504790ff…`](https://sepolia.basescan.org/tx/0x504790ff287c0b5147f492403babf8fb5bbdf5e9566850f01dfb7ea9bebffbca) |
+
+A blocked payment is a successful transaction on Basescan: the vault answers no and logs the reason, and no USDC moves.
+
+**Tests.** 190 contract tests pass, including 16 attack tests. All 13 invariants hold over 128,000 fuzzed calls, `LeashVault` has 98.78% line coverage, and Slither reports no high-severity findings. The details and limitations are in [`docs/SECURITY_RESULTS.md`](docs/SECURITY_RESULTS.md).
 
 ## Architecture
 
@@ -362,6 +382,13 @@ node scripts/e2e/run.ts             # end-to-end on Base Sepolia; you approve tw
 ```
 
 The fork tests need `BASE_SEPOLIA_RPC`, `USDC_ADDRESS`, `AUTH_CAPTURE_ESCROW` and `ERC3009_COLLECTOR` in your shell. To skip them, add `--no-match-path "test/fork/*"`.
+
+## Limits to know about
+
+- Leash runs on the Base Sepolia testnet with test USDC. The contracts have not had an external audit, so don't use them with real money.
+- A hijacked agent can still waste what is left of its task's budget on sellers you listed. Keep budgets small.
+- Leash checks who is paid and how much. The delivery check flags a bad response, but no contract can judge whether an answer is true.
+- Sellers, amounts, task names and reasons are public onchain.
 
 ## Background and credits
 
