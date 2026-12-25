@@ -7,29 +7,12 @@
 <p align="center">
   <b>An onchain USDC wallet for AI agents to pay for APIs, data, and services per request.</b><br>
   Give your agent a budget, not your wallet — spending limits, seller allowlists, owner approvals above a threshold, and a live payment ledger enforced onchain.<br>
-  Plug in via <a href="#use-leash-as-an-mcp-server">MCP</a> (Claude Desktop, Cursor) or <a href="#use-leash-vault-sdk-in-typescript"><code>leash-vault-sdk</code></a> (Vercel AI, OpenAI).
+  Plug in via MCP (Claude Desktop, Cursor) or <code>leash-vault-sdk</code> (Vercel AI, OpenAI).
 </p>
 
 <p align="center">
   <a href="https://leash-vault-pearl.vercel.app"><b>Open the live app</b></a> ·
-  <a href="https://leash-vault-pearl.vercel.app/app/playground">Try the Playground, no wallet needed</a>
-</p>
-
-<p align="center">
-  <a href="#why-leash">Why</a> ·
-  <a href="#try-it-in-two-minutes">Try it</a> ·
-  <a href="#how-a-payment-flows">How it works</a> ·
-  <a href="#features">Features</a> ·
-  <a href="#what-the-vault-guarantees">Guarantees</a> ·
-  <a href="#proof">Proof</a> ·
-  <a href="#architecture">Architecture</a> ·
-  <a href="#use-leash-vault-sdk-in-typescript">SDK</a> ·
-  <a href="#use-leash-as-an-mcp-server">MCP server</a> ·
-  <a href="#setup">Setup</a>
-</p>
-
-<p align="center">
-  <a href="https://youtu.be/86abjY3_l2s"><b>Watch the 3-minute demo</b></a> · <a href="https://youtu.be/Fyzy9P4SP3A">Full version (5 minutes)</a>
+  <a href="https://youtu.be/Fyzy9P4SP3A"><b>Watch the demo (5 minutes)</b></a>
 </p>
 
 ## Why Leash
@@ -48,7 +31,7 @@ No wallet needed:
 2. **[Watch a real run](https://leash-vault-pearl.vercel.app/app/agent).** The Agent page replays an agent buying real data, then the hijack test. Each payment and each block links to its public transaction.
 3. **[Read the proof](https://leash-vault-pearl.vercel.app/app/security).** The Security page lists the invariants, the tests and the threat model.
 
-To run your own agent, see [Setup](#setup).
+Short on time? Watch the [3-minute demo](https://youtu.be/86abjY3_l2s). To run your own agent, see [Setup](#setup).
 
 ## How a payment flows
 
@@ -93,10 +76,10 @@ These hold no matter what the agent does. They are fuzzed as invariants in `cont
 | **Reasons in the ledger** | A payment can carry the agent's reason, signed by the agent and logged onchain. Reasons, task names and seller sites are public, so keep private details out of them. |
 | **Seller risk** | Your own confirmed disputes and blocks can stop a seller before the vault is asked. Reports from other vaults only warn. |
 | **Delivery check** | After paying, the agent's client checks the response and flags a bad one for your review. A flag moves no money. |
-| **MCP server and SDK** | `leash-vault-mcp` for Claude Desktop and Cursor, `leash-vault-sdk` for Vercel AI, OpenAI and plain TypeScript. |
-| **An agent for any goal** | The Agent page, or `pnpm agent "<goal>"`, finds paid services in a public x402 catalogue, asks you to sign a budget, buys what it needs and replaces sellers that fail. |
+| **MCP server and SDK** | [`leash-vault-mcp`](#use-leash-as-an-mcp-server) for Claude Desktop and Cursor, [`leash-vault-sdk`](#use-leash-vault-sdk-in-typescript) for Vercel AI, OpenAI and plain TypeScript. |
+| **An agent for any goal** | The [Agent page](https://leash-vault-pearl.vercel.app/app/agent), or `pnpm agent "<goal>"`, finds paid services in a public x402 catalogue, asks you to sign a budget, buys what it needs and replaces sellers that fail. |
 | **Hijack test** | One click on the Agent page, or `pnpm agent --hijack`, attacks your own vault with the agent's own key. Each blocked theft is a public transaction. |
-| **Playground** | `/app/playground` simulates the vault's rules in the browser, so you can try attacks without money. |
+| **Playground** | The [Playground](https://leash-vault-pearl.vercel.app/app/playground) simulates the vault's rules in the browser, so you can try attacks without money. |
 
 ## Proof
 
