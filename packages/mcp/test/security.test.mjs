@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import { describe, it } from "node:test";
 import { encodePaymentRequiredHeader } from "@x402/core/http";
-import { keccak256, toBytes } from "viem";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { concat, keccak256, toBytes, toHex } from "viem";
 import { deployments, fetchSeller, isBlockedHost, Outcome, sellerRisk } from "shared";
 import { leashFetch, leashSimulate, verifyDelivery } from "../dist/fetch.js";
+import { createGuards } from "../dist/guards.js";
 
 const SELLER = "0x1111111111111111111111111111111111111111";
 const VAULT = "0x2222222222222222222222222222222222222222";
@@ -41,6 +45,7 @@ async function startServer(handler) {
 function mockChain(origin, overrides = {}) {
   return {
     allowLocal: true, // the test sellers run on 127.0.0.1
+    guards: createGuards({ taskId: 1n, repeatMinutes: 5 }),
     vault: { address: VAULT },
     deployment: deployments.baseSepolia,
     publicClient: {
@@ -363,6 +368,111 @@ describe("MCP offchain security guards", () => {
       assert.equal(result.paymentId, `0x${"ab".repeat(32)}`);
       assert.equal(result.body, undefined);
       assert.ok(sent < 50, `read ${sent} MB before stopping`);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  /** A seller that wants payment, then delivers. Counts what it was paid for. */
+  async function paidSeller() {
+    const seen = { paid: 0 };
+    const srv = await startServer((req, res) => {
+      if (!req.headers["payment-signature"]) {
+        res.writeHead(402, { "PAYMENT-REQUIRED": make402Header(srv.origin) });
+        res.end();
+        return;
+      }
+      seen.paid++;
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end('{"ok":true}');
+    });
+    return { srv, seen };
+  }
+
+  it("16. refuses to pay twice for the same request, even at the same moment, until the time is over", async () => {
+    const { srv, seen } = await paidSeller();
+    try {
+      let clock = 0;
+      const chain = mockChain(srv.origin, { guards: createGuards({ taskId: 1n, repeatMinutes: 5 }, () => clock) });
+      const buy = (path) => leashFetch(chain, { url: `${srv.origin}${path}` });
+      const both = await Promise.all([buy("/a"), buy("/a")]);
+      assert.deepEqual(both.map((r) => r.status).sort(), ["ok", "refused"]);
+      assert.equal((await buy("/b")).status, "ok");
+      clock = 5 * 60_000;
+      assert.equal((await buy("/a")).status, "ok");
+      assert.equal(seen.paid, 3);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it("17. keeps to the owner's number of purchases per seller", async () => {
+    const { srv, seen } = await paidSeller();
+    try {
+      const chain = mockChain(srv.origin, { guards: createGuards({ taskId: 1n, repeatMinutes: 5, maxPerSeller: 2 }) });
+      const statuses = [];
+      for (const path of ["/a", "/b", "/c"]) statuses.push((await leashFetch(chain, { url: `${srv.origin}${path}` })).status);
+      assert.deepEqual(statuses, ["ok", "ok", "refused"]);
+      assert.equal((await leashFetch(chain, { url: `${srv.origin}/d`, taskId: 2 })).status, "ok");
+      assert.equal(seen.paid, 3);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it("18. does not count a purchase that was never paid: approval needed, blocked, or a failed call", async () => {
+    const { srv, seen } = await paidSeller();
+    try {
+      const zero = `0x${"00".repeat(32)}`;
+      const answers = [
+        { outcome: Outcome.NeedsApproval, code: 2, paymentId: zero, requestId: `0x${"11".repeat(32)}`, txHash: zero },
+        { outcome: Outcome.Blocked, code: 4, paymentId: zero, requestId: zero, txHash: zero },
+        new Error("network down"),
+        { outcome: Outcome.Authorized, code: 0, paymentId: `0x${"ab".repeat(32)}`, requestId: zero, txHash: zero },
+      ];
+      const chain = mockChain(srv.origin, {
+        guards: createGuards({ taskId: 1n, repeatMinutes: 5, maxPerSeller: 1 }),
+        authorize: async () => {
+          const next = answers.shift();
+          if (next instanceof Error) throw next;
+          return next;
+        },
+      });
+      const buy = () => leashFetch(chain, { url: `${srv.origin}/a` });
+      assert.equal((await buy()).status, "waiting_for_owner");
+      assert.equal((await buy()).status, "blocked");
+      await assert.rejects(buy(), /network down/);
+      assert.equal((await buy()).status, "ok");
+      assert.equal((await buy()).status, "refused");
+      assert.equal(seen.paid, 1);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it("19. publishes a private reason as a salted hash that the owner can check, and nothing if it can't be saved", async () => {
+    const { srv } = await paidSeller();
+    try {
+      const reasonsFile = join(mkdtempSync(join(tmpdir(), "leash-")), "reasons.jsonl");
+      const sent = [];
+      const authorize = async (args) => {
+        sent.push(args.intent);
+        return mockChain(srv.origin).authorize();
+      };
+      const reason = "Weather for Asha's trip";
+      const chain = mockChain(srv.origin, { authorize, guards: createGuards({ taskId: 1n, repeatMinutes: 0, reasonsFile }) });
+      await leashFetch(chain, { url: `${srv.origin}/a`, intent: reason });
+      await leashFetch(chain, { url: `${srv.origin}/a`, intent: reason });
+      const saved = readFileSync(reasonsFile, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+      assert.match(sent[0], /^private:0x[0-9a-f]{64}$/);
+      assert.notEqual(sent[0], sent[1]);
+      assert.equal(sent[0], saved[0].onchain);
+      assert.equal(saved[0].reason, reason);
+      assert.equal(sent[0], `private:${keccak256(concat([saved[0].salt, toHex(toBytes(reason))]))}`);
+
+      const broken = mockChain(srv.origin, { authorize, guards: createGuards({ taskId: 1n, repeatMinutes: 5, reasonsFile: join(reasonsFile, "no", "x") }) });
+      await assert.rejects(leashFetch(broken, { url: `${srv.origin}/a`, intent: reason }));
+      assert.equal(sent.length, 2);
     } finally {
       await srv.close();
     }

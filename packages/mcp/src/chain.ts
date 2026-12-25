@@ -23,6 +23,7 @@ import {
   type EscrowTerms,
 } from "shared";
 import type { Config } from "./config.js";
+import { createGuards } from "./guards.js";
 
 const EIP712_TYPES = {
   Authorize: [
@@ -486,6 +487,7 @@ export function createChain(config: Config) {
 
   return {
     allowLocal: config.allowLocal,
+    guards: createGuards(config),
     publicClient,
     vault,
     deployment,

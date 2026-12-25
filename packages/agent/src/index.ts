@@ -274,7 +274,8 @@ async function main() {
     LEASH_INDEXER_URL: config.indexerUrl,
     LEASH_TASK: task?.taskId ?? "1",
   };
-  for (const k of ["PATH", "SystemRoot", "LEASH_ALLOW_LOCAL", "LEASH_RELAYER_URL", "RELAYER_API_KEY"]) {
+  const optional = ["LEASH_REPEAT_MINUTES", "LEASH_MAX_PER_SELLER", "LEASH_REASONS_FILE"];
+  for (const k of ["PATH", "SystemRoot", "LEASH_ALLOW_LOCAL", "LEASH_RELAYER_URL", "RELAYER_API_KEY", ...optional]) {
     if (process.env[k]) env[k] = process.env[k]!;
   }
   await client.connect(new StdioClientTransport({ command: process.execPath, args: ["packages/mcp/dist/index.js"], env }));

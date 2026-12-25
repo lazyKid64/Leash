@@ -4,7 +4,7 @@ import { execSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { build } from "esbuild";
 
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 const common = {
   version: VERSION,
   license: "MIT",

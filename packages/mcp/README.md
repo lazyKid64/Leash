@@ -28,6 +28,11 @@ There are no tools to create tasks, change limits, approve, unfreeze, withdraw o
 | `LEASH_INDEXER_URL` | no | The Leash indexer URL, for `leash_history` and to list the task's sellers (each is still checked onchain). Set it when your RPC limits `eth_getLogs` to a few blocks, as free Alchemy does. |
 | `LEASH_RELAYER_URL` | no | The keeper's relayer. With it, the agent key needs no ETH. |
 | `LEASH_ALLOW_LOCAL` | no | `1` lets the agent call sellers on localhost and private addresses. Only for local development. |
+| `LEASH_REPEAT_MINUTES` | no | An identical paid request is refused for this many minutes. Default `5`; `0` turns it off. |
+| `LEASH_MAX_PER_SELLER` | no | How many purchases to allow from each seller, per task, until the server restarts. |
+| `LEASH_REASONS_FILE` | no | A file on this machine for the agent's reasons. With it, only a salted hash of each reason goes onchain. |
+
+The purchase limits run in this client. They stop a confused or tricked agent, but not someone who has stolen the agent's key: the vault's own rules, such as the budget, the seller list and the optional hourly cap, stop those. To check a private reason, hash its `salt` followed by the `reason` with keccak256 and compare it with the ledger.
 
 Without a relayer the agent key pays gas for `authorize`, so it needs a little Base Sepolia ETH. It never holds USDC.
 

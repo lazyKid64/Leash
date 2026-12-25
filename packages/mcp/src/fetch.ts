@@ -102,16 +102,28 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
   if (terms) validBefore = min(validBefore, BigInt(terms.authorizationExpiry));
   const amount = BigInt(accepted.amount);
   const resourceHash = keccak256(toBytes(args.body ? `${method} ${url.href} ${args.body}` : `${method} ${url.href}`));
-  let result = await chain.authorize({
-    taskId,
-    seller,
-    amount,
-    originHash: keccak256(toBytes(url.origin)),
-    resourceHash,
-    validBefore,
-    intent: args.intent,
-    terms,
-  });
+  const purchase = chain.guards.startPurchase(taskId, seller, resourceHash);
+  if ("refused" in purchase) return { status: "refused", reason: purchase.refused };
+  let intent: string | undefined;
+  const askVault = async () => {
+    try {
+      intent ??= chain.guards.onchainReason(args.intent, url.href);
+      return await chain.authorize({
+        taskId,
+        seller,
+        amount,
+        originHash: keccak256(toBytes(url.origin)),
+        resourceHash,
+        validBefore,
+        intent,
+        terms,
+      });
+    } catch (err) {
+      purchase.undo(); // The seller got no payment, so the agent may try again.
+      throw err;
+    }
+  };
+  let result = await askVault();
 
   // 6. Act on the outcome.
   if (result.outcome === Outcome.NeedsApproval && args.waitForApproval) {
@@ -120,17 +132,9 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
       const freshBlock = await chain.publicClient.getBlock();
       validBefore = freshBlock.timestamp + min(BigInt(accepted.maxTimeoutSeconds), MAX_VALIDITY);
       if (terms) validBefore = min(validBefore, BigInt(terms.authorizationExpiry));
-      result = await chain.authorize({
-        taskId,
-        seller,
-        amount,
-        originHash: keccak256(toBytes(url.origin)),
-        resourceHash,
-        validBefore,
-        intent: args.intent,
-        terms,
-      });
+      result = await askVault();
     } else if (status === "Rejected" || status === "Expired") {
+      purchase.undo();
       return {
         status: status.toLowerCase(),
         requestId: result.requestId,
@@ -138,6 +142,7 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
       };
     }
   }
+  if (result.outcome !== Outcome.Authorized) purchase.undo();
   if (result.outcome === Outcome.Blocked) {
     return {
       status: "blocked",
@@ -205,6 +210,7 @@ export async function leashFetch(chain: Chain, args: FetchArgs): Promise<Record<
   const responseHash = keccak256(toBytes(bodyText));
   const deliveryReceipt = keccak256(toBytes(`${result.paymentId}:${resourceHash}:${responseHash}`));
   const deliveryFailure = verifyDelivery(paid, bodyText);
+  if (paid.status === 402) purchase.undo();
   let autoDisputed = false;
   let disputeTx: Hex | undefined;
   // Still 402 means the seller never accepted the payment, so there is nothing to dispute: it expires unused.

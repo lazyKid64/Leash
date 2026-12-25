@@ -34,6 +34,11 @@ Add this to `claude_desktop_config.json` for Claude Desktop, or `.cursor/mcp.jso
 | `LEASH_INDEXER_URL` | no | A Leash indexer, for the payment history and the seller list |
 | `LEASH_RELAYER_URL` | no | A Leash relayer. With it, the agent key needs no ETH |
 | `LEASH_ALLOW_LOCAL` | no | `1` allows sellers on localhost. Only for development |
+| `LEASH_REPEAT_MINUTES` | no | An identical paid request is refused for this many minutes. Default `5`; `0` turns it off |
+| `LEASH_MAX_PER_SELLER` | no | How many purchases to allow from each seller, per task, until the server restarts |
+| `LEASH_REASONS_FILE` | no | A file on this machine for the agent's reasons. With it, only a salted hash of each reason goes onchain |
+
+The purchase limits run in this client. They stop a confused or tricked agent, but not someone who has stolen the agent's key: the vault's own rules, such as the budget, the seller list and the optional hourly cap, stop those. To check a private reason, hash its `salt` followed by the `reason` with keccak256 and compare it with the ledger.
 
 ## What the agent can do
 

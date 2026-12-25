@@ -73,7 +73,7 @@ These hold no matter what the agent does. They are fuzzed as invariants in `cont
 | **Seller refunds** | A seller can send a payment back with `refund`. The task budget and that day's cap get the same amount back, so the agent can buy a replacement. |
 | **Pay on delivery** | For sellers that support x402 `auth-capture`, the money waits in escrow and comes back if it is not captured. |
 | **Gasless agents** | The agent signs an EIP-712 message and the keeper sends the transaction, so the agent key needs no ETH. |
-| **Reasons in the ledger** | A payment can carry the agent's reason, signed by the agent and logged onchain. Reasons, task names and seller sites are public, so keep private details out of them. |
+| **Reasons in the ledger** | A payment can carry the agent's reason, signed by the agent and logged onchain. Task names and seller sites are public, so keep private details out of them. Reasons are too, unless you keep them [private](#2-get-your-config). |
 | **Seller risk** | Your own confirmed disputes and blocks can stop a seller before the vault is asked. Reports from other vaults only warn. |
 | **Delivery check** | After paying, the agent's client checks the response and flags a bad one for your review. A flag moves no money. |
 | **MCP server and SDK** | [`leash-vault-mcp`](#use-leash-as-an-mcp-server) for Claude Desktop and Cursor, [`leash-vault-sdk`](#use-leash-vault-sdk-in-typescript) for Vercel AI, OpenAI and plain TypeScript. |
@@ -270,6 +270,9 @@ Open **Connect agent** in the app, pick your agent and task, and copy the config
 | `LEASH_RPC` | A Base Sepolia RPC URL |
 | `LEASH_INDEXER_URL` | Optional. The Leash indexer, `http://localhost:42069` locally |
 | `LEASH_ALLOW_LOCAL` | Optional. `1` lets the agent call sellers on localhost, such as the test sellers. Leave it out anywhere else |
+| `LEASH_REPEAT_MINUTES` | Optional. An identical paid request is refused for this many minutes. Default `5`; `0` turns it off |
+| `LEASH_MAX_PER_SELLER` | Optional. How many purchases to allow from each seller, per task, until the server restarts |
+| `LEASH_REASONS_FILE` | Optional. A file on this machine for the agent's reasons. With it, only a salted hash of each reason goes onchain |
 
 Without a relayer, the agent key pays gas for `authorize`, so it needs a little Base Sepolia ETH. It never holds USDC. Keep it on the machine that runs the agent; the app never sees it.
 
@@ -373,9 +376,9 @@ The fork tests need `BASE_SEPOLIA_RPC`, `USDC_ADDRESS`, `AUTH_CAPTURE_ESCROW` an
 ## Limits to know about
 
 - Leash runs on the Base Sepolia testnet with test USDC. The contracts have not had an external audit, so don't use them with real money.
-- A hijacked agent can still waste what is left of its task's budget on sellers you listed. Keep budgets small.
+- A hijacked agent can still waste what is left of its task's budget on sellers you listed. The client refuses to buy the same thing twice and can limit purchases per seller, but a stolen key can skip the client. Against that, keep budgets small and set an hourly cap, which the vault enforces.
 - Leash checks who is paid and how much. The delivery check flags a bad response, but no contract can judge whether an answer is true.
-- Sellers, amounts, task names and reasons are public onchain.
+- Sellers, amounts and task names are public onchain. So are the agent's reasons, unless you set `LEASH_REASONS_FILE`, which publishes only a salted hash of each one.
 
 ## Background and credits
 

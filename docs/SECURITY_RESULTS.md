@@ -11,7 +11,7 @@ Real numbers from runs on 2026-12-23 (Foundry 1.10.1, solc 0.8.28, Slither 0.11.
 - Attacks: 16 of 16 passed, including a redirected escrow receiver, a wrong operator, fee injection and an over-long hold.
 - Invariants: 1 suite (Forge reports the 13 `invariant_` functions as one test in the total).
 - Fork: 2 passed (`test/fork/Settlement.t.sol`, real USDC and the real escrow on a Base Sepolia fork, with `BASE_SEPOLIA_RPC` set).
-- MCP: 15 passed, 0 failed (`pnpm test`, `packages/mcp/test/security.test.mjs`): host filter, redirects, slow and oversized sellers, unlisted sellers, seller risk, request binding, delivery check, and no false disputes on large or unpaid responses.
+- MCP: 19 passed, 0 failed (`pnpm test`, `packages/mcp/test/security.test.mjs`): host filter, redirects, slow and oversized sellers, unlisted sellers, seller risk, request binding, delivery check, no false disputes on large or unpaid responses, repeat purchases, purchases per seller, and private reasons.
 
 ## Invariants
 
